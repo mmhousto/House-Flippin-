@@ -33,6 +33,7 @@
   <Project Path="Unity.InputSystem.ForUI.csproj" />
   <Project Path="Unity.TextMeshPro.csproj" />
   <Project Path="Unity.TextMeshPro.Editor.csproj" />
+  <Project Path="HouseFlippin.Core.csproj" />
   <Project Path="Unity.Rider.Editor.csproj" />
   <Project Path="Unity.AI.Navigation.Updater.csproj" />
   <Project Path="Unity.Formats.Fbx.Editor.csproj" />
@@ -57,6 +58,7 @@
   <Project Path="Unity.Settings.Editor.csproj" />
   <Project Path="Unity.InputSystem.TestFramework.csproj" />
   <Project Path="Unity.ShaderGraph.Utilities.csproj" />
+  <Project Path="HouseFlippin.Core.Tests.csproj" />
   <Project Path="Unity.Recorder.Base.csproj" />
   <Project Path="Unity.Profiling.Core.csproj" />
   <Project Path="Unity.SurfaceCache.Runtime.csproj" />
@@ -71,9 +73,9 @@
   <Project Path="Unity.Formats.Fbx.Runtime.csproj" />
   <Project Path="Unity.InternalAPIEditorBridge.ShaderGraph.Editor.csproj" />
   <Project Path="Unity.ProBuilder.Stl.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="Autodesk.Fbx.Editor.csproj" />
   <Project Path="Unity.PlasticSCM.Editor.Entities.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="Unity.Burst.csproj" />
   <Project Path="Unity.Rendering.LightTransport.Editor.csproj" />
   <Project Path="Unity.Mathematics.csproj" />
@@ -100,6 +102,7 @@
   <Project Path="Unity.PerformanceTesting.Player.csproj" />
   <Project Path="Unity.InputSystem.ForUI.Player.csproj" />
   <Project Path="Unity.TextMeshPro.Player.csproj" />
+  <Project Path="HouseFlippin.Core.Player.csproj" />
   <Project Path="Unity.Recorder.Player.csproj" />
   <Project Path="Assembly-CSharp.Player.csproj" />
   <Project Path="Unity.ProBuilder.KdTree.Player.csproj" />
