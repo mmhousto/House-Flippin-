@@ -99,6 +99,27 @@ public class FrontEnd : MonoBehaviour
         var save = SaveStore.Save;
         var panel = NewScreen("Main Menu", true);
         var column = Column(panel, "HOUSE FLIPPIN'");
+        var story = AddButton(column, "Story Mode", () => ShowStory(() => ShowMain(game)));
+        AddButton(column, "Time Attack", () => ShowTimeAttack(() => ShowMain(game)));
+        AddButton(column, "Character", () => ShowCharacters(() => ShowMain(game), null));
+        AddButton(column, "Options", () => ShowOptions(() => ShowMain(game)));
+        AddButton(column, "Stats", () => ShowStats(() => ShowMain(game)));
+        AddButton(column, "Achievements", () => ShowAchievements(() => ShowMain(game)));
+        AddButton(column, "Quit", GameFlow.Quit);
+        Open(panel, null, story);
+    }
+
+    /// <summary>Story Mode: play the stages in order. Each stage cleared is saved, so Continue picks up there.</summary>
+    private void ShowStory(Action back)
+    {
+        var save = SaveStore.Save;
+        var panel = NewScreen("Story Mode", true);
+        var column = Column(panel, "STORY MODE");
+        var about = NewText("About", column, 28, TextAlignmentOptions.Center);
+        about.text = "Flip your way from your first home to the SkyScraper.\nYour progress is saved at the start of every stage.";
+        about.color = new Color(1f, 1f, 1f, 0.75f);
+        Size(about, 760f, 90f);
+
         Button first = null;
         if (save.HasProgress)
         {
@@ -109,19 +130,33 @@ public class FrontEnd : MonoBehaviour
         }
         var newGame = AddButton(column, "New Game", () =>
         {
-            Action pick = () => ShowCharacters(() => ShowMain(game), StartNewGame);
+            Action pick = () => ShowCharacters(() => ShowStory(back), StartNewGame);
             if (!save.HasProgress) pick();
-            else Confirm("Start a new game?\n<size=70%>Your progress will be replaced. Best times and stats are kept.</size>",
-                pick, () => ShowMain(game));
+            else Confirm("Start a new story?\n<size=70%>Your story progress will be replaced. Best times, stats and achievements are kept.</size>",
+                pick, () => ShowStory(back));
         });
         first ??= newGame;
-        AddButton(column, "Level Select", () => ShowLevelSelect(() => ShowMain(game)));
-        AddButton(column, "Character", () => ShowCharacters(() => ShowMain(game), null));
-        AddButton(column, "Options", () => ShowOptions(() => ShowMain(game)));
-        AddButton(column, "Stats", () => ShowStats(() => ShowMain(game)));
-        AddButton(column, "Achievements", () => ShowAchievements(() => ShowMain(game)));
-        AddButton(column, "Quit", GameFlow.Quit);
-        Open(panel, null, first);
+        AddButton(column, "Back", back);
+        Open(panel, back, first);
+    }
+
+    /// <summary>Time Attack: the whole town, a few minutes, as many points as you can.</summary>
+    private void ShowTimeAttack(Action back)
+    {
+        var save = SaveStore.Save;
+        var panel = NewScreen("Time Attack", true);
+        var column = Column(panel, "TIME ATTACK");
+        float seconds = GameManager.Instance != null ? GameManager.Instance.timeAttackSeconds : TimeAttackRun.DefaultSeconds;
+        var about = NewText("About", column, 28, TextAlignmentOptions.Center);
+        about.text = $"Start at Lv 1 with every house unlocked.\nFlip as much as you can in {LevelTimer.Format(seconds)}. Combos score more!";
+        about.color = new Color(1f, 1f, 1f, 0.75f);
+        Size(about, 760f, 90f);
+        var best = NewText("Best", column, 36, TextAlignmentOptions.Center);
+        best.text = save.BestTimeAttack > 0 ? $"Best score  <color=#FFD133>{save.BestTimeAttack:N0}</color>" : "No score yet";
+        Size(best, 760f, 60f);
+        var start = AddButton(column, "Start", GameFlow.TimeAttack);
+        AddButton(column, "Back", back);
+        Open(panel, back, start);
     }
 
     public void ShowPause(Action restartStage, Action mainMenu)
@@ -173,30 +208,6 @@ public class FrontEnd : MonoBehaviour
                 level = gm.Session.LevelAt(--stage);
         }
         return stage;
-    }
-
-    private void ShowLevelSelect(Action back)
-    {
-        var save = SaveStore.Save;
-        var panel = NewScreen("Level Select", true);
-        var column = Column(panel, "LEVEL SELECT");
-        Button first = null;
-        for (int i = 0; i < stageCount; i++)
-        {
-            var level = stageAt(i);
-            if (level == null || level.IsFinale) continue;
-            int stage = i;
-            bool unlocked = save.IsUnlocked(i);
-            float best = save.BestTime(i);
-            string label = unlocked
-                ? $"{i + 1}. {level.Name}{(best > 0f ? $"  <size=70%>best {LevelTimer.Format(best)}</size>" : string.Empty)}"
-                : $"{i + 1}. <color=#FFFFFF66>Locked</color>";
-            var button = AddButton(column, label, () => GameFlow.Play(stage, stage > 0));
-            button.interactable = unlocked;
-            if (unlocked && first == null) first = button;
-        }
-        var backButton = AddButton(column, "Back", back);
-        Open(panel, back, first ?? backButton);
     }
 
     private void ShowOptions(Action back)
@@ -446,26 +457,64 @@ public class FrontEnd : MonoBehaviour
         var save = SaveStore.Save;
         var panel = NewScreen("Stats", true);
         var column = Column(panel, "STATS");
-        var text = NewText("Stats", column, 36, TextAlignmentOptions.Left);
+
+        // Two aligned columns (label, value) so nothing runs into the heading or the Back button.
+        var summary = NewText("Summary", column, 32, TextAlignmentOptions.Left);
         var lines = new System.Text.StringBuilder();
-        lines.AppendLine($"Highest level   <color=#FFD133>Lv {save.PlayerLevel}</color>");
-        lines.AppendLine($"Total XP   {save.TotalXp:N0}");
-        lines.AppendLine($"Things flipped   {save.TotalFlips:N0}");
-        lines.AppendLine($"Game finished   {(save.Finished ? "Yes!" : "Not yet")}");
-        lines.AppendLine();
-        lines.AppendLine("<b>Best times</b>");
+        void Line(string label, string value) => lines.AppendLine($"{label}<pos=58%>{value}");
+        Line("Highest level", $"<color=#FFD133>Lv {save.PlayerLevel}</color>");
+        Line("Total XP", $"{save.TotalXp:N0}");
+        Line("Things flipped", $"{save.TotalFlips:N0}");
+        Line("Best combo", save.BestCombo > 0 ? $"x{save.BestCombo}" : "-");
+        Line("Time Attack best", save.BestTimeAttack > 0 ? $"{save.BestTimeAttack:N0}" : "-");
+        Line("Story finished", save.Finished ? "Yes!" : "Not yet");
+        summary.text = lines.ToString().TrimEnd();
+        Size(summary, 760f, 270f);
+
+        var heading = NewText("Best times", column, 30, TextAlignmentOptions.Left);
+        heading.text = "<b>Best times</b>";
+        heading.color = Gold;
+        Size(heading, 760f, 46f);
+
+        // Story stages in two columns of name and time.
+        var stages = new System.Collections.Generic.List<string>();
         for (int i = 0; i < stageCount; i++)
         {
             var level = stageAt(i);
             if (level == null || level.IsFinale) continue;
             float best = save.BestTime(i);
-            lines.AppendLine($"{level.Name}   {(best > 0f ? LevelTimer.Format(best) : "--:--")}");
+            stages.Add($"{level.Name}|{(best > 0f ? LevelTimer.Format(best) : "--:--")}");
         }
-        text.text = lines.ToString();
-        text.gameObject.AddComponent<LayoutElement>().preferredHeight = 520f;
-        text.rectTransform.sizeDelta = new Vector2(760f, 520f);
+        var times = NewText("Times", column, 24, TextAlignmentOptions.Left);
+        var table = new System.Text.StringBuilder();
+        int rows = (stages.Count + 1) / 2;
+        for (int r = 0; r < rows; r++)
+        {
+            var left = stages[r].Split('|');
+            table.Append($"{left[0]}<pos=36%>{left[1]}");
+            if (r + rows < stages.Count)
+            {
+                var right = stages[r + rows].Split('|');
+                table.Append($"<pos=52%>{right[0]}<pos=88%>{right[1]}");
+            }
+            table.AppendLine();
+        }
+        times.text = table.ToString().TrimEnd();
+        times.color = new Color(1f, 1f, 1f, 0.85f);
+        Size(times, 760f, Mathf.Max(60f, rows * 32f + 10f));
+
         var backButton = AddButton(column, "Back", back);
         Open(panel, back, backButton);
+    }
+
+    private static void Size(TextMeshProUGUI text, float width, float height)
+    {
+        var element = text.gameObject.AddComponent<LayoutElement>();
+        element.preferredWidth = width;
+        element.preferredHeight = height;
+        text.rectTransform.sizeDelta = new Vector2(width, height);
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Ellipsis;
     }
 
     private void ShowAchievements(Action back)

@@ -1,8 +1,10 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
-/// A stage camera that follows the player from a fixed direction and pulls back as the
-/// player grows, so a giant player and a mansion both stay in frame.
+/// A stage camera that follows the player and pulls back as the player grows, so a giant
+/// player and a mansion both stay in frame. With <see cref="orbit"/> on, the player turns it
+/// with the mouse or right stick (the usual third-person camera); otherwise it keeps a fixed direction.
 /// Put it on a CinemachineCamera with no Position Control or Rotation Control: Cinemachine
 /// then uses this object's transform. The CameraDirector switches it on like any level camera.
 /// </summary>
@@ -32,7 +34,18 @@ public class ScaledFollowCamera : MonoBehaviour
     [Tooltip("Seconds to settle at a new distance after the player grows.")]
     [Min(0f)] public float zoomSeconds = 0.8f;
 
+    [Tooltip("Let the player turn the camera with the look input (mouse or right stick).")]
+    public bool orbit;
+
+    [Tooltip("Lowest and highest look-down angles while orbiting.")]
+    public float minPitch = 8f, maxPitch = 65f;
+
+    [Tooltip("Look speed while orbiting.")]
+    [Min(0f)] public float lookSensitivity = 1f;
+
     private CharacterController controller;
+    private StarterAssets.StarterAssetsInputs inputs;
+    private PlayerInput playerInput;
     private Vector3 focus;
     private Vector3 focusVelocity;
     private float distance;
@@ -54,8 +67,10 @@ public class ScaledFollowCamera : MonoBehaviour
             if (found == null) return;
             target = found.transform;
             controller = null;
+            inputs = null;
         }
         if (controller == null) controller = target.GetComponent<CharacterController>();
+        if (orbit) Orbit();
 
         float height = PlayerHeight();
         Vector3 wantFocus = target.position + Vector3.up * height * lookHeight;
@@ -78,6 +93,23 @@ public class ScaledFollowCamera : MonoBehaviour
 
         var rotation = Quaternion.Euler(pitch, yaw, 0f);
         transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
+    }
+
+    /// <summary>Turns the camera with the look input, the same way the Starter Assets camera does.</summary>
+    private void Orbit()
+    {
+        if (inputs == null)
+        {
+            inputs = target.GetComponent<StarterAssets.StarterAssetsInputs>();
+            playerInput = target.GetComponent<PlayerInput>();
+        }
+        if (inputs == null) return;
+        Vector2 look = inputs.look;
+        if (look.sqrMagnitude < 0.0001f) return;
+        bool mouse = playerInput != null && playerInput.currentControlScheme == "KeyboardMouse";
+        float multiplier = (mouse ? 1f : Time.unscaledDeltaTime) * lookSensitivity;
+        yaw = Mathf.Repeat(yaw + look.x * multiplier, 360f);
+        pitch = Mathf.Clamp(pitch + look.y * multiplier, minPitch, maxPitch);
     }
 
     private float PlayerHeight()

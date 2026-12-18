@@ -33,7 +33,7 @@ What the tool does:
 - **Main menu:**
   - **Continue** starts from the furthest stage you reached, at the size, XP and position you had when that stage began.
   - **New Game** asks first if a save exists. Best times and stats are kept.
-  - **Level Select:** stages you haven't reached are locked.
+  - **Level Select:** stages you haven't reached are locked. (Replaced in Milestone 3 by Story Mode and Time Attack.)
   - **Options**, **Stats**, **Quit**.
 - **Pause menu:** open it with Esc or Start while a stage is running, or from the Time Up card. It has Resume, Restart Stage (from that stage's checkpoint), Options, Main Menu and Quit.
 - **Options:**

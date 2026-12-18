@@ -67,6 +67,7 @@ Tests that need scenes, physics or MonoBehaviours go in a PlayMode test assembly
   - The game's version number comes from the tag.
 - **By hand:** run it from the Actions tab (Run workflow) to build any branch. The zips are kept as workflow artifacts for 14 days, with the version `0.0.0-dev.<run number>`.
 - Without the license secrets, the build fails straight away with a message saying what to add.
+- **IL2CPP:** the players use IL2CPP. Unity can only build an IL2CPP Windows player on Windows, so the Windows build runs on a `windows-2022` runner (GameCI's windows-il2cpp image). The Linux build stays on Ubuntu. On a private repo, Windows runner minutes count double against the free allowance. IL2CPP's `*_BackUpThisFolder_ButDontShipItWithYourGame` debug folder is left out of the Windows zip.
 
 ## Security notes
 

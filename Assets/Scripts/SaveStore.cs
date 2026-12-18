@@ -45,6 +45,7 @@ public static class SaveStore
             TotalFlips = old.TotalFlips,
             BestTimes = (float[])old.BestTimes.Clone(),
             BestCombo = old.BestCombo,
+            BestTimeAttack = old.BestTimeAttack,
             FastClear = old.FastClear,
             FlippedHouses = old.FlippedHouses,
             EarnedAchievements = new System.Collections.Generic.List<string>(old.EarnedAchievements),

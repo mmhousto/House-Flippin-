@@ -19,18 +19,25 @@ concurrency:
 jobs:
   build:
     name: Build ${{ matrix.targetPlatform }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # The player uses IL2CPP, which can only build a Windows player on Windows
+    # (GameCI's windows-il2cpp image). Linux IL2CPP builds on Linux.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        targetPlatform: [StandaloneWindows64, StandaloneLinux64]
+        include:
+          - targetPlatform: StandaloneWindows64
+            os: windows-2022
+          - targetPlatform: StandaloneLinux64
+            os: ubuntu-latest
     env:
       UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
     steps:
       - name: Check for Unity license
+        shell: bash
         run: |
           if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
             echo "::error::Add UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD repository secrets first (see docs/CI.md)."
@@ -47,6 +54,7 @@ jobs:
           restore-keys: Library-${{ matrix.targetPlatform }}-
       - name: Work out the version
         id: version
+        shell: bash
         env:
           REF_NAME: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
@@ -65,7 +73,8 @@ jobs:
           buildName: HouseFlippin
           versioning: Custom
           version: ${{ steps.version.outputs.version }}
-      - name: Zip the build
+      - name: Zip the build (Linux)
+        if: runner.os == 'Linux'
         env:
           PLATFORM: ${{ matrix.targetPlatform }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -73,6 +82,16 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" build
           cd "build/$PLATFORM"
           zip -qr "$GITHUB_WORKSPACE/HouseFlippin-$VERSION-$PLATFORM.zip" .
+      - name: Zip the build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PLATFORM: ${{ matrix.targetPlatform }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Leave out IL2CPP's debug-symbol folder; it isn't needed to play.
+          $items = Get-ChildItem -Path "build/$env:PLATFORM" | Where-Object { $_.Name -notlike '*_BackUpThisFolder_ButDontShipItWithYourGame' }
+          Compress-Archive -Path $items.FullName -DestinationPath "$env:GITHUB_WORKSPACE/HouseFlippin-$env:VERSION-$env:PLATFORM.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: HouseFlippin-${{ matrix.targetPlatform }}

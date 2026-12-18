@@ -285,6 +285,17 @@ public class GameHud : MonoBehaviour
             footer);
     }
 
+    public void ShowTimeAttackResult(long score, int flips, int playerLevel, long previousBest, bool newBest, string footer)
+    {
+        string best = newBest
+            ? (previousBest > 0 ? $"<color=#FFD133>New best!</color>  (was {previousBest:N0})" : "<color=#FFD133>New best!</color>")
+            : $"Best {previousBest:N0}";
+        ShowCard("TIME!",
+            $"Score {score:N0}\n<size=34>{flips} flips, reached Lv {playerLevel}\n{best}</size>",
+            footer);
+        cardTitle.color = new Color(1f, 0.82f, 0.2f);
+    }
+
     public void HideCard()
     {
         if (cardRoutine != null) StopCoroutine(cardRoutine);

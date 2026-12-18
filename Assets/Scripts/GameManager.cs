@@ -1,5 +1,6 @@
 using System.Collections;
 using HouseFlippin.Core;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -39,6 +40,15 @@ public class GameManager : MonoBehaviour
     public bool skipMenusInEditor;
 
     [Header("Safety net")]
+    [Tooltip("From this stage on (0 = the first), the camera follows the player, can be turned with the mouse or right stick, and pulls back as they grow. Earlier stages keep their own cameras.")]
+    public int followCameraFromStage = 3;
+
+    [Tooltip("Length of a Time Attack run, in seconds.")]
+    public float timeAttackSeconds = TimeAttackRun.DefaultSeconds;
+
+    [Tooltip("Story stage whose spawn point Time Attack starts from (0 = the first).")]
+    public int timeAttackSpawnStage = 3;
+
     [Tooltip("If the player falls below this height they go back to the level's spawn point.")]
     public float fallResetHeight = -25f;
 
@@ -57,6 +67,12 @@ public class GameManager : MonoBehaviour
     private FrontEnd frontEnd;
     private StarterAssets.StarterAssetsInputs playerInputs;
     private PlayerInput playerInput;
+    private GameObject followCamera;
+    private TimeAttackRun timeAttack;
+    private Vector3 timeAttackSpawn;
+
+    /// <summary>True during a Time Attack run (rather than story mode).</summary>
+    public bool IsTimeAttack => timeAttack != null;
 
     public GameSession Session => session;
     public PlayerProgression Progression => progression;
@@ -112,6 +128,9 @@ public class GameManager : MonoBehaviour
             case GameFlow.Entry.Play:
                 BeginStage(GameFlow.NextStage, GameFlow.NextFromCheckpoint);
                 break;
+            case GameFlow.Entry.TimeAttack:
+                BeginTimeAttack();
+                break;
             case GameFlow.Entry.MainMenu:
                 OpenMenu();
                 frontEnd.ShowMain(this);
@@ -153,6 +172,84 @@ public class GameManager : MonoBehaviour
         OnLevelStarted(true);
     }
 
+    // ---------- Time Attack ----------
+
+    /// <summary>
+    /// A fresh town, Lv 1 and every house unlocked: flip as much as you can before the clock runs out.
+    /// Story checkpoints and best times aren't touched; lifetime stats and achievements still count.
+    /// </summary>
+    private void BeginTimeAttack()
+    {
+        timeAttack = new TimeAttackRun();
+        if (housesFlipped != null)
+            for (int i = 0; i < housesFlipped.Length; i++) housesFlipped[i] = true;
+
+        int spawnStage = Mathf.Clamp(timeAttackSpawnStage, 0, Mathf.Max(0, spawnPoints.Length - 1));
+        timeAttackSpawn = spawnPoints.Length > 0 && spawnPoints[spawnStage] != null
+            ? spawnPoints[spawnStage].position + Vector3.up * 0.5f
+            : player != null ? player.position : Vector3.zero;
+        MovePlayer(timeAttackSpawn);
+        if (player != null && spawnPoints.Length > 0 && spawnPoints[spawnStage] != null)
+            player.rotation = Quaternion.Euler(0f, spawnPoints[spawnStage].eulerAngles.y, 0f);
+        levelStartPosition = timeAttackSpawn;
+        level = spawnStage + 1; // room cameras behave as in that stage
+
+        CloseMenu();
+        var camera = FollowCamera();
+        if (player != null) camera.GetComponent<ScaledFollowCamera>().yaw = player.eulerAngles.y; // start behind the player
+        cameraDirector.SetLevelCamera(camera, true);
+        Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, true);
+        timeAttack.Start(timeAttackSeconds);
+        Hud.SetObjective(TimeAttackObjective(), 0, 0);
+        Hud.ShowLevelBanner("Time Attack", $"Flip as much as you can in {LevelTimer.Format(timeAttack.Timer.TimeLimit)}!");
+    }
+
+    private string TimeAttackObjective()
+    {
+        long best = SaveStore.Save.BestTimeAttack;
+        return $"Score <color=#FFD133>{timeAttack.Score:N0}</color>" + (best > 0 ? $"   <size=75%>Best {best:N0}</size>" : string.Empty);
+    }
+
+    private void EndTimeAttack()
+    {
+        var save = SaveStore.Save;
+        long previousBest = save.BestTimeAttack;
+        bool newBest = timeAttack.RecordBest(save);
+        NoteLevel();
+        SaveStore.WriteSave();
+        TimeController.Instance.Paused = true;
+        Juice?.PlaySuccess();
+        var device = InputGlyphs.Current;
+        Hud.ShowTimeAttackResult(timeAttack.Score, timeAttack.Flips, progression.Level, previousBest, newBest,
+            $"{ButtonGlyphs.Retry(device)}: play again          {ButtonGlyphs.Pause(device)}: main menu");
+    }
+
+    // ---------- Cameras ----------
+
+    /// <summary>
+    /// The camera used from <see cref="followCameraFromStage"/> on and in Time Attack: follows the player,
+    /// turns with the look input and pulls back as they grow. Made once, starting from the current view.
+    /// </summary>
+    private GameObject FollowCamera()
+    {
+        if (followCamera != null) return followCamera;
+        followCamera = new GameObject("CM Player Follow");
+        followCamera.SetActive(false); // set up before it goes live
+        followCamera.transform.SetParent(transform, false);
+        followCamera.AddComponent<CinemachineCamera>();
+        var follow = followCamera.AddComponent<ScaledFollowCamera>();
+        follow.target = player;
+        follow.orbit = true;
+        follow.pitch = 22f;
+        follow.minDistance = 2.5f;
+        follow.distancePerHeight = 2.4f;
+        follow.lookHeight = 0.75f;
+        var view = Camera.main;
+        follow.yaw = view != null ? view.transform.eulerAngles.y : player != null ? player.eulerAngles.y : 0f;
+        cameraDirector.Manage(followCamera);
+        return followCamera;
+    }
+
     private void MovePlayer(Vector3 position)
     {
         if (player == null) return;
@@ -184,7 +281,7 @@ public class GameManager : MonoBehaviour
         TimeController.Instance.Paused = true;
         SetPlayerControl(false);
         frontEnd.ShowPause(
-            () => GameFlow.Play(session.LevelIndex, true),
+            IsTimeAttack ? (System.Action)GameFlow.TimeAttack : () => GameFlow.Play(session.LevelIndex, true),
             GameFlow.ToMainMenu);
     }
 
@@ -195,7 +292,7 @@ public class GameManager : MonoBehaviour
         // The same Esc/Start press that closed the menu must not open it again this frame.
         resumedFrame = Time.frameCount;
         // Time-up keeps the game paused under its own card.
-        TimeController.Instance.Paused = session.State == SessionState.TimeUp;
+        TimeController.Instance.Paused = session.State == SessionState.TimeUp || (IsTimeAttack && timeAttack.IsOver);
         SetPlayerControl(true);
     }
 
@@ -272,21 +369,31 @@ public class GameManager : MonoBehaviour
     {
         if (session == null) return;
 
-        if (session.State == SessionState.Playing)
+        if (IsTimeAttack)
         {
-            session.Tick(Time.deltaTime);
-            if (session.State == SessionState.TimeUp) OnTimeUp();
+            if (timeAttack.Tick(Time.deltaTime)) EndTimeAttack();
+            if (Hud.SetTimer(timeAttack.IsRunning || timeAttack.IsOver ? timeAttack.Timer.Remaining : float.PositiveInfinity))
+                Juice?.PlayTick();
         }
-
-        if (Hud.SetTimer(session.State == SessionState.Playing || session.State == SessionState.TimeUp
-                ? session.Timer.Remaining
-                : float.PositiveInfinity))
+        else
         {
-            Juice?.PlayTick();
+            if (session.State == SessionState.Playing)
+            {
+                session.Tick(Time.deltaTime);
+                if (session.State == SessionState.TimeUp) OnTimeUp();
+            }
+
+            if (Hud.SetTimer(session.State == SessionState.Playing || session.State == SessionState.TimeUp
+                    ? session.Timer.Remaining
+                    : float.PositiveInfinity))
+            {
+                Juice?.PlayTick();
+            }
         }
 
         if (frontEnd != null && frontEnd.IsOpen) return;
-        if (Time.frameCount != resumedFrame && session.State == SessionState.Playing && PausePressed())
+        bool playing = IsTimeAttack ? timeAttack.IsRunning : session.State == SessionState.Playing;
+        if (Time.frameCount != resumedFrame && playing && PausePressed())
         {
             OpenPause();
             return;
@@ -311,7 +418,8 @@ public class GameManager : MonoBehaviour
             flipIds[flippable] = id;
         }
 
-        if (session.State == SessionState.Playing || session.State == SessionState.LevelComplete)
+        bool scoring = IsTimeAttack ? timeAttack.IsRunning : session.State == SessionState.Playing || session.State == SessionState.LevelComplete;
+        if (scoring)
         {
             float multiplier = combo.Register(Time.time);
             if (combo.Count > save.BestCombo) save.BestCombo = combo.Count;
@@ -321,8 +429,18 @@ public class GameManager : MonoBehaviour
             if (combo.Count > 1) label += $"  <size=70%>COMBO x{multiplier:0.#}</size>";
             Hud.PopText(BoundsCenter(flippable), label, timesFlippedBefore == 0);
             GainXp(xp);
+            if (IsTimeAttack)
+            {
+                timeAttack.AddFlip(xp);
+                Hud.SetObjective(TimeAttackObjective(), 0, 0);
+            }
         }
 
+        if (IsTimeAttack)
+        {
+            AchievementService.Check();
+            return;
+        }
         session.RegisterFlip(flippable.houseNumber, id);
         AchievementService.Check();
         RefreshObjective();
@@ -399,7 +517,9 @@ public class GameManager : MonoBehaviour
         level = index + 1;
         var definition = session.CurrentLevel;
 
-        if (index < levelCameras.Length && levelCameras[index] != null)
+        if (index >= followCameraFromStage)
+            cameraDirector.SetLevelCamera(FollowCamera(), first);
+        else if (index < levelCameras.Length && levelCameras[index] != null)
             cameraDirector.SetLevelCamera(levelCameras[index], first);
 
         if (player != null) levelStartPosition = player.position;
@@ -434,7 +554,7 @@ public class GameManager : MonoBehaviour
         Juice?.PlaySuccess();
     }
 
-    /// <summary>Saves where a stage starts (size, XP and position) so Continue and Level Select can resume there.</summary>
+    /// <summary>Saves where a stage starts (size, XP and position) so Story Mode's Continue can resume there.</summary>
     private void SaveCheckpoint(int stage)
     {
         var save = SaveStore.Save;
@@ -470,6 +590,14 @@ public class GameManager : MonoBehaviour
         bool retry = (keyboard != null && keyboard.rKey.wasPressedThisFrame) || (gamepad != null && gamepad.buttonNorth.wasPressedThisFrame);
         bool menu = PausePressed();
 
+        if (IsTimeAttack)
+        {
+            if (!timeAttack.IsOver) return;
+            if (retry) GameFlow.TimeAttack();
+            else if (menu) GameFlow.ToMainMenu();
+            return;
+        }
+
         if (session.State == SessionState.TimeUp)
         {
             if (retry)
@@ -503,7 +631,8 @@ public class GameManager : MonoBehaviour
         if (player.position.y > fallResetHeight) return;
 
         int index = Mathf.Clamp(session.LevelIndex, 0, spawnPoints.Length - 1);
-        Vector3 target = spawnPoints.Length > 0 && spawnPoints[index] != null ? spawnPoints[index].position : levelStartPosition;
+        Vector3 target = IsTimeAttack ? timeAttackSpawn
+            : spawnPoints.Length > 0 && spawnPoints[index] != null ? spawnPoints[index].position : levelStartPosition;
         var controller = player.GetComponent<CharacterController>();
         if (controller != null) controller.enabled = false;
         player.position = target + Vector3.up * 0.5f;

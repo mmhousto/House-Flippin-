@@ -20,6 +20,23 @@ The GDD doesn't list the houses past the Mansion, so these are placeholders buil
 - **Growth:** from level 7, the player grows ×1.2 a level instead of ×1.5, so they're about 20–50 m tall at the SkyScraper instead of hundreds of metres. Flip force and mass are unchanged.
 - **Achievements:** Industrial Revolution (Factory), Home Field Disadvantage (Stadium; hidden) and Top of the World (SkyScraper).
 
+### Game modes
+The main menu's Level Select is replaced by two modes:
+- **Story Mode:** Continue (from the start of the furthest stage you reached, at the size you were) or New Game (character select first). Every stage start is saved.
+- **Time Attack:** the whole town, starting at Lv 1 with every house unlocked, from The Whole Block's spawn point. Flip as much as you can in 3:00. Each flip scores the XP it earns, combos included, and you still grow as you level up.
+  - The best score is saved, shown on the Time Attack screen, the HUD and Stats, and kept through New Game.
+  - A run doesn't touch story checkpoints or best times. Lifetime stats and achievements still count.
+  - R (or Y / Triangle) plays again, and Esc (or Start) goes to the main menu.
+  - The length and spawn are set on the GameManager (`timeAttackSeconds`, `timeAttackSpawnStage`). The rules are in `Core/TimeAttackRun.cs`, with tests.
+
+### Follow camera
+- From The Whole Block (`followCameraFromStage` = 3 on the GameManager) and in Time Attack, one camera follows the player. You turn it with the mouse or right stick, the same as the Starter Assets camera, and it pulls back as you grow.
+- This replaces the stage cameras from that point on, including The Whole Block's camera, which looked down too steeply. Room cameras in the starting house still take over indoors.
+- It doesn't avoid walls yet. If it ends up inside buildings too often, adding a Cinemachine Deoccluder is the next step.
+
+### Stats screen
+- Two aligned columns, best combo and Time Attack best added, and best times in a two-column table, so nothing overlaps.
+
 ### Connected roads
 - **House Flippin > Connect Roads** joins every street (the neighborhood's two and each district's) into one network. Build Districts and the neighborhood builder run it at the end; run it on its own after moving things by hand.
 - **How it plans:** `RoadNetwork` (in Core, unit tested against the town as built) tries every way to join two separate groups of streets: stretch one street to meet a crossing one, or add a cross street between two parallel ones. It keeps the shortest that stays 1 m clear of every building, yard, fence and flippable thing, and repeats until everything is joined.
@@ -104,9 +121,12 @@ Controls can be rebound under Options > Controls (Milestone 2).
 - **Wider playtest:** Steam Playtest or a closed beta.
 
 ## To test in the editor
-1. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
-2. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
-3. Run Set Up Characters and Pets and read the report. Start a New Game and try each character (robots change colour; Big Brick, Minty and Hank should walk, run and jump with their arms at their sides) and each pet.
-4. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
-5. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
-6. Turn Screen flashes off and flip a house: there should be no white flash.
+1. Story Mode: play through The Backyard and Over the Fence (still shots), then The Whole Block. The camera should switch to the follow camera, turn with the mouse or stick, and pull back each time you grow.
+2. Time Attack: start a run, flip things, and check the score, combo points, the 3:00 clock and the result card (new best, play again, menu).
+3. Check the Stats screen layout with all the stages listed.
+4. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
+5. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
+6. Run Set Up Characters and Pets and read the report. Start a New Game and try each character (robots change colour; Big Brick, Minty and Hank should walk, run and jump with their arms at their sides) and each pet.
+7. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
+8. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
+9. Turn Screen flashes off and flip a house: there should be no white flash.

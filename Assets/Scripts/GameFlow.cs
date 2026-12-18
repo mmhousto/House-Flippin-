@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// What happens when the game scene loads: the title screen, the main menu, or straight
-/// into play at a stage. Menus pick the next entry and reload the scene, which resets
+/// What happens when the game scene loads: the title screen, the main menu, straight
+/// into play at a story stage, or a Time Attack run. Menus pick the next entry and reload the scene, which resets
 /// every house and prop.
 /// </summary>
 public static class GameFlow
@@ -13,6 +13,7 @@ public static class GameFlow
         Title,
         MainMenu,
         Play,
+        TimeAttack,
     }
 
     public static Entry NextEntry { get; private set; } = Entry.Title;
@@ -33,6 +34,14 @@ public static class GameFlow
         NextEntry = Entry.Play;
         NextStage = Mathf.Max(0, stage);
         NextFromCheckpoint = fromCheckpoint;
+        Reload();
+    }
+
+    /// <summary>Starts a Time Attack run (fresh town, Lv 1, every house unlocked).</summary>
+    public static void TimeAttack()
+    {
+        NextEntry = Entry.TimeAttack;
+        NextFromCheckpoint = false;
         Reload();
     }
 
