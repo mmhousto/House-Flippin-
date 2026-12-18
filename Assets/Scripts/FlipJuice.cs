@@ -146,7 +146,7 @@ public class FlipJuice : MonoBehaviour
 
     private void Shake(float force)
     {
-        if (force > 0f && impulse != null) impulse.GenerateImpulseWithForce(force);
+        if (force > 0f && impulse != null && SaveStore.Settings.ScreenShake) impulse.GenerateImpulseWithForce(force);
     }
 
     private void Play(AudioClip clip, string generatedName, float pitch, float volumeScale = 1f)
@@ -156,7 +156,7 @@ public class FlipJuice : MonoBehaviour
         var source = voices[nextVoice];
         nextVoice = (nextVoice + 1) % voices.Length;
         source.pitch = pitch;
-        source.PlayOneShot(clip, volume * volumeScale);
+        source.PlayOneShot(clip, volume * volumeScale * SaveStore.Settings.SfxVolume);
     }
 
     private static AudioClip Generated(string name)

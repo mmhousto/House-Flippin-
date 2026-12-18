@@ -159,6 +159,13 @@ public class GameHud : MonoBehaviour
     // ---------- XP and levels ----------
 
     /// <summary>Updates the level badge and XP bar. With <paramref name="instant"/> the bar jumps instead of filling.</summary>
+    /// <summary>Shows or hides the whole HUD (hidden behind the title screen and main menu).</summary>
+    public void SetVisible(bool visible)
+    {
+        var canvas = GetComponent<Canvas>();
+        if (canvas != null) canvas.enabled = visible;
+    }
+
     public void SetXp(int level, int xp, int xpToNext, bool instant)
     {
         float fill = xpToNext > 0 ? Mathf.Clamp01((float)xp / xpToNext) : 1f;

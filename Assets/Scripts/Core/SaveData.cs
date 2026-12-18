@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+
+namespace HouseFlippin.Core
+{
+    /// <summary>Where the player was, and how big, when a stage started. Continue and Level Select start from here.</summary>
+    public struct StageCheckpoint
+    {
+        public bool Reached;
+        public int PlayerLevel;
+        public int Xp;
+        public float X, Y, Z;
+    }
+
+    /// <summary>
+    /// Everything that is saved between sessions. Plain data with no Unity types,
+    /// written to JSON by <see cref="SaveCodec"/>.
+    /// </summary>
+    public sealed class SaveData
+    {
+        public const int CurrentVersion = 1;
+        public const int MaxStages = 64;
+
+        public int Version = CurrentVersion;
+        /// <summary>The furthest stage started (0-based). -1 for a brand new save.</summary>
+        public int HighestStage = -1;
+        public int PlayerLevel = 1;
+        public long TotalXp;
+        public long TotalFlips;
+        public bool Finished;
+        public float[] BestTimes = new float[0];
+        public StageCheckpoint[] Checkpoints = new StageCheckpoint[0];
+
+        public bool HasProgress => HighestStage >= 0;
+
+        /// <summary>Records that a stage was started with the player at this size and spot.</summary>
+        public void ReachStage(int stage, int playerLevel, int xp, float x, float y, float z)
+        {
+            if (stage < 0 || stage >= MaxStages) return;
+            EnsureStages(stage + 1);
+            Checkpoints[stage] = new StageCheckpoint { Reached = true, PlayerLevel = Math.Max(1, playerLevel), Xp = Math.Max(0, xp), X = x, Y = y, Z = z };
+            if (stage > HighestStage) HighestStage = stage;
+            if (playerLevel > PlayerLevel) PlayerLevel = playerLevel;
+        }
+
+        /// <summary>Keeps the fastest clear of each stage. Returns true for a new best.</summary>
+        public bool RecordTime(int stage, float seconds)
+        {
+            if (stage < 0 || stage >= MaxStages || !(seconds > 0f) || float.IsInfinity(seconds)) return false;
+            EnsureStages(stage + 1);
+            if (BestTimes[stage] > 0f && BestTimes[stage] <= seconds) return false;
+            BestTimes[stage] = seconds;
+            return true;
+        }
+
+        public bool IsUnlocked(int stage) => stage == 0 || (stage > 0 && stage < Checkpoints.Length && Checkpoints[stage].Reached);
+
+        public float BestTime(int stage) => stage >= 0 && stage < BestTimes.Length ? BestTimes[stage] : 0f;
+
+        private void EnsureStages(int count)
+        {
+            if (BestTimes.Length < count) Array.Resize(ref BestTimes, count);
+            if (Checkpoints.Length < count) Array.Resize(ref Checkpoints, count);
+        }
+    }
+
+    /// <summary>Player options, saved separately from progress.</summary>
+    public sealed class SettingsData
+    {
+        public float MasterVolume = 1f;
+        public float MusicVolume = 0.6f;
+        public float SfxVolume = 0.8f;
+        public bool ScreenShake = true;
+        public bool Fullscreen = true;
+
+        public SettingsData Clone() => (SettingsData)MemberwiseClone();
+    }
+
+    /// <summary>
+    /// Turns saves and settings into JSON and back. Reading never throws: a missing,
+    /// corrupt or edited file gives sensible defaults, and every value is clamped to a sane range.
+    /// </summary>
+    public static class SaveCodec
+    {
+        private const int MaxLevel = 999;
+        private const float MaxCoordinate = 100000f;
+
+        public static string Write(SaveData save)
+        {
+            var w = new MiniJson.Writer().BeginObject()
+                .Field("version", SaveData.CurrentVersion)
+                .Field("highestStage", save.HighestStage)
+                .Field("playerLevel", save.PlayerLevel)
+                .Field("totalXp", save.TotalXp)
+                .Field("totalFlips", save.TotalFlips)
+                .Field("finished", save.Finished)
+                .BeginArray("bestTimes");
+            foreach (var t in save.BestTimes) w.Item(t);
+            w.EndArray().BeginArray("checkpoints");
+            foreach (var c in save.Checkpoints)
+            {
+                w.BeginObject()
+                    .Field("reached", c.Reached).Field("level", c.PlayerLevel).Field("xp", c.Xp)
+                    .Field("x", c.X).Field("y", c.Y).Field("z", c.Z)
+                    .EndObject();
+            }
+            return w.EndArray().EndObject().ToString();
+        }
+
+        /// <summary>Reads a save. Returns false (with a fresh save) if the text is not a usable save.</summary>
+        public static bool TryRead(string json, out SaveData save)
+        {
+            save = new SaveData();
+            if (!MiniJson.TryParse(json, out var parsed) || !(parsed is Dictionary<string, object> obj)) return false;
+
+            int version = (int)Clamp(MiniJson.Number(obj, "version", 0), 0, 1000);
+            if (version < 1 || version > SaveData.CurrentVersion) return false;
+
+            int stages = 0;
+            var times = MiniJson.Array(obj, "bestTimes");
+            var checkpoints = MiniJson.Array(obj, "checkpoints");
+            stages = Math.Min(SaveData.MaxStages, Math.Max(times.Count, checkpoints.Count));
+
+            save.BestTimes = new float[stages];
+            for (int i = 0; i < stages && i < times.Count; i++)
+                save.BestTimes[i] = times[i] is double d ? (float)Clamp(d, 0, 360000) : 0f;
+
+            save.Checkpoints = new StageCheckpoint[stages];
+            for (int i = 0; i < stages && i < checkpoints.Count; i++)
+            {
+                if (!(checkpoints[i] is Dictionary<string, object> c)) continue;
+                save.Checkpoints[i] = new StageCheckpoint
+                {
+                    Reached = MiniJson.Bool(c, "reached", false),
+                    PlayerLevel = (int)Clamp(MiniJson.Number(c, "level", 1), 1, MaxLevel),
+                    Xp = (int)Clamp(MiniJson.Number(c, "xp", 0), 0, int.MaxValue / 4),
+                    X = (float)Clamp(MiniJson.Number(c, "x", 0), -MaxCoordinate, MaxCoordinate),
+                    Y = (float)Clamp(MiniJson.Number(c, "y", 0), -MaxCoordinate, MaxCoordinate),
+                    Z = (float)Clamp(MiniJson.Number(c, "z", 0), -MaxCoordinate, MaxCoordinate),
+                };
+            }
+
+            save.HighestStage = (int)Clamp(MiniJson.Number(obj, "highestStage", -1), -1, stages - 1);
+            save.PlayerLevel = (int)Clamp(MiniJson.Number(obj, "playerLevel", 1), 1, MaxLevel);
+            save.TotalXp = (long)Clamp(MiniJson.Number(obj, "totalXp", 0), 0, 1e15);
+            save.TotalFlips = (long)Clamp(MiniJson.Number(obj, "totalFlips", 0), 0, 1e15);
+            save.Finished = MiniJson.Bool(obj, "finished", false);
+            return true;
+        }
+
+        public static string WriteSettings(SettingsData s)
+        {
+            return new MiniJson.Writer().BeginObject()
+                .Field("version", 1)
+                .Field("masterVolume", s.MasterVolume)
+                .Field("musicVolume", s.MusicVolume)
+                .Field("sfxVolume", s.SfxVolume)
+                .Field("screenShake", s.ScreenShake)
+                .Field("fullscreen", s.Fullscreen)
+                .EndObject().ToString();
+        }
+
+        public static SettingsData ReadSettings(string json)
+        {
+            var s = new SettingsData();
+            if (!MiniJson.TryParse(json, out var parsed) || !(parsed is Dictionary<string, object> obj)) return s;
+            s.MasterVolume = (float)Clamp(MiniJson.Number(obj, "masterVolume", s.MasterVolume), 0, 1);
+            s.MusicVolume = (float)Clamp(MiniJson.Number(obj, "musicVolume", s.MusicVolume), 0, 1);
+            s.SfxVolume = (float)Clamp(MiniJson.Number(obj, "sfxVolume", s.SfxVolume), 0, 1);
+            s.ScreenShake = MiniJson.Bool(obj, "screenShake", s.ScreenShake);
+            s.Fullscreen = MiniJson.Bool(obj, "fullscreen", s.Fullscreen);
+            return s;
+        }
+
+        private static double Clamp(double v, double min, double max)
+        {
+            if (double.IsNaN(v)) return min;
+            return v < min ? min : v > max ? max : v;
+        }
+    }
+}

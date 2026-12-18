@@ -67,11 +67,19 @@ namespace HouseFlippin.Core
             _levels = levels;
         }
 
-        public void Begin()
+        public void Begin() => Begin(0);
+
+        /// <summary>Starts at a given level (for Continue and Level Select). Out-of-range indexes are clamped.</summary>
+        public void Begin(int startIndex)
         {
             if (State != SessionState.NotStarted) return;
-            StartLevel(0);
+            if (startIndex < 0) startIndex = 0;
+            if (startIndex >= _levels.Count) startIndex = _levels.Count - 1;
+            StartLevel(startIndex);
         }
+
+        /// <summary>The level at <paramref name="index"/>, or null if out of range.</summary>
+        public LevelDefinition LevelAt(int index) => index >= 0 && index < _levels.Count ? _levels[index] : null;
 
         /// <summary>Records a flip. Returns true the first time this object is flipped.</summary>
         public bool RegisterFlip(int houseNumber, int objectId)

@@ -2,7 +2,6 @@ using System.Collections;
 using HouseFlippin.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Runs the game: level order, timer, win and lose, XP and player levels, the HUD and which camera is live.
@@ -33,6 +32,12 @@ public class GameManager : MonoBehaviour
     [Tooltip("Real seconds the result card stays up.")]
     public float resultSeconds = 2.5f;
 
+    [Header("Front end")]
+    [Tooltip("Looping background music. Optional.")]
+    public AudioClip music;
+    [Tooltip("In the editor, skip the title screen and menus and start playing straight away.")]
+    public bool skipMenusInEditor;
+
     [Header("Safety net")]
     [Tooltip("If the player falls below this height they go back to the level's spawn point.")]
     public float fallResetHeight = -25f;
@@ -49,6 +54,9 @@ public class GameManager : MonoBehaviour
     private readonly PlayerProgression progression = new PlayerProgression();
     private readonly ComboTracker combo = new ComboTracker();
     private CanFlip flipper;
+    private FrontEnd frontEnd;
+    private StarterAssets.StarterAssetsInputs playerInputs;
+    private PlayerInput playerInput;
 
     public GameSession Session => session;
     public PlayerProgression Progression => progression;
@@ -83,9 +91,145 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         FindPlayer();
+        SaveStore.ApplySettings();
+        if (music != null) MusicPlayer.Create(transform, music);
+        frontEnd = FrontEnd.Create(session.LevelAt, session.LevelCount);
+        frontEnd.Resumed += OnResumed;
+
+        var entry = GameFlow.NextEntry;
+        if (Application.isEditor && skipMenusInEditor && entry != GameFlow.Entry.Play)
+        {
+            BeginStage(0, false);
+            return;
+        }
+
+        switch (entry)
+        {
+            case GameFlow.Entry.Play:
+                BeginStage(GameFlow.NextStage, GameFlow.NextFromCheckpoint);
+                break;
+            case GameFlow.Entry.MainMenu:
+                OpenMenu();
+                frontEnd.ShowMain(this);
+                break;
+            default:
+                OpenMenu();
+                frontEnd.ShowTitle(() => frontEnd.ShowMain(this));
+                break;
+        }
+    }
+
+    /// <summary>Starts play at a stage, optionally restoring the player's size and position from the save.</summary>
+    private void BeginStage(int stage, bool fromCheckpoint)
+    {
+        stage = Mathf.Clamp(stage, 0, Mathf.Max(0, session.LevelCount - 1));
+        var save = SaveStore.Save;
+        bool restore = fromCheckpoint && stage > 0 && stage < save.Checkpoints.Length && save.Checkpoints[stage].Reached;
+
+        if (restore)
+        {
+            var checkpoint = save.Checkpoints[stage];
+            progression.Restore(checkpoint.PlayerLevel, checkpoint.Xp, save.TotalXp);
+            if (Flipper != null) Flipper.ApplyLevelsInstant(progression.Level - 1);
+            MovePlayer(new Vector3(checkpoint.X, checkpoint.Y, checkpoint.Z));
+        }
+
+        // Earlier stages count as done, so the houses they unlock stay unlocked.
+        for (int i = 0; i < stage; i++)
+        {
+            var earlier = session.LevelAt(i);
+            if (earlier == null) continue;
+            foreach (int number in earlier.GoalHouseNumbers)
+                HouseProgress.MarkFlipped(number, housesFlipped);
+        }
+
+        CloseMenu();
         Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, true);
-        session.Begin();
+        session.Begin(stage);
         OnLevelStarted(true);
+    }
+
+    private void MovePlayer(Vector3 position)
+    {
+        if (player == null) return;
+        var controller = player.GetComponent<CharacterController>();
+        if (controller != null) controller.enabled = false;
+        player.position = position;
+        if (controller != null) controller.enabled = true;
+    }
+
+    // ---------- Menus and pause ----------
+
+    private void OpenMenu()
+    {
+        Hud.SetVisible(false);
+        TimeController.Instance.Paused = true;
+        SetPlayerControl(false);
+    }
+
+    private void CloseMenu()
+    {
+        frontEnd.Close();
+        Hud.SetVisible(true);
+        TimeController.Instance.Paused = false;
+        SetPlayerControl(true);
+    }
+
+    private void OpenPause()
+    {
+        TimeController.Instance.Paused = true;
+        SetPlayerControl(false);
+        frontEnd.ShowPause(
+            () => GameFlow.Play(session.LevelIndex, true),
+            GameFlow.ToMainMenu);
+    }
+
+    private int resumedFrame = -1;
+
+    private void OnResumed()
+    {
+        // The same Esc/Start press that closed the menu must not open it again this frame.
+        resumedFrame = Time.frameCount;
+        // Time-up keeps the game paused under its own card.
+        TimeController.Instance.Paused = session.State == SessionState.TimeUp;
+        SetPlayerControl(true);
+    }
+
+    /// <summary>Hands the mouse to the menus and stops the character reacting while they are open.</summary>
+    private void SetPlayerControl(bool enabled)
+    {
+        if (player != null)
+        {
+            if (playerInputs == null) playerInputs = player.GetComponent<StarterAssets.StarterAssetsInputs>();
+            if (playerInput == null) playerInput = player.GetComponent<PlayerInput>();
+        }
+        if (playerInputs != null)
+        {
+            playerInputs.cursorLocked = enabled;
+            playerInputs.cursorInputForLook = enabled;
+            playerInputs.move = Vector2.zero;
+            playerInputs.look = Vector2.zero;
+            playerInputs.jump = false;
+            playerInputs.sprint = false;
+            playerInputs.flip = false;
+        }
+        if (playerInput != null)
+        {
+            if (enabled) playerInput.ActivateInput();
+            else playerInput.DeactivateInput();
+        }
+        Cursor.lockState = enabled ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !enabled;
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused) SaveStore.WriteSave();
+    }
+
+    private void OnApplicationQuit()
+    {
+        SaveStore.WriteSave();
     }
 
     private void BuildLevels(out LevelDefinition[] definitions)
@@ -137,6 +281,12 @@ public class GameManager : MonoBehaviour
             Juice?.PlayTick();
         }
 
+        if (frontEnd != null && frontEnd.IsOpen) return;
+        if (Time.frameCount != resumedFrame && session.State == SessionState.Playing && PausePressed())
+        {
+            OpenPause();
+            return;
+        }
         HandleMenuInput();
         CheckFall();
     }
@@ -148,6 +298,7 @@ public class GameManager : MonoBehaviour
     public void RegisterFlip(Flippable flippable, int timesFlippedBefore)
     {
         if (flippable == null || session == null) return;
+        SaveStore.Save.TotalFlips++;
         if (!flipIds.TryGetValue(flippable, out int id))
         {
             id = flipIds.Count;
@@ -219,6 +370,9 @@ public class GameManager : MonoBehaviour
             if (progression.Level > fromLevel && Flipper != null) Flipper.LevelUp(progression.Level - fromLevel);
             yield return new WaitForSecondsRealtime(resultSeconds);
             Hud.HideCard();
+            var save = SaveStore.Save;
+            save.RecordTime(result.LevelIndex, result.Seconds);
+            save.TotalXp = System.Math.Max(save.TotalXp, progression.TotalXp);
             session.AdvanceLevel();
             OnLevelStarted(false);
         }
@@ -235,16 +389,34 @@ public class GameManager : MonoBehaviour
             cameraDirector.SetLevelCamera(levelCameras[index], first);
 
         if (player != null) levelStartPosition = player.position;
+        SaveCheckpoint(index);
 
         if (session.State == SessionState.Finished)
         {
+            SaveStore.Save.Finished = true;
+            SaveStore.WriteSave();
+            var device = InputGlyphs.Current;
             Hud.SetObjective(definition != null ? definition.Objective : string.Empty, 0, 0);
-            Hud.ShowFinale(session.TotalSeconds, progression.Level, progression.TotalXp, "Press R or Select to play again");
+            Hud.ShowFinale(session.TotalSeconds, progression.Level, progression.TotalXp,
+                $"{ButtonGlyphs.Retry(device)}: main menu");
             return;
         }
 
         Hud.ShowLevelBanner($"Level {level}: {definition.Name}", definition.Objective);
         RefreshObjective();
+    }
+
+    /// <summary>Saves where a stage starts (size, XP and position) so Continue and Level Select can resume there.</summary>
+    private void SaveCheckpoint(int stage)
+    {
+        var save = SaveStore.Save;
+        Vector3 at = player != null ? player.position : Vector3.zero;
+        if (spawnPoints != null && stage >= 0 && stage < spawnPoints.Length && spawnPoints[stage] != null)
+            at = spawnPoints[stage].position;
+        save.ReachStage(stage, progression.Level, progression.Xp, at.x, at.y + 0.5f, at.z);
+        save.PlayerLevel = Mathf.Max(save.PlayerLevel, progression.Level);
+        save.TotalXp = System.Math.Max(save.TotalXp, progression.TotalXp);
+        SaveStore.WriteSave();
     }
 
     private void RefreshObjective()
@@ -258,7 +430,8 @@ public class GameManager : MonoBehaviour
     {
         TimeController.Instance.Paused = true;
         Juice?.PlayFail();
-        Hud.ShowTimeUp("R / Y: try again          Backspace / Select: start over");
+        var device = InputGlyphs.Current;
+        Hud.ShowTimeUp($"{ButtonGlyphs.Retry(device)}: try again          {ButtonGlyphs.Pause(device)}: menu");
     }
 
     private void HandleMenuInput()
@@ -266,7 +439,7 @@ public class GameManager : MonoBehaviour
         var keyboard = Keyboard.current;
         var gamepad = Gamepad.current;
         bool retry = (keyboard != null && keyboard.rKey.wasPressedThisFrame) || (gamepad != null && gamepad.buttonNorth.wasPressedThisFrame);
-        bool restart = (keyboard != null && keyboard.backspaceKey.wasPressedThisFrame) || (gamepad != null && gamepad.selectButton.wasPressedThisFrame);
+        bool menu = PausePressed();
 
         if (session.State == SessionState.TimeUp)
         {
@@ -278,23 +451,21 @@ public class GameManager : MonoBehaviour
                 RefreshObjective();
                 if (session.State == SessionState.LevelComplete && !showingResult) StartCoroutine(ShowResultsAndAdvance());
             }
-            else if (restart)
+            else if (menu && Time.frameCount != resumedFrame)
             {
-                RestartGame();
+                OpenPause();
             }
         }
-        else if (session.State == SessionState.Finished && (retry || restart))
+        else if (session.State == SessionState.Finished && (retry || menu))
         {
-            RestartGame();
+            GameFlow.ToMainMenu();
         }
     }
 
-    private void RestartGame()
+    private static bool PausePressed()
     {
-        TimeController.Instance.Paused = false;
-        var scene = SceneManager.GetActiveScene();
-        if (scene.buildIndex >= 0) SceneManager.LoadScene(scene.buildIndex);
-        else SceneManager.LoadScene(scene.name);
+        return (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
+               (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
     }
 
     private void CheckFall()

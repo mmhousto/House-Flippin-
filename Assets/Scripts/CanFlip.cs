@@ -50,9 +50,49 @@ public class CanFlip : MonoBehaviour
         if (_juice == null) _juice = gameObject.AddComponent<FlipJuice>();
         if (contextPrompt != null) _promptButton = contextPrompt.GetComponentInChildren<ContextSensitiveButton>(true);
         if (gameManager == null) gameManager = GameManager.Instance;
-        int level = gameManager != null ? gameManager.level : 1;
-        flipRadius = FlipRules.StartingFlipRadius(level);
-        flipForce = FlipRules.StartingFlipForce(level);
+        // Size comes only from player levels, which the GameManager hands over (instantly from a checkpoint).
+        flipRadius = FlipRules.StartingFlipRadius(1);
+        flipForce = FlipRules.StartingFlipForce(1);
+        _started = true;
+        if (_pendingLevels > 0)
+        {
+            int levels = _pendingLevels;
+            _pendingLevels = 0;
+            ApplyLevelsInstant(levels);
+        }
+    }
+
+    private bool _started;
+    private int _pendingLevels;
+
+    /// <summary>
+    /// Applies whole levels of growth with no animation or sound, as when loading a checkpoint.
+    /// Safe to call before Start: the levels are applied once the player is set up.
+    /// </summary>
+    public void ApplyLevelsInstant(int levels)
+    {
+        if (levels <= 0) return;
+        if (!_started)
+        {
+            _pendingLevels += levels;
+            return;
+        }
+        var growth = GrowthTuning.Default;
+        for (int i = 0; i < levels; i++)
+        {
+            transform.localScale *= growth.ScaleMultiplier;
+            ApplyGrowthStats(growth);
+        }
+    }
+
+    private void ApplyGrowthStats(GrowthTuning growth)
+    {
+        _rb.mass *= growth.MassMultiplier;
+        flipRadius += growth.FlipRadiusStep;
+        flipForce += growth.FlipForceStep;
+        _playerController.MoveSpeed += growth.MoveSpeedStep;
+        _playerController.SprintSpeed += growth.SprintSpeedStep;
+        _playerController.JumpHeight += growth.JumpHeightStep;
     }
 
     private void OnTriggerEnter(Collider other)
@@ -177,12 +217,7 @@ public class CanFlip : MonoBehaviour
         }
         transform.localScale = to;
 
-        _rb.mass *= growth.MassMultiplier;
-        flipRadius += growth.FlipRadiusStep;
-        flipForce += growth.FlipForceStep;
-        _playerController.MoveSpeed += growth.MoveSpeedStep;
-        _playerController.SprintSpeed += growth.SprintSpeedStep;
-        _playerController.JumpHeight += growth.JumpHeightStep;
+        ApplyGrowthStats(growth);
         _isGrowing = false;
     }
 }

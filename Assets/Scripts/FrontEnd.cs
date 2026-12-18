@@ -1,0 +1,524 @@
+using System;
+using System.Collections.Generic;
+using HouseFlippin.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+/// <summary>
+/// Title screen, main menu, level select, options, stats and the pause menu.
+/// Built in code at runtime like the HUD, so the scene needs no setup.
+/// Works with mouse, keyboard and gamepad (uGUI navigation). Uses unscaled time.
+/// </summary>
+public class FrontEnd : MonoBehaviour
+{
+    private static readonly Color Panel = new Color(0.07f, 0.08f, 0.15f, 0.9f);
+    private static readonly Color ButtonNormal = new Color(0.14f, 0.16f, 0.28f, 0.95f);
+    private static readonly Color ButtonSelected = new Color(0.25f, 0.55f, 1f, 1f);
+    private static readonly Color Gold = new Color(1f, 0.82f, 0.2f);
+
+    private RectTransform root;
+    private Image dim;
+    private RectTransform current;
+    private Action onBack;
+    private int openedFrame;
+    private TextMeshProUGUI footer;
+    private DeviceFamily footerFamily = (DeviceFamily)(-1);
+    private Func<int, LevelDefinition> stageAt;
+    private int stageCount;
+
+    /// <summary>True while any menu is showing.</summary>
+    public bool IsOpen => current != null;
+
+    /// <summary>Raised when the pause menu is closed with Resume or Back.</summary>
+    public event Action Resumed;
+
+    public static FrontEnd Create(Func<int, LevelDefinition> stageAt, int stageCount)
+    {
+        var go = new GameObject("Front End", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 200;
+        var scaler = go.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+        var frontEnd = go.AddComponent<FrontEnd>();
+        frontEnd.stageAt = stageAt;
+        frontEnd.stageCount = stageCount;
+        frontEnd.Build();
+        EnsureEventSystem();
+        return frontEnd;
+    }
+
+    private void Build()
+    {
+        root = (RectTransform)transform;
+        dim = NewImage("Dim", root, new Color(0f, 0f, 0f, 0.55f));
+        Stretch(dim.rectTransform);
+        footer = NewText("Footer", root, 28, TextAlignmentOptions.Bottom);
+        Anchor(footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(1600f, 50f), new Vector2(0.5f, 0f));
+        footer.color = new Color(1f, 1f, 1f, 0.7f);
+        SetVisible(false);
+    }
+
+    private static void EnsureEventSystem()
+    {
+        if (EventSystem.current != null) return;
+        var go = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        DontDestroyOnLoad(go);
+    }
+
+    // ---------- Screens ----------
+
+    public void ShowTitle(Action onContinue)
+    {
+        var panel = NewScreen("Title", false);
+        var title = NewText("Logo", panel, 150, TextAlignmentOptions.Center);
+        title.text = "HOUSE\nFLIPPIN'";
+        title.color = Gold;
+        title.fontStyle = FontStyles.Bold | FontStyles.Italic;
+        title.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -4f);
+        Anchor(title.rectTransform, new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(1400f, 420f));
+        var press = NewText("Press", panel, 44, TextAlignmentOptions.Center);
+        press.text = "Press any button";
+        Anchor(press.rectTransform, new Vector2(0.5f, 0.25f), Vector2.zero, new Vector2(1200f, 80f));
+        press.gameObject.AddComponent<Blink>();
+        Open(panel, null);
+        titleContinue = onContinue;
+    }
+
+    private Action titleContinue;
+
+    public void ShowMain(GameManager game)
+    {
+        var save = SaveStore.Save;
+        var panel = NewScreen("Main Menu", true);
+        var column = Column(panel, "HOUSE FLIPPIN'");
+        Button first = null;
+        if (save.HasProgress)
+        {
+            int stage = ContinueStage(save);
+            var level = stageAt(stage);
+            first = AddButton(column, $"Continue  <size=70%>({(level != null ? level.Name : "Stage " + (stage + 1))}, Lv {save.Checkpoints[stage].PlayerLevel})</size>",
+                () => GameFlow.Play(stage, true));
+        }
+        var newGame = AddButton(column, "New Game", () =>
+        {
+            if (!save.HasProgress) StartNewGame();
+            else Confirm("Start a new game?\n<size=70%>Your progress will be replaced. Best times and stats are kept.</size>",
+                StartNewGame, () => ShowMain(game));
+        });
+        first ??= newGame;
+        AddButton(column, "Level Select", () => ShowLevelSelect(() => ShowMain(game)));
+        AddButton(column, "Options", () => ShowOptions(() => ShowMain(game)));
+        AddButton(column, "Stats", () => ShowStats(() => ShowMain(game)));
+        AddButton(column, "Quit", GameFlow.Quit);
+        Open(panel, null, first);
+    }
+
+    public void ShowPause(Action restartStage, Action mainMenu)
+    {
+        var panel = NewScreen("Pause", true);
+        var column = Column(panel, "PAUSED");
+        var resume = AddButton(column, "Resume", Resume);
+        AddButton(column, "Restart Stage", restartStage);
+        AddButton(column, "Options", () => ShowOptions(() => ShowPause(restartStage, mainMenu)));
+        AddButton(column, "Main Menu", mainMenu);
+        AddButton(column, "Quit", GameFlow.Quit);
+        Open(panel, Resume, resume);
+    }
+
+    public void Close()
+    {
+        if (current != null) Destroy(current.gameObject);
+        current = null;
+        onBack = null;
+        SetVisible(false);
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+    }
+
+    private void Resume()
+    {
+        Close();
+        Resumed?.Invoke();
+    }
+
+    private static void StartNewGame()
+    {
+        SaveStore.NewGame();
+        GameFlow.Play(0, false);
+    }
+
+    private static int ContinueStage(SaveData save)
+    {
+        int stage = Mathf.Max(0, save.HighestStage);
+        // If the furthest stage is the finale, continue from the last real stage.
+        var gm = GameManager.Instance;
+        if (gm != null && gm.Session != null)
+        {
+            var level = gm.Session.LevelAt(stage);
+            while (stage > 0 && (level == null || level.IsFinale || !save.IsUnlocked(stage)))
+                level = gm.Session.LevelAt(--stage);
+        }
+        return stage;
+    }
+
+    private void ShowLevelSelect(Action back)
+    {
+        var save = SaveStore.Save;
+        var panel = NewScreen("Level Select", true);
+        var column = Column(panel, "LEVEL SELECT");
+        Button first = null;
+        for (int i = 0; i < stageCount; i++)
+        {
+            var level = stageAt(i);
+            if (level == null || level.IsFinale) continue;
+            int stage = i;
+            bool unlocked = save.IsUnlocked(i);
+            float best = save.BestTime(i);
+            string label = unlocked
+                ? $"{i + 1}. {level.Name}{(best > 0f ? $"  <size=70%>best {LevelTimer.Format(best)}</size>" : string.Empty)}"
+                : $"{i + 1}. <color=#FFFFFF66>Locked</color>";
+            var button = AddButton(column, label, () => GameFlow.Play(stage, stage > 0));
+            button.interactable = unlocked;
+            if (unlocked && first == null) first = button;
+        }
+        var backButton = AddButton(column, "Back", back);
+        Open(panel, back, first ?? backButton);
+    }
+
+    private void ShowOptions(Action back)
+    {
+        var s = SaveStore.Settings;
+        var panel = NewScreen("Options", true);
+        var column = Column(panel, "OPTIONS");
+        Selectable first = AddSlider(column, "Master volume", s.MasterVolume, v => { s.MasterVolume = v; SaveStore.ApplySettings(); });
+        AddSlider(column, "Music volume", s.MusicVolume, v => { s.MusicVolume = v; SaveStore.ApplySettings(); });
+        AddSlider(column, "Effects volume", s.SfxVolume, v => { s.SfxVolume = v; SaveStore.ApplySettings(); });
+        AddToggle(column, "Screen shake", s.ScreenShake, v => { s.ScreenShake = v; SaveStore.ApplySettings(); });
+        if (SaveStore.SupportsFullscreenToggle || Application.isEditor)
+            AddToggle(column, "Fullscreen", s.Fullscreen, v => { s.Fullscreen = v; SaveStore.ApplySettings(); });
+        Action leave = () =>
+        {
+            SaveStore.WriteSettings();
+            back();
+        };
+        AddButton(column, "Back", leave);
+        Open(panel, leave, first);
+    }
+
+    private void ShowStats(Action back)
+    {
+        var save = SaveStore.Save;
+        var panel = NewScreen("Stats", true);
+        var column = Column(panel, "STATS");
+        var text = NewText("Stats", column, 36, TextAlignmentOptions.Left);
+        var lines = new System.Text.StringBuilder();
+        lines.AppendLine($"Highest level   <color=#FFD133>Lv {save.PlayerLevel}</color>");
+        lines.AppendLine($"Total XP   {save.TotalXp:N0}");
+        lines.AppendLine($"Things flipped   {save.TotalFlips:N0}");
+        lines.AppendLine($"Game finished   {(save.Finished ? "Yes!" : "Not yet")}");
+        lines.AppendLine();
+        lines.AppendLine("<b>Best times</b>");
+        for (int i = 0; i < stageCount; i++)
+        {
+            var level = stageAt(i);
+            if (level == null || level.IsFinale) continue;
+            float best = save.BestTime(i);
+            lines.AppendLine($"{level.Name}   {(best > 0f ? LevelTimer.Format(best) : "--:--")}");
+        }
+        text.text = lines.ToString();
+        text.gameObject.AddComponent<LayoutElement>().preferredHeight = 520f;
+        text.rectTransform.sizeDelta = new Vector2(760f, 520f);
+        var backButton = AddButton(column, "Back", back);
+        Open(panel, back, backButton);
+    }
+
+    private void Confirm(string question, Action yes, Action no)
+    {
+        var panel = NewScreen("Confirm", true);
+        var column = Column(panel, null);
+        var text = NewText("Question", column, 40, TextAlignmentOptions.Center);
+        text.text = question;
+        text.gameObject.AddComponent<LayoutElement>().preferredHeight = 180f;
+        AddButton(column, "Yes", yes);
+        var noButton = AddButton(column, "No", no);
+        Open(panel, no, noButton);
+    }
+
+    // ---------- Input ----------
+
+    private void Update()
+    {
+        if (current == null) return;
+        UpdateFooter();
+
+        if (titleContinue != null)
+        {
+            if (Time.frameCount != openedFrame && AnyButtonPressed())
+            {
+                var next = titleContinue;
+                titleContinue = null;
+                next();
+            }
+            return;
+        }
+
+        if (onBack != null && Time.frameCount != openedFrame && BackPressed())
+        {
+            onBack();
+            return;
+        }
+
+        // Keep something selected so a gamepad always works, even after a mouse click on empty space.
+        var system = EventSystem.current;
+        if (system != null && (system.currentSelectedGameObject == null || !system.currentSelectedGameObject.activeInHierarchy) && Gamepad.current != null)
+        {
+            var any = current.GetComponentInChildren<Selectable>();
+            if (any != null) system.SetSelectedGameObject(any.gameObject);
+        }
+    }
+
+    private void UpdateFooter()
+    {
+        var family = InputGlyphs.Current;
+        if (family == footerFamily) return;
+        footerFamily = family;
+        footer.text = titleContinue != null || onBack == null
+            ? string.Empty
+            : $"{ButtonGlyphs.Confirm(family)}: select      {ButtonGlyphs.Back(family)}: back";
+    }
+
+    private static bool BackPressed()
+    {
+        return (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
+               (Gamepad.current != null && (Gamepad.current.buttonEast.wasPressedThisFrame || Gamepad.current.startButton.wasPressedThisFrame));
+    }
+
+    private static bool AnyButtonPressed()
+    {
+        if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) return true;
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
+        foreach (var pad in Gamepad.all)
+            foreach (var control in pad.allControls)
+                if (control is ButtonControl button && !button.synthetic && button.wasPressedThisFrame) return true;
+        return false;
+    }
+
+    // ---------- Building blocks ----------
+
+    private RectTransform NewScreen(string name, bool panelBackground)
+    {
+        if (current != null) Destroy(current.gameObject);
+        var screen = NewChild(name, root);
+        Stretch(screen);
+        if (panelBackground)
+        {
+            var card = NewImage("Panel", screen, Panel);
+            card.sprite = ProceduralSprites.RoundedRect;
+            card.type = Image.Type.Sliced;
+            Anchor(card.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 940f));
+        }
+        footer.transform.SetAsLastSibling();
+        return screen;
+    }
+
+    private void Open(RectTransform screen, Action back, Selectable select = null)
+    {
+        current = screen;
+        onBack = back;
+        openedFrame = Time.frameCount;
+        footerFamily = (DeviceFamily)(-1);
+        SetVisible(true);
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(select != null ? select.gameObject : null);
+    }
+
+    private void SetVisible(bool visible)
+    {
+        dim.enabled = visible;
+        footer.enabled = visible;
+    }
+
+    private static RectTransform Column(RectTransform screen, string heading)
+    {
+        var column = NewChild("Column", screen);
+        Anchor(column, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 900f));
+        var layout = column.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.spacing = 16f;
+        layout.childControlHeight = true;
+        layout.childControlWidth = true;
+        layout.childForceExpandHeight = false;
+        layout.childForceExpandWidth = false;
+        if (!string.IsNullOrEmpty(heading))
+        {
+            var title = NewText("Heading", column, 72, TextAlignmentOptions.Center);
+            title.text = heading;
+            title.color = Gold;
+            title.fontStyle = FontStyles.Bold;
+            var element = title.gameObject.AddComponent<LayoutElement>();
+            element.preferredHeight = 120f;
+            element.preferredWidth = 800f;
+        }
+        return column;
+    }
+
+    private static Button AddButton(RectTransform column, string label, Action onClick)
+    {
+        var image = NewImage(label, column, Color.white);
+        image.sprite = ProceduralSprites.RoundedRect;
+        image.type = Image.Type.Sliced;
+        image.raycastTarget = true;
+        var element = image.gameObject.AddComponent<LayoutElement>();
+        element.preferredWidth = 640f;
+        element.preferredHeight = 84f;
+        var button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.colors = Colors();
+        if (onClick != null) button.onClick.AddListener(() => onClick());
+        var text = NewText("Label", image.rectTransform, 40, TextAlignmentOptions.Center);
+        Stretch(text.rectTransform);
+        text.text = label;
+        return button;
+    }
+
+    private static Slider AddSlider(RectTransform column, string label, float value, Action<float> onChange)
+    {
+        var row = Row(column, label);
+
+        var sliderRect = NewChild("Slider", row);
+        Anchor(sliderRect, new Vector2(1f, 0.5f), new Vector2(-20f, 0f), new Vector2(300f, 30f), new Vector2(1f, 0.5f));
+        var background = NewImage("Background", sliderRect, new Color(0f, 0f, 0f, 0.5f));
+        background.sprite = ProceduralSprites.RoundedRect;
+        background.type = Image.Type.Sliced;
+        Stretch(background.rectTransform);
+
+        var fillArea = NewChild("Fill Area", sliderRect);
+        Stretch(fillArea);
+        var fill = NewImage("Fill", fillArea, Gold);
+        fill.sprite = ProceduralSprites.RoundedRect;
+        fill.type = Image.Type.Sliced;
+        fill.rectTransform.sizeDelta = Vector2.zero;
+
+        var handleArea = NewChild("Handle Area", sliderRect);
+        Stretch(handleArea);
+        var handle = NewImage("Handle", handleArea, Color.white);
+        handle.sprite = ProceduralSprites.Circle;
+        handle.rectTransform.sizeDelta = new Vector2(44f, 44f);
+        handle.raycastTarget = true;
+
+        var slider = sliderRect.gameObject.AddComponent<Slider>();
+        slider.fillRect = fill.rectTransform;
+        slider.handleRect = handle.rectTransform;
+        slider.targetGraphic = row.GetComponent<Image>();
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        slider.value = value;
+        slider.colors = Colors();
+        slider.onValueChanged.AddListener(v => onChange(v));
+        background.raycastTarget = true;
+        return slider;
+    }
+
+    private static Button AddToggle(RectTransform column, string label, bool value, Action<bool> onChange)
+    {
+        bool state = value;
+        Button button = null;
+        button = AddButton(column, Label(label, state), () =>
+        {
+            state = !state;
+            button.GetComponentInChildren<TextMeshProUGUI>().text = Label(label, state);
+            onChange(state);
+        });
+        return button;
+
+        static string Label(string name, bool on) => $"{name}: <color=#FFD133>{(on ? "On" : "Off")}</color>";
+    }
+
+    private static RectTransform Row(RectTransform column, string label)
+    {
+        // White, so the slider's color tint (normal / selected) shows exactly.
+        var image = NewImage(label, column, Color.white);
+        image.sprite = ProceduralSprites.RoundedRect;
+        image.type = Image.Type.Sliced;
+        var element = image.gameObject.AddComponent<LayoutElement>();
+        element.preferredWidth = 640f;
+        element.preferredHeight = 84f;
+        var text = NewText("Label", image.rectTransform, 36, TextAlignmentOptions.Left);
+        Anchor(text.rectTransform, new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(300f, 70f), new Vector2(0f, 0.5f));
+        text.text = label;
+        return image.rectTransform;
+    }
+
+    private static ColorBlock Colors()
+    {
+        var colors = ColorBlock.defaultColorBlock;
+        colors.normalColor = ButtonNormal;
+        colors.highlightedColor = ButtonSelected;
+        colors.selectedColor = ButtonSelected;
+        colors.pressedColor = Gold;
+        colors.disabledColor = new Color(0.1f, 0.1f, 0.15f, 0.6f);
+        colors.colorMultiplier = 1f;
+        colors.fadeDuration = 0.08f;
+        return colors;
+    }
+
+    private static RectTransform NewChild(string name, Transform parent)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        return (RectTransform)go.transform;
+    }
+
+    private static TextMeshProUGUI NewText(string name, Transform parent, float size, TextAlignmentOptions alignment)
+    {
+        var text = NewChild(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
+        text.fontSize = size;
+        text.alignment = alignment;
+        text.color = Color.white;
+        text.raycastTarget = false;
+        text.textWrappingMode = TextWrappingModes.Normal;
+        text.outlineWidth = 0.15f;
+        text.outlineColor = new Color32(20, 20, 35, 255);
+        return text;
+    }
+
+    private static Image NewImage(string name, Transform parent, Color color)
+    {
+        var image = NewChild(name, parent).gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private static void Anchor(RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size, Vector2? pivot = null)
+    {
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = pivot ?? new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = position;
+        rt.sizeDelta = size;
+    }
+
+    private static void Stretch(RectTransform rt)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+    }
+
+    /// <summary>Gently pulses a text's alpha (unscaled time).</summary>
+    private sealed class Blink : MonoBehaviour
+    {
+        private TextMeshProUGUI text;
+        private void Awake() => text = GetComponent<TextMeshProUGUI>();
+        private void Update() => text.alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 3f);
+    }
+}

@@ -72,6 +72,34 @@ public static class ProceduralSprites
         }
     }
 
+    private static Sprite circle;
+
+    /// <summary>White solid circle with a smooth edge, for slider handles.</summary>
+    public static Sprite Circle
+    {
+        get
+        {
+            if (circle != null) return circle;
+            const int size = 64;
+            var texture = NewTexture(size);
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - size * 0.5f;
+                    float dy = y + 0.5f - size * 0.5f;
+                    float alpha = Mathf.Clamp01(size * 0.5f - 1f - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255));
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            circle = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return circle;
+        }
+    }
+
     /// <summary>Soft round puff for dust particles.</summary>
     public static Texture2D SoftCircle
     {

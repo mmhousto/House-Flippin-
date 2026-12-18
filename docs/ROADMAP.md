@@ -74,17 +74,17 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [ ] **Houses up to Mansion:** Studio, Single Family, Duplex, 2 Story, Apartment, Big Home, Corner Store, Coffee Shop, Bar, Mansion. SimplePoly City already has `Building_House_01–04`, `Building_Residential`, `Building_Coffee Shop`, `Building_Bar`, `Building_Super Market` and the `Building Sky` prefabs.
 - [ ] Turn every building into a `Flippable` prefab variant with simple convex or box colliders, not `EnableConvex` on detailed meshes. This keeps physics fast as buildings get bigger.
 - [ ] Camera framing that scales with the player's size.
-- [ ] **Front end:** title screen ("press any button"), main menu (Continue / New Game / Level Select / Options / Stats / Quit) and pause menu.
-- [ ] **Options:** master, music and SFX volume; brightness; control rebinding; and the accessibility items below.
-- [ ] **Save and load:** progress, best times, player level and XP, written as JSON to `Application.persistentDataPath`. Keep serialization in Core so it can be tested.
-- [ ] **Input:** proper button glyphs per device (Keyboard, Xbox, PlayStation, Switch) and the GDD layout (shoulder buttons to flip).
-- [ ] **Music:** one chill looping track per area, to fit the GDD's "fun, vibrant, chill".
+- [x] **Front end:** title screen ("press any button"), main menu (Continue / New Game / Level Select / Options / Stats / Quit) and pause menu.
+- [ ] **Options:** master, music and SFX volume, screen shake and fullscreen are done (see [MILESTONE2.md](MILESTONE2.md)). Still to do: brightness and control rebinding.
+- [x] **Save and load:** progress, best times, player level and XP, written as JSON to `Application.persistentDataPath`. Keep serialization in Core so it can be tested.
+- [x] **Input:** proper button glyphs per device (Keyboard, Xbox, PlayStation, Switch) and the GDD layout (shoulder buttons to flip).
+- [ ] **Music:** one chill looping track per area, to fit the GDD's "fun, vibrant, chill". The player is built (`GameManager.music`); the track itself is still needed.
 
 ## Milestone 3: Beta (all content, feature complete)
 
 - [ ] **All 24 houses**, up to the SkyScraper, across two or three themed areas (Suburbs, Downtown, City Center).
 - [ ] Character select (from the GDD), using two to four characters.
-- [ ] Stats screen: total flips, best times, highest level and total XP.
+- [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
 - [ ] Steam achievements.
 - [ ] **Accessibility:** subtitles for voice lines, colour-blind-safe prompts, hold-to-flip and toggle options, and a screen-shake toggle.
 - [ ] **Performance:** a steady 60 fps on a low-end PC or Steam Deck. Profile physics when large houses break apart.

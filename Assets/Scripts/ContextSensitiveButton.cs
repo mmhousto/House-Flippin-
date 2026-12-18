@@ -33,19 +33,8 @@ public class ContextSensitiveButton : MonoBehaviour
 
     void UpdatePrompt()
     {
-        if (overrideText != null)
-        {
-            if (promptUGUI.text != overrideText) promptUGUI.text = overrideText;
-            return;
-        }
-        var controlScheme = playerInput.currentControlScheme;
-        if (controlScheme == "Gamepad" && promptUGUI.text != "Press X to FLIP!")
-        {
-            promptUGUI.text = "Press X to FLIP!";
-        }
-        else if (controlScheme == "KeyboardMouse" && promptUGUI.text != "Press 'E' to FLIP!")
-        {
-            promptUGUI.text = "Press 'E' to FLIP!";
-        }
+        if (promptUGUI == null) return;
+        string text = overrideText ?? HouseFlippin.Core.ButtonGlyphs.FlipPrompt(InputGlyphs.Current);
+        if (promptUGUI.text != text) promptUGUI.text = text;
     }
 }

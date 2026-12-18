@@ -78,6 +78,14 @@ namespace HouseFlippin.Core
             return gained;
         }
 
+        /// <summary>Puts the player back at a saved level and XP (clamped to what the curve allows).</summary>
+        public void Restore(int level, int xp, long totalXp)
+        {
+            Level = Math.Max(1, Math.Min(level, _curve.MaxLevel));
+            Xp = IsMaxLevel ? 0 : Math.Max(0, Math.Min(xp, XpToNext - 1));
+            TotalXp = Math.Max(0, totalXp);
+        }
+
         /// <summary>Adds exactly the XP needed to reach the next level. Returns the XP added.</summary>
         public int FillToNextLevel()
         {
