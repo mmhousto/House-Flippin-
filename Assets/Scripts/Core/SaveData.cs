@@ -105,6 +105,8 @@ namespace HouseFlippin.Core
         public bool ScreenFlashes = true;
         /// <summary>The chosen character's ID from <see cref="CharacterCatalog"/>. Always a known ID.</summary>
         public string Character = CharacterCatalog.DefaultId;
+        /// <summary>The chosen pet's ID from <see cref="PetCatalog"/>. Always a known ID.</summary>
+        public string Pet = PetCatalog.NoneId;
 
         public SettingsData Clone() => (SettingsData)MemberwiseClone();
     }
@@ -205,6 +207,7 @@ namespace HouseFlippin.Core
                 .Field("holdToFlip", s.HoldToFlip)
                 .Field("screenFlashes", s.ScreenFlashes)
                 .Field("character", CharacterCatalog.Normalize(s.Character))
+                .Field("pet", PetCatalog.Normalize(s.Pet))
                 .EndObject().ToString();
         }
 
@@ -222,6 +225,7 @@ namespace HouseFlippin.Core
             s.ScreenFlashes = MiniJson.Bool(obj, "screenFlashes", s.ScreenFlashes);
             // Only a known ID is kept, so an edited file can't name anything the game doesn't ship.
             s.Character = CharacterCatalog.Normalize(obj.TryGetValue("character", out var c) ? c as string : null);
+            s.Pet = PetCatalog.Normalize(obj.TryGetValue("pet", out var pet) ? pet as string : null);
             return s;
         }
 

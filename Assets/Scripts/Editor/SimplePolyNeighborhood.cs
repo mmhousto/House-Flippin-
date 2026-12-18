@@ -128,11 +128,14 @@ public static partial class SimplePolyNeighborhood
         Undo.SetCurrentGroupName("Build Simple Poly Neighborhood");
 
         if (existing != null) Teardown(existing);
+        RemoveRoadConnectors();
 
         var report = new StringBuilder();
         try
         {
             BuildInto(player.transform, report);
+            report.AppendLine().AppendLine("Roads");
+            ConnectRoads(player.transform, report);
         }
         catch (Exception e)
         {

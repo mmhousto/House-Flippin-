@@ -518,6 +518,7 @@ public class GameManager : MonoBehaviour
         player = found.transform;
         cameraDirector.player = player;
         if (player.GetComponent<PlayerLook>() == null) player.gameObject.AddComponent<PlayerLook>();
+        if (player.GetComponent<PlayerPet>() == null) player.gameObject.AddComponent<PlayerPet>();
         return true;
     }
 

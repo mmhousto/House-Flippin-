@@ -59,6 +59,8 @@ sysinfo.txt
 *.apk
 *.aab
 *.unitypackage
+# Their .meta files too, or they're committed without the package (an orphan meta).
+*.unitypackage.meta
 *.app
 
 # Crashlytics generated file

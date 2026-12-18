@@ -18,7 +18,7 @@ using UnityEngine.Animations;
 /// no mesh colliders) and placed in the scene. The catalog's stages are added before the finale,
 /// each with a spawn point and a camera that follows the player and pulls back as they grow.
 /// If a district doesn't fit on the ground plane, the ground is extended with a grass-covered slab.
-/// Run it again to rebuild every district.
+/// Run it again to rebuild every district. At the end, Connect Roads joins all the streets.
 /// </summary>
 public static partial class SimplePolyNeighborhood
 {
@@ -76,6 +76,7 @@ public static partial class SimplePolyNeighborhood
         var report = new StringBuilder();
         try
         {
+            RemoveRoadConnectors();
             foreach (var root in existing) Undo.DestroyObjectImmediate(root);
             DropMissingStages(gameManager);
             var stages = new List<LevelStage>();
@@ -86,6 +87,8 @@ public static partial class SimplePolyNeighborhood
                 report.AppendLine();
             }
             InsertStages(gameManager, stages, report);
+            report.AppendLine().AppendLine("<b>Roads</b>");
+            ConnectRoads(player.transform, report);
         }
         catch (Exception e)
         {

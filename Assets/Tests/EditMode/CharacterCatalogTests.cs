@@ -41,6 +41,52 @@ namespace HouseFlippin.Core.Tests
         }
 
         [Test]
+        public void ModelsAreSafeFileNamesThatExist()
+        {
+            Assert.IsFalse(CharacterCatalog.Get(CharacterCatalog.DefaultId).HasModel, "the default is the robot, which is always there");
+            Assert.IsTrue(CharacterCatalog.All.Any(c => c.HasModel));
+            foreach (var c in CharacterCatalog.All.Where(c => c.HasModel))
+            {
+                StringAssert.IsMatch("^[A-Za-z0-9_]{1,32}$", c.Model, c.Id);
+                FileAssert.Exists(System.IO.Path.Combine(RepoRoot(), CharacterCatalog.ModelFolder, c.Model + ".fbx"), c.Id);
+            }
+        }
+
+        [Test]
+        public void PetsHaveSafeIdsAndSourcesThatExist()
+        {
+            CollectionAssert.AllItemsAreUnique(PetCatalog.All.Select(p => p.Id));
+            Assert.IsTrue(PetCatalog.All[0].IsNone, "no pet comes first and is the default");
+            foreach (var p in PetCatalog.All.Where(p => !p.IsNone))
+            {
+                StringAssert.IsMatch("^[A-Z][A-Z0-9_]{1,15}$", p.Id);
+                StringAssert.IsMatch("^[A-Za-z0-9_]{1,32}$", p.Source);
+                Assert.That(p.Height, Is.InRange(0.1f, 2f), p.Id);
+                FileAssert.Exists(System.IO.Path.Combine(RepoRoot(), PetCatalog.SourceFolder, p.Source + ".prefab"), p.Id);
+            }
+            Assert.AreEqual("Biscuit the dog", PetCatalog.Get("DOG").Label);
+        }
+
+        [Test]
+        public void PetsCycleAndRejectUnknownIds()
+        {
+            Assert.AreEqual(PetCatalog.NoneId, PetCatalog.Normalize("../../Resources/evil"));
+            Assert.AreEqual(PetCatalog.All[1].Id, PetCatalog.Next(PetCatalog.NoneId).Id);
+            Assert.AreEqual(PetCatalog.NoneId, PetCatalog.Next(PetCatalog.All[PetCatalog.All.Length - 1].Id).Id, "wraps round");
+            Assert.AreEqual(PetCatalog.NoneId, SaveCodec.ReadSettings("{}").Pet);
+            Assert.AreEqual("DOG", SaveCodec.ReadSettings(SaveCodec.WriteSettings(new SettingsData { Pet = "DOG" })).Pet);
+            Assert.AreEqual(PetCatalog.NoneId, SaveCodec.ReadSettings("{\"pet\":\"Dog_001\"}").Pet);
+        }
+
+        private static string RepoRoot()
+        {
+            var dir = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+            while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets"))) dir = dir.Parent;
+            if (dir == null) Assert.Inconclusive("Can't find the project folder.");
+            return dir.FullName;
+        }
+
+        [Test]
         public void HexColoursDecode()
         {
             var c = Rgb.Hex(0xFF8000);

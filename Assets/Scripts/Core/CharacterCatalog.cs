@@ -18,23 +18,34 @@ namespace HouseFlippin.Core
         public string Id { get; }
         public string Name { get; }
         public string Blurb { get; }
+        /// <summary>Robot colours (and the swatch on the select screen).</summary>
         public Rgb Body { get; }
         public Rgb Arms { get; }
         public Rgb Legs { get; }
+        /// <summary>
+        /// The character model's file name in <see cref="CharacterCatalog.ModelFolder"/>, or null for the
+        /// tinted robot. House Flippin > Set Up Characters turns it into Resources/Characters/{Id}.
+        /// </summary>
+        public string Model { get; }
+        public bool HasModel => Model != null;
 
-        public CharacterDef(string id, string name, string blurb, Rgb body, Rgb arms, Rgb legs)
+        public CharacterDef(string id, string name, string blurb, Rgb body, Rgb arms, Rgb legs, string model = null)
         {
-            Id = id; Name = name; Blurb = blurb; Body = body; Arms = arms; Legs = legs;
+            Id = id; Name = name; Blurb = blurb; Body = body; Arms = arms; Legs = legs; Model = model;
         }
     }
 
     /// <summary>
-    /// The characters on the character select screen. For now they are colour schemes on the
-    /// Starter Assets robot; a real model can replace one later without changing the saved ID.
+    /// The characters on the character select screen: colour schemes on the Starter Assets robot,
+    /// and people from the imported low-poly character pack. A character can change model
+    /// without changing its saved ID.
     /// </summary>
     public static class CharacterCatalog
     {
         public const string DefaultId = "FLIP";
+        public const string ModelFolder = "Assets/Floreswa/Models";
+        /// <summary>Where the set-up character prefabs live, under a Resources folder.</summary>
+        public const string ResourceFolder = "Characters";
 
         public static readonly CharacterDef[] All =
         {
@@ -43,9 +54,11 @@ namespace HouseFlippin.Core
             new CharacterDef("DOTTIE", "Dottie Deed", "Top realtor in Uptown. Never met a house she couldn't sell upside down.",
                 Rgb.Hex(0xE76F8A), Rgb.Hex(0xFFF1E6), Rgb.Hex(0x5B3758)),
             new CharacterDef("BRICK", "Big Brick", "Retired demolition champ. Lifts with the legs.",
-                Rgb.Hex(0xC8553D), Rgb.Hex(0x8A8A8A), Rgb.Hex(0x2E2E2E)),
+                Rgb.Hex(0xC8553D), Rgb.Hex(0x8A8A8A), Rgb.Hex(0x2E2E2E), "male03_3"),
             new CharacterDef("MINTY", "Minty Fresh", "Interior designer with an eye for curb appeal, from any angle.",
-                Rgb.Hex(0x5FD3B4), Rgb.Hex(0xFFFFFF), Rgb.Hex(0x2A6F6B)),
+                Rgb.Hex(0x5FD3B4), Rgb.Hex(0xFFFFFF), Rgb.Hex(0x2A6F6B), "male02_2"),
+            new CharacterDef("HANK", "Handy Hank", "Weekend DIY hero. Has never read the instructions.",
+                Rgb.Hex(0x6289BB), Rgb.Hex(0xC8955B), Rgb.Hex(0x4D4540), "male01_1"),
             new CharacterDef("NOVA", "Nova Lot", "Night-shift contractor. Flips best after dark.",
                 Rgb.Hex(0x6C63FF), Rgb.Hex(0x1F1D36), Rgb.Hex(0xF5C542)),
         };

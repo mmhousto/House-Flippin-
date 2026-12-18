@@ -20,12 +20,30 @@ The GDD doesn't list the houses past the Mansion, so these are placeholders buil
 - **Growth:** from level 7, the player grows ×1.2 a level instead of ×1.5, so they're about 20–50 m tall at the SkyScraper instead of hundreds of metres. Flip force and mass are unchanged.
 - **Achievements:** Industrial Revolution (Factory), Home Field Disadvantage (Stadium; hidden) and Top of the World (SkyScraper).
 
+### Connected roads
+- **House Flippin > Connect Roads** joins every street (the neighborhood's two and each district's) into one network. Build Districts and the neighborhood builder run it at the end; run it on its own after moving things by hand.
+- **How it plans:** `RoadNetwork` (in Core, unit tested against the town as built) tries every way to join two separate groups of streets: stretch one street to meet a crossing one, or add a cross street between two parallel ones. It keeps the shortest that stays 1 m clear of every building, yard, fence and flippable thing, and repeats until everything is joined.
+- **What it lays:** the same road and sidewalk tiles, street lights, and asphalt over the curbs where roads meet (a T or L keeps the curb on its far side). It removes street props that would end up in the new road, and adds ground under any part that runs off the edge. Everything goes under `==== ROAD CONNECTORS ====`.
+- If a street can't be reached without going through something, the report says which.
+
 ### Character select (made-up characters)
-- Five characters in `Assets/Scripts/Core/CharacterCatalog.cs`: **Flip** (the default), **Dottie Deed**, **Big Brick**, **Minty Fresh** and **Nova Lot**. Each has a name, a one-line blurb and a body, arms and legs colour. They're purely cosmetic.
-- **How they look:** `PlayerLook` tints the Starter Assets robot with a MaterialPropertyBlock, so the shared materials aren't changed. It's added to the player at runtime by GameManager.
+- Six characters in `Assets/Scripts/Core/CharacterCatalog.cs`, all purely cosmetic:
+  - Robots: **Flip** (the default), **Dottie Deed** and **Nova Lot**.
+  - People from the Floreswa low-poly pack: **Big Brick** (`male03_3`), **Minty Fresh** (`male02_2`) and **Handy Hank** (`male01_1`).
+- **Set up once:** run **House Flippin > Set Up Characters and Pets**, then commit the new files under `Assets/Resources`.
+  - The pack's models are Generic Blender (Rigify metarig) rigs standing in an A-pose. The tool re-imports each one as a Humanoid with an explicit bone map, and raises the arms into a T-pose for the avatar, so the Starter Assets animations play on it.
+  - It saves `Resources/Characters/{ID}.prefab`. If Unity can't build a valid avatar, the report says so and that character stays a tinted robot.
+- **How they look in game:** `PlayerLook` is added to the player at runtime.
+  - Robots are tinted with a MaterialPropertyBlock, so the shared materials aren't changed.
+  - For a person, the robot is hidden, the model is scaled to the robot's height, and the player's Animator switches to the model's avatar. Animation events (footsteps, landing) still reach the controller.
+
+### Pets (Animals FREE)
+- On the character screen, **Pet** cycles through: no pet, Biscuit the dog, Mittens the cat, Nugget the chicken, Waddles the penguin and Stripes the tiger (`Assets/Scripts/Core/PetCatalog.cs`).
+- The setup tool copies each animal to `Resources/Pets/{ID}.prefab` with only its model and Animator. The pack's movement, input and camera scripts are left out.
+- `PlayerPet` keeps the pet just behind the player: it walks, runs to catch up, snaps back if it falls far behind, and grows with the player. It has no collider, so it never blocks a flip.
 - **Where to pick:** New Game now opens "Pick your flipper" before starting, and the main menu has a Character button. The choice is saved in settings, so it survives New Game. The selected character is labelled "SELECTED", not only by colour.
 - **Security:** only an ID from the catalog is ever read from or written to the settings file. Anything else falls back to Flip.
-- **Real models later:** keep the IDs and swap the model in `PlayerLook`. See the asset list below.
+- **Security:** characters and pets are loaded from Resources only by catalog ID, never by a name read from the settings file. The setup tool strips the animal pack's scripts from the prefabs the game uses.
 
 ### Free assets that fit the low-poly style
 I can't download from the Asset Store here (it needs your Unity account). Check each license and the Unity version before importing.
@@ -76,7 +94,8 @@ Controls can be rebound under Options > Controls (Milestone 2).
 
 ## Still to do
 - **Replace the made-up content** with the GDD's houses, areas and characters when they're written. Only the catalogs need to change.
-- **Character models:** import a pack from the list above and swap it in for the tinted robot.
+- **Check the character models in play:** the arm T-pose fix is computed, not checked by eye. If arms look twisted, open the model's Avatar (Configure) and use Pose > Enforce T-Pose, then re-run the setup.
+- **The other imported packs** (SimplePoly Town, Low Poly City Asset Pack) use Built-in Standard materials and will render pink in URP. Convert them with Window > Rendering > Render Pipeline Converter before using them. The `com.unity.postprocessing` package (Post Processing v2) came in with one of them. URP doesn't use it, so it can be removed.
 - **Balance Downtown and City Center:** the weights and timers are a first guess. Play them through and tune them in `BuildingCatalog`.
 - **Accessibility, the rest:**
   - Subtitles: the only voice line ("DO A FLIP!") already shows on screen as text. Its clip currently plays at volume 0.
@@ -85,8 +104,9 @@ Controls can be rebound under Options > Controls (Milestone 2).
 - **Wider playtest:** Steam Playtest or a closed beta.
 
 ## To test in the editor
-1. Run Build Districts, save, and play from Uptown to the SkyScraper. Check that the three districts don't overlap, the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
-2. Start a New Game: the character screen should come first. Pick each character and check the robot's colours change behind the menu.
-3. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
-4. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
-5. Turn Screen flashes off and flip a house: there should be no white flash.
+1. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
+2. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
+3. Run Set Up Characters and Pets and read the report. Start a New Game and try each character (robots change colour; Big Brick, Minty and Hank should walk, run and jump with their arms at their sides) and each pet.
+4. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
+5. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
+6. Turn Screen flashes off and flip a house: there should be no white flash.

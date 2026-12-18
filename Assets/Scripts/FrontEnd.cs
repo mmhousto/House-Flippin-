@@ -373,23 +373,23 @@ public class FrontEnd : MonoBehaviour
     }
 
     /// <summary>
-    /// Character select. Picking one saves it and dresses the player straight away.
-    /// With <paramref name="next"/> (New Game) a Start button follows the list; without it, Back.
+    /// Character select, with the pet below. Picking one saves it and dresses the player straight away.
+    /// With <paramref name="next"/> (New Game) the bottom row is Start and Back; without it, just Back.
     /// </summary>
-    private void ShowCharacters(Action back, Action next)
+    private void ShowCharacters(Action back, Action next, bool focusPet = false)
     {
         var s = SaveStore.Settings;
         var panel = NewScreen("Character", true);
         var column = Column(panel, next != null ? "PICK YOUR FLIPPER" : "CHARACTER");
+        var current = CharacterCatalog.Get(s.Character);
         Button chosen = null;
         foreach (var c in CharacterCatalog.All)
         {
             var character = c;
-            bool selected = character.Id == CharacterCatalog.Normalize(s.Character);
+            bool selected = character == current;
             string color = ColorUtility.ToHtmlStringRGB(new Color(c.Body.R, c.Body.G, c.Body.B));
             // "SELECTED" in words as well as colour, so the choice doesn't rely on colour alone.
-            string label = $"<color=#{color}>{c.Name}</color>{(selected ? "  <size=60%><b>SELECTED</b></size>" : string.Empty)}" +
-                           $"\n<size=55%><color=#FFFFFFAA>{c.Blurb}</color></size>";
+            string label = $"<color=#{color}>{c.Name}</color>{(selected ? "  <size=60%><b>SELECTED</b></size>" : string.Empty)}";
             var button = AddButton(column, label, () =>
             {
                 s.Character = character.Id;
@@ -397,14 +397,44 @@ public class FrontEnd : MonoBehaviour
                 SaveStore.WriteSettings();
                 ShowCharacters(back, next);
             });
-            var layout = button.GetComponent<LayoutElement>();
-            layout.preferredHeight = 110f; // room for a two-line blurb
-            layout.preferredWidth = 760f;
+            button.GetComponent<LayoutElement>().preferredHeight = 64f;
             if (selected) chosen = button;
         }
-        Button last = next != null ? AddButton(column, "Start", next) : AddButton(column, "Back", back);
-        if (next != null) AddButton(column, "Back", back);
-        Open(panel, back, chosen ?? last);
+
+        var blurb = NewText("Blurb", column, 26, TextAlignmentOptions.Center);
+        blurb.text = current.Blurb;
+        blurb.color = new Color(1f, 1f, 1f, 0.75f);
+        var blurbLayout = blurb.gameObject.AddComponent<LayoutElement>();
+        blurbLayout.preferredHeight = 70f;
+        blurbLayout.preferredWidth = 760f;
+
+        var pet = PetCatalog.Get(s.Pet);
+        var petButton = AddButton(column, $"<size=85%>Pet: {pet.Label}</size>  <size=55%>(change)</size>", () =>
+        {
+            s.Pet = PetCatalog.Next(s.Pet).Id;
+            SaveStore.ApplySettings();
+            SaveStore.WriteSettings();
+            ShowCharacters(back, next, true);
+        });
+
+        Button last;
+        if (next != null)
+        {
+            var row = NewChild("Start and Back", column);
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 16f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            var rowElement = row.gameObject.AddComponent<LayoutElement>();
+            rowElement.preferredWidth = 640f;
+            rowElement.preferredHeight = 84f;
+            last = AddButton(row, "Start", next);
+            var backButton = AddButton(row, "Back", back);
+            last.GetComponent<LayoutElement>().preferredWidth = 312f;
+            backButton.GetComponent<LayoutElement>().preferredWidth = 312f;
+        }
+        else last = AddButton(column, "Back", back);
+        Open(panel, back, focusPet ? petButton : chosen ?? last);
     }
 
     private void ShowStats(Action back)
