@@ -79,23 +79,34 @@ public class FlipJuice : MonoBehaviour
 
     // ---------- Flip moments ----------
 
-    /// <summary>The player starts the flip animation.</summary>
-    public void OnFlipStarted()
+    /// <summary>The player starts the flip animation. Small props skip the shout so quick chains don't get noisy.</summary>
+    public void OnFlipStarted(bool big = true)
     {
+        if (!big) return;
         Play(doAFlipVoice, null, 1f, 0f);
         Hud?.Shout("DO A FLIP!");
     }
 
-    /// <summary>The house leaves the ground.</summary>
-    public void OnHouseLaunched(GameObject house)
+    /// <summary>
+    /// The house leaves the ground. Houses get the full show (slow motion, flash,
+    /// flying furniture); street props get a lighter version.
+    /// </summary>
+    public void OnHouseLaunched(GameObject house, bool big = true)
     {
         Bounds bounds = BoundsOf(house);
-        TimeController.Instance.SlowMotion(slowMotionScale, slowMotionSeconds);
-        Shake(launchShake);
-        Play(whoosh, "whoosh", Random.Range(0.9f, 1.1f));
-        Hud?.Flash(0.35f);
+        Play(whoosh, "whoosh", Random.Range(0.9f, 1.1f) * (big ? 1f : 1.25f), big ? 1f : 0.6f);
         EmitDust(new Vector3(bounds.center.x, bounds.min.y, bounds.center.z), bounds.extents.magnitude);
-        StartCoroutine(LaunchProps(bounds));
+        if (big)
+        {
+            TimeController.Instance.SlowMotion(slowMotionScale, slowMotionSeconds);
+            Shake(launchShake);
+            Hud?.Flash(0.35f);
+            StartCoroutine(LaunchProps(bounds));
+        }
+        else
+        {
+            Shake(launchShake * 0.35f);
+        }
 
         var probe = house.GetComponent<FlipImpactProbe>();
         if (probe == null) probe = house.AddComponent<FlipImpactProbe>();

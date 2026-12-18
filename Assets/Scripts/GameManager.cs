@@ -5,8 +5,9 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Runs the game: level order, timer, win and lose, the HUD and which camera is live.
-/// Level rules live in <see cref="GameSession"/> (HouseFlippin.Core), which has unit tests.
+/// Runs the game: level order, timer, win and lose, XP and player levels, the HUD and which camera is live.
+/// The rules live in HouseFlippin.Core (<see cref="GameSession"/>, <see cref="PlayerProgression"/>,
+/// <see cref="FlipScoring"/>), which has unit tests.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
@@ -45,8 +46,14 @@ public class GameManager : MonoBehaviour
     private FlipJuice juice;
     private bool showingResult;
     private readonly System.Collections.Generic.Dictionary<Flippable, int> flipIds = new System.Collections.Generic.Dictionary<Flippable, int>();
+    private readonly PlayerProgression progression = new PlayerProgression();
+    private readonly ComboTracker combo = new ComboTracker();
+    private CanFlip flipper;
 
     public GameSession Session => session;
+    public PlayerProgression Progression => progression;
+    /// <summary>The player's level (1 and up), raised by earning XP.</summary>
+    public int PlayerLevel => progression.Level;
     public GameHud Hud { get; private set; }
 
     private void Awake()
@@ -76,6 +83,7 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         FindPlayer();
+        Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, true);
         session.Begin();
         OnLevelStarted(true);
     }
@@ -133,8 +141,11 @@ public class GameManager : MonoBehaviour
         CheckFall();
     }
 
-    /// <summary>Called by CanFlip when the player flips something for the first time.</summary>
-    public void RegisterFlip(Flippable flippable)
+    /// <summary>
+    /// Called by CanFlip each time the player launches something.
+    /// Awards XP (less for repeat flips, more in a combo) and counts it towards the stage goal.
+    /// </summary>
+    public void RegisterFlip(Flippable flippable, int timesFlippedBefore)
     {
         if (flippable == null || session == null) return;
         if (!flipIds.TryGetValue(flippable, out int id))
@@ -142,9 +153,44 @@ public class GameManager : MonoBehaviour
             id = flipIds.Count;
             flipIds[flippable] = id;
         }
+
+        if (session.State == SessionState.Playing || session.State == SessionState.LevelComplete)
+        {
+            float multiplier = combo.Register(Time.time);
+            var body = flippable.Body;
+            int xp = FlipScoring.XpForFlip(body != null ? body.mass : 1f, timesFlippedBefore, multiplier);
+            string label = "+" + xp + " XP";
+            if (combo.Count > 1) label += $"  <size=70%>COMBO x{multiplier:0.#}</size>";
+            Hud.PopText(BoundsCenter(flippable), label, timesFlippedBefore == 0);
+            GainXp(xp);
+        }
+
         session.RegisterFlip(flippable.houseNumber, id);
         RefreshObjective();
         if (session.State == SessionState.LevelComplete && !showingResult) StartCoroutine(ShowResultsAndAdvance());
+    }
+
+    private void GainXp(int xp)
+    {
+        int levels = progression.AddXp(xp);
+        Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, false);
+        if (levels <= 0) return;
+        OnLevelUp(levels);
+    }
+
+    private void OnLevelUp(int levels)
+    {
+        Hud.LevelUp(progression.Level);
+        if (Flipper != null) Flipper.LevelUp(levels);
+    }
+
+    private static Vector3 BoundsCenter(Flippable flippable)
+    {
+        var renderers = flippable.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return flippable.transform.position;
+        var bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        return new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
     }
 
     /// <summary>
@@ -161,9 +207,16 @@ public class GameManager : MonoBehaviour
         while (session.State == SessionState.LevelComplete)
         {
             yield return new WaitForSecondsRealtime(resultDelay);
+            // Clearing a stage always levels the player up, plus bonus XP for time left.
             var result = session.LastResult;
-            Hud.ShowLevelComplete(session.CurrentLevel.Name, result.Seconds, result.Stars);
+            int fromLevel = progression.Level;
+            int stageXp = progression.FillToNextLevel();
+            int timeBonus = FlipScoring.TimeBonus(result.SecondsLeft);
+            progression.AddXp(timeBonus);
+            Hud.ShowStageClear(session.CurrentLevel.Name, result.Seconds, fromLevel, progression.Level, stageXp, timeBonus);
+            Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, false);
             Juice?.PlaySuccess();
+            if (progression.Level > fromLevel && Flipper != null) Flipper.LevelUp(progression.Level - fromLevel);
             yield return new WaitForSecondsRealtime(resultSeconds);
             Hud.HideCard();
             session.AdvanceLevel();
@@ -186,7 +239,7 @@ public class GameManager : MonoBehaviour
         if (session.State == SessionState.Finished)
         {
             Hud.SetObjective(definition != null ? definition.Objective : string.Empty, 0, 0);
-            Hud.ShowFinale(session.TotalSeconds, session.TotalStars, session.MaxStars, "Press R or Select to play again");
+            Hud.ShowFinale(session.TotalSeconds, progression.Level, progression.TotalXp, "Press R or Select to play again");
             return;
         }
 
@@ -265,6 +318,15 @@ public class GameManager : MonoBehaviour
         player = found.transform;
         cameraDirector.player = player;
         return true;
+    }
+
+    private CanFlip Flipper
+    {
+        get
+        {
+            if (flipper == null && player != null) flipper = player.GetComponent<CanFlip>();
+            return flipper;
+        }
     }
 
     private FlipJuice Juice

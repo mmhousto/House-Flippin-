@@ -18,7 +18,8 @@ See [ROADMAP.md](ROADMAP.md) for the bigger plan.
    - **Look Through Camera** shows the room's shot. **Re-aim Camera** places it again. Or move the `CM Room …` child by hand.
    - **Fit Box To Walls** measures the room again from the box's center.
    - Missing a room? Frame it in the Scene view (select something inside it and press F), then choose **House Flippin ▸ Add Camera Room Here**.
-4. Save the scene and press Play.
+4. Choose **House Flippin ▸ Build Simple Poly Neighborhood** (see [Simple Poly neighborhood](#simple-poly-neighborhood) below).
+5. Save the scene and press Play.
 
 The tool finds rooms by casting rays out from each ceiling light to the walls, floor and ceiling. It's a best guess, so expect to nudge a box or camera or two.
 
@@ -45,11 +46,31 @@ Without step 2 the game still runs, using the built-in levels and the original f
 ### Levels, timer, winning and losing
 - Levels are scene objects (`LevelStage`). Edit the name, objective, goal house numbers, flips needed, time limit and camera in the Inspector.
 - A **timer** counts down at the top of the screen. It turns red and ticks in the last 10 seconds.
-- **Level complete:** a "FLIPPED!" card with your time and 1–3 stars (3 stars within half the time limit, 2 within 80%).
+- **Stage clear:** the player always **levels up**, and gets bonus XP for the time left (5 XP a second). The card shows the new level and the XP earned.
 - **Time's up:** the game pauses. **R** (or **Y** on a gamepad) retries with a fresh timer; any flips you already made still count. **Backspace** (or **Select**) starts over.
-- **Too heavy:** the prompt says "Too heavy!" and pressing flip gives a bonk and a hint.
+- **Too heavy:** the prompt says "Too heavy! Reach Lv 4" (the level you need), and pressing flip gives a bonk and a hint.
+- **Flip cooldown:** after a flip, that object can't be flipped again for 4 seconds (3 for street props). The prompt counts down "Ready in 3". Flipped objects can be flipped again after that.
 - Fall off the world and you're put back at the level start.
-- Finishing the last level shows total time and stars. Press **R** or **Select** to play again.
+- Finishing the last level shows your final level, total XP and total time. Press **R** or **Select** to play again.
+
+### XP and levels (Hole.io style)
+- **Every flip earns XP**, shown as "+40 XP" floating up from the object: 10 XP per unit of the object's mass.
+- **Repeat flips** of the same object are worth half as much each time, so farming one object doesn't pay.
+- **Combos:** flips within 4 seconds of each other chain. Each one adds ×0.5, up to ×3 ("COMBO x2").
+- **The XP bar** (top right) fills up; when it's full you **level up**: "LEVEL UP!", the badge bounces and you **grow** (scale ×1.5, mass ×2, more flip force, faster, jumpier).
+- Growth now comes from levelling up, not from each new house. Since mass doubles each level, so does the XP needed: 250 XP for Lv 2, 500 for Lv 3, and so on.
+- **What you can flip** depends on mass: anything no heavier than you. You start at mass 9 (Lv 1): bins, cones, benches, bushes. Lv 2: street lights, bus stops, small trees. Lv 3: cars and houses. Lv 4: ambulances and trucks. Lv 5: buses.
+- Houses still unlock in order: dollhouse ▸ playhouse and shed ▸ tree house ▸ neighbors.
+
+### Simple Poly neighborhood
+**House Flippin ▸ Build Simple Poly Neighborhood** swaps in the Simple Poly City pack:
+- **The 5 neighbor houses** become Simple Poly houses, sized to the old footprints, with the same house number and mass. Their fences become Simple Poly fences with a gap facing the street.
+- **A street in front of each row of houses**, with road tiles, sidewalks, street lights, parked cars, bins, hydrants, benches, bushes, trees, a bus stop and barriers at the ends.
+- **Every street prop is flippable** for XP, gated by its mass (see above). Props get lighter effects than houses: no slow motion, shout or flying furniture.
+- **Kept as they were:** the starting house (Simple Poly houses have no interiors, and the rooms and room cameras need one), the dollhouse, playhouse, shed and tree house (the level goals), and the ground.
+- Old houses and fences are switched off and renamed "(replaced)", not deleted. Running the tool again rebuilds everything, and Edit ▸ Undo takes it all back.
+- The pack's 70 materials used a legacy built-in shader that shows pink in URP. They are now URP Lit with the same textures.
+- The tool can't see the models, so it guesses: which way each Simple Poly house faces, how big the pack is (it scales the pack so a car is 4.6 m long) and where the streets go. Look it over, rotate any house that faces backwards (they're under `==== SIMPLE POLY CITY ==== ▸ Houses`), and move or delete props freely.
 
 | # | Level | Goal | Time |
 |---|---|---|---|
@@ -69,14 +90,17 @@ Same flow as the prototype, now written as data instead of special cases keyed o
 | Slow-mo strength and length, shake, number of props, dust color, volume | Player ▸ **FlipJuice** |
 | Wind-up time, growth duration | Player ▸ **CanFlip** |
 | Growth amounts (scale ×1.5, mass ×2, …) | `Assets/Scripts/Core/GrowthTuning.cs` |
-| Star thresholds | `Assets/Scripts/Core/StarRating.cs` |
+| XP per level, max level | `Assets/Scripts/Core/PlayerProgression.cs` (`LevelCurve.Default`) |
+| XP per mass, repeat-flip penalty, time bonus, combo | `Assets/Scripts/Core/FlipScoring.cs` |
+| Flip cooldown | each **Flippable** ▸ Flip Cooldown Seconds |
+| Prop masses (what level can flip them) | each prop's **Rigidbody** ▸ Mass, or the tables in `SimplePolyNeighborhood.cs` |
 | Room boxes, priorities, cut or blend, last level used | `==== CAMERA ZONES ====` ▸ each **CameraZone** |
 | Blend times, doorway grace period | Game Manager ▸ **CameraDirector** (added on Play) |
 | Result card timing, fall height | Game Manager ▸ **GameManager** |
 
 ## How this was checked
 
-- **85 unit tests** for the rules: level flow, timer, stars, flip counting, room choice, movement-after-cut, easing and the placeholder sounds. They run on every pull request.
+- **104 unit tests** for the rules: level flow, timer, XP and levels, flip scoring, combos, flip cooldown, flip counting, room choice, movement-after-cut, easing and the placeholder sounds. They run on every pull request.
 - **Every script compiles** against Unity 6.6's real engine, editor, uGUI/TMP, Cinemachine 3 and Input System assemblies, in both editor and player-build mode, with no warnings in our code. The project uses 6.7.1; no 6.7 compiler image was available.
 - **Not tested in the editor or in play.** Nobody has run the game yet: the room detection, camera shots, door swing direction, effect sizes and timing all need a first look in Unity.
 
@@ -85,4 +109,4 @@ Same flow as the prototype, now written as data instead of special cases keyed o
 1. Five or more people play levels 1–5 with no explanation.
 2. Note for each person: time per level, failed flip attempts ("too heavy" bonks), time-outs, and any moment they got lost or stuck between rooms.
 3. **Pass if** most testers flip their first house within 30 seconds without help, and most want to keep going after level 5.
-4. Tune the time limits so a first-time player usually earns 1–2 stars.
+4. Tune the time limits and XP curve so a first-time player clears most stages with some time to spare, and levels up a few times between stages from street props.

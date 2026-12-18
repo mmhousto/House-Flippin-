@@ -10,7 +10,8 @@ using UnityEngine.UI;
 public class GameHud : MonoBehaviour
 {
     private static readonly Color Gold = new Color(1f, 0.82f, 0.2f);
-    private static readonly Color Empty = new Color(1f, 1f, 1f, 0.18f);
+    private static readonly Color BarBack = new Color(0.08f, 0.09f, 0.16f, 0.75f);
+    private static readonly Color XpFill = new Color(0.35f, 0.85f, 1f);
     private static readonly Color Warning = new Color(1f, 0.32f, 0.25f);
 
     private TextMeshProUGUI timerText;
@@ -26,7 +27,14 @@ public class GameHud : MonoBehaviour
     private TextMeshProUGUI cardTitle;
     private TextMeshProUGUI cardBody;
     private TextMeshProUGUI cardFooter;
-    private Image[] stars;
+    private RectTransform xpBadge;
+    private TextMeshProUGUI xpLevelText;
+    private TextMeshProUGUI xpAmountText;
+    private RectTransform xpFill;
+    private float xpShownFill;
+    private float xpTargetFill;
+    private int xpShownLevel = -1;
+    private Coroutine badgeRoutine;
     private Image flash;
     private Coroutine bannerRoutine;
     private Coroutine hintRoutine;
@@ -60,11 +68,13 @@ public class GameHud : MonoBehaviour
         flash.raycastTarget = false;
 
         timerText = NewText("Timer", rect, 64, TextAlignmentOptions.Top);
-        Anchor(timerText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(400f, 90f));
+        Anchor(timerText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -45f), new Vector2(400f, 90f));
         timerText.text = string.Empty;
 
         objectiveText = NewText("Objective", rect, 34, TextAlignmentOptions.TopLeft);
         Anchor(objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(36f, -30f), new Vector2(760f, 120f), new Vector2(0f, 1f));
+
+        BuildXpBar(rect);
 
         var banner = NewChild("Banner", rect);
         Anchor(banner, new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(1400f, 220f));
@@ -100,15 +110,91 @@ public class GameHud : MonoBehaviour
         cardFooter = NewText("Footer", card, 30, TextAlignmentOptions.Center);
         Anchor(cardFooter.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(860f, 60f), new Vector2(0.5f, 0f));
         cardFooter.color = new Color(1f, 1f, 1f, 0.75f);
-        stars = new Image[3];
-        for (int i = 0; i < stars.Length; i++)
-        {
-            stars[i] = NewImage("Star " + (i + 1), card, Empty);
-            stars[i].sprite = ProceduralSprites.Star;
-            stars[i].preserveAspect = true;
-            Anchor(stars[i].rectTransform, new Vector2(0.5f, 1f), new Vector2((i - 1) * 130f, -205f), new Vector2(110f, 110f));
-        }
         card.gameObject.SetActive(false);
+    }
+
+    private void BuildXpBar(RectTransform rect)
+    {
+        // Top right: a level badge and an XP bar, like Hole.io's size meter.
+        var root = NewChild("XP", rect);
+        Anchor(root, new Vector2(1f, 1f), new Vector2(-36f, -30f), new Vector2(600f, 84f), new Vector2(1f, 1f));
+
+        var badgeImage = NewImage("Level Badge", root, new Color(1f, 0.82f, 0.2f));
+        badgeImage.sprite = ProceduralSprites.RoundedRect;
+        badgeImage.type = Image.Type.Sliced;
+        xpBadge = badgeImage.rectTransform;
+        Anchor(xpBadge, new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(130f, 84f), new Vector2(0f, 0.5f));
+        xpLevelText = NewText("Level", xpBadge, 44, TextAlignmentOptions.Center);
+        Stretch(xpLevelText.rectTransform);
+        xpLevelText.color = new Color(0.12f, 0.1f, 0.2f);
+        xpLevelText.outlineWidth = 0f;
+        xpLevelText.fontStyle = FontStyles.Bold;
+
+        var back = NewImage("Bar", root, BarBack);
+        back.sprite = ProceduralSprites.RoundedRect;
+        back.type = Image.Type.Sliced;
+        Anchor(back.rectTransform, new Vector2(0f, 0.5f), new Vector2(146f, 0f), new Vector2(454f, 44f), new Vector2(0f, 0.5f));
+
+        var fill = NewImage("Fill", back.rectTransform, XpFill);
+        fill.sprite = ProceduralSprites.RoundedRect;
+        fill.type = Image.Type.Sliced;
+        xpFill = fill.rectTransform;
+        xpFill.anchorMin = Vector2.zero;
+        xpFill.anchorMax = new Vector2(0f, 1f);
+        xpFill.pivot = new Vector2(0f, 0.5f);
+        xpFill.offsetMin = new Vector2(4f, 4f);
+        xpFill.offsetMax = new Vector2(-4f, -4f);
+
+        xpAmountText = NewText("Amount", back.rectTransform, 26, TextAlignmentOptions.Center);
+        Stretch(xpAmountText.rectTransform);
+    }
+
+    private void Update()
+    {
+        if (xpFill == null) return;
+        xpShownFill = Mathf.MoveTowards(xpShownFill, xpTargetFill, Time.unscaledDeltaTime * 1.5f);
+        xpFill.anchorMax = new Vector2(Mathf.Max(0.04f, xpShownFill), 1f);
+    }
+
+    // ---------- XP and levels ----------
+
+    /// <summary>Updates the level badge and XP bar. With <paramref name="instant"/> the bar jumps instead of filling.</summary>
+    public void SetXp(int level, int xp, int xpToNext, bool instant)
+    {
+        float fill = xpToNext > 0 ? Mathf.Clamp01((float)xp / xpToNext) : 1f;
+        if (level != xpShownLevel && xpShownLevel >= 0) xpShownFill = 0f;
+        xpShownLevel = level;
+        xpTargetFill = fill;
+        if (instant) xpShownFill = fill;
+        xpLevelText.text = "Lv " + level;
+        xpAmountText.text = $"{xp} / {xpToNext} XP";
+    }
+
+    /// <summary>"LEVEL UP!" shout and a bounce on the level badge.</summary>
+    public void LevelUp(int newLevel)
+    {
+        Shout("LEVEL UP!");
+        ShowHint($"Level {newLevel}! You can flip bigger things now.", 2f);
+        Restart(ref badgeRoutine, PunchRoutine(xpBadge, 1.6f, 0.45f));
+    }
+
+    /// <summary>Text that floats up from a point in the world, such as "+120 XP".</summary>
+    public void PopText(Vector3 worldPosition, string message, bool big)
+    {
+        var cam = Camera.main;
+        if (cam == null) return;
+        Vector3 screen = cam.WorldToScreenPoint(worldPosition);
+        if (screen.z <= 0f) return;
+        var rect = (RectTransform)transform;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screen, null, out var local)) return;
+
+        var text = NewText("Pop", rect, big ? 64 : 46, TextAlignmentOptions.Center);
+        Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), local, new Vector2(900f, 120f));
+        text.text = message;
+        text.color = big ? new Color(1f, 0.82f, 0.2f) : XpFill;
+        text.fontStyle = FontStyles.Bold;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        StartCoroutine(PopRoutine(text));
     }
 
     // ---------- Timer and objective ----------
@@ -168,22 +254,27 @@ public class GameHud : MonoBehaviour
 
     // ---------- Cards ----------
 
-    public void ShowLevelComplete(string levelName, float seconds, int starCount)
+    public void ShowStageClear(string stageName, float seconds, int fromLevel, int toLevel, int stageXp, int timeBonusXp)
     {
-        ShowCard("FLIPPED!", $"{levelName}\n<size=34>Time {HouseFlippin.Core.LevelTimer.Format(seconds)}</size>", string.Empty, starCount);
+        string levels = toLevel > fromLevel ? $"Lv {fromLevel}  >  <color=#FFD133>Lv {toLevel}</color>" : $"Lv {toLevel}";
+        string bonus = timeBonusXp > 0 ? $"   Time bonus +{timeBonusXp} XP" : string.Empty;
+        ShowCard("LEVEL UP!",
+            $"{levels}\n<size=34>{stageName} cleared in {HouseFlippin.Core.LevelTimer.Format(seconds)}\nStage bonus +{stageXp} XP{bonus}</size>",
+            string.Empty);
+        cardTitle.color = new Color(1f, 0.82f, 0.2f);
     }
 
     public void ShowTimeUp(string retryPrompt)
     {
-        ShowCard("TIME'S UP!", "So close. The houses are still standing.", retryPrompt, -1);
+        ShowCard("TIME'S UP!", "So close. The houses are still standing.", retryPrompt);
         cardTitle.color = Warning;
     }
 
-    public void ShowFinale(float totalSeconds, int totalStars, int maxStars, string footer)
+    public void ShowFinale(float totalSeconds, int playerLevel, long totalXp, string footer)
     {
         ShowCard("YOU FLIPPED THEM ALL!",
-            $"Total time {HouseFlippin.Core.LevelTimer.Format(totalSeconds)}\nStars {totalStars}/{maxStars}",
-            footer, -1);
+            $"Reached Lv {playerLevel}  ({totalXp:N0} XP)\n<size=34>Total time {HouseFlippin.Core.LevelTimer.Format(totalSeconds)}</size>",
+            footer);
     }
 
     public void HideCard()
@@ -193,26 +284,19 @@ public class GameHud : MonoBehaviour
         card.gameObject.SetActive(false);
     }
 
-    private void ShowCard(string title, string body, string footer, int starCount)
+    private void ShowCard(string title, string body, string footer)
     {
         cardTitle.text = title;
         cardTitle.color = Color.white;
         cardBody.text = body;
         cardFooter.text = footer;
-        bool showStars = starCount >= 0;
-        for (int i = 0; i < stars.Length; i++)
-        {
-            stars[i].gameObject.SetActive(showStars);
-            stars[i].color = Empty;
-        }
-        cardBody.rectTransform.anchoredPosition = new Vector2(0f, showStars ? -90f : -10f);
         card.gameObject.SetActive(true);
-        Restart(ref cardRoutine, CardRoutine(starCount));
+        Restart(ref cardRoutine, CardRoutine());
     }
 
     // ---------- Animation ----------
 
-    private IEnumerator CardRoutine(int starCount)
+    private IEnumerator CardRoutine()
     {
         float t = 0f;
         while (t < 1f)
@@ -224,20 +308,32 @@ public class GameHud : MonoBehaviour
             yield return null;
         }
         card.localScale = Vector3.one;
-
-        for (int i = 0; i < starCount && i < stars.Length; i++)
-        {
-            yield return new WaitForSecondsRealtime(0.18f);
-            stars[i].color = Gold;
-            float s = 0f;
-            while (s < 1f)
-            {
-                s += Time.unscaledDeltaTime / 0.25f;
-                stars[i].rectTransform.localScale = Vector3.one * Mathf.LerpUnclamped(1.8f, 1f, HouseFlippin.Core.Easing.OutBack(s));
-                yield return null;
-            }
-        }
         cardRoutine = null;
+    }
+
+    private IEnumerator PunchRoutine(RectTransform target, float scale, float seconds)
+    {
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / seconds)
+        {
+            target.localScale = Vector3.one * Mathf.LerpUnclamped(scale, 1f, HouseFlippin.Core.Easing.OutBack(t));
+            yield return null;
+        }
+        target.localScale = Vector3.one;
+        badgeRoutine = null;
+    }
+
+    private IEnumerator PopRoutine(TextMeshProUGUI text)
+    {
+        var rt = text.rectTransform;
+        Vector2 start = rt.anchoredPosition;
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 1.1f)
+        {
+            rt.anchoredPosition = start + new Vector2(0f, 160f * HouseFlippin.Core.Easing.OutCubic(t));
+            rt.localScale = Vector3.one * Mathf.LerpUnclamped(1.6f, 1f, HouseFlippin.Core.Easing.OutBack(Mathf.Min(1f, t * 4f)));
+            text.alpha = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f;
+            yield return null;
+        }
+        Destroy(text.gameObject);
     }
 
     private IEnumerator FadeInHoldOut(CanvasGroup group, float fadeIn, float hold, float fadeOut)

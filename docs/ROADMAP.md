@@ -52,7 +52,9 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [x] Data-driven levels: `LevelStage` scene components (camera, spawn point, goal houses, time limit, flips needed) replace the name and count checks. The rules are in `HouseFlippin.Core` with tests. Components rather than ScriptableObjects, because each level points at scene cameras.
 - [x] Level timer and lose state (from the GDD), with a retry option.
 - [x] "Too heavy!" feedback: the prompt changes, plus a bonk and a hint.
-- [x] Level-complete card with time taken and a 1–3 star rating for speed.
+- [x] Stage-clear card. ~~1–3 star rating~~ replaced by Hole.io-style XP and player levels: every flip earns XP, a full bar levels you up and you grow; clearing a stage always levels you up (see [MILESTONE1.md](MILESTONE1.md)).
+- [x] Flip cooldown per object, so one object can't be spammed (it can be flipped again after the cooldown).
+- [x] Simple Poly City neighborhood: neighbor houses, fences, streets and flippable street props (cars, lights, bins, trees...).
 - [x] Restart level, and return the player to the level start if they fall off.
 
 ### 2b. Rooms in the starting house (added at your request)
@@ -74,7 +76,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [ ] Camera framing that scales with the player's size.
 - [ ] **Front end:** title screen ("press any button"), main menu (Continue / New Game / Level Select / Options / Stats / Quit) and pause menu.
 - [ ] **Options:** master, music and SFX volume; brightness; control rebinding; and the accessibility items below.
-- [ ] **Save and load:** progress, best times and stars, written as JSON to `Application.persistentDataPath`. Keep serialization in Core so it can be tested.
+- [ ] **Save and load:** progress, best times, player level and XP, written as JSON to `Application.persistentDataPath`. Keep serialization in Core so it can be tested.
 - [ ] **Input:** proper button glyphs per device (Keyboard, Xbox, PlayStation, Switch) and the GDD layout (shoulder buttons to flip).
 - [ ] **Music:** one chill looping track per area, to fit the GDD's "fun, vibrant, chill".
 
@@ -82,7 +84,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 
 - [ ] **All 24 houses**, up to the SkyScraper, across two or three themed areas (Suburbs, Downtown, City Center).
 - [ ] Character select (from the GDD), using two to four characters.
-- [ ] Stats screen: total flips, best times and stars.
+- [ ] Stats screen: total flips, best times, highest level and total XP.
 - [ ] Steam achievements.
 - [ ] **Accessibility:** subtitles for voice lines, colour-blind-safe prompts, hold-to-flip and toggle options, and a screen-shake toggle.
 - [ ] **Performance:** a steady 60 fps on a low-end PC or Steam Deck. Profile physics when large houses break apart.

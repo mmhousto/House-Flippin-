@@ -16,19 +16,21 @@ namespace HouseFlippin.Core
     {
         public readonly int LevelIndex;
         public readonly float Seconds;
-        public readonly int Stars;
+        /// <summary>Time left on the clock when the stage was cleared (0 with no limit). Turned into bonus XP.</summary>
+        public readonly float SecondsLeft;
 
-        public LevelResult(int levelIndex, float seconds, int stars)
+        public LevelResult(int levelIndex, float seconds, float secondsLeft)
         {
             LevelIndex = levelIndex;
             Seconds = seconds;
-            Stars = stars;
+            SecondsLeft = secondsLeft;
         }
     }
 
     /// <summary>
     /// The level flow, with no Unity code: which level is running, its timer,
-    /// whether it is complete or timed out, and the running score.
+    /// whether it is complete or timed out, and the total time. XP and player
+    /// levels are tracked separately by <see cref="PlayerProgression"/>.
     /// </summary>
     public sealed class GameSession
     {
@@ -40,23 +42,10 @@ namespace HouseFlippin.Core
         public int LevelIndex { get; private set; } = -1;
         public LevelResult LastResult { get; private set; }
         public float TotalSeconds { get; private set; }
-        public int TotalStars { get; private set; }
 
         public int LevelCount => _levels.Count;
         public LevelDefinition CurrentLevel =>
             LevelIndex >= 0 && LevelIndex < _levels.Count ? _levels[LevelIndex] : null;
-
-        /// <summary>Stars available across all levels that have a goal.</summary>
-        public int MaxStars
-        {
-            get
-            {
-                int count = 0;
-                for (int i = 0; i < _levels.Count; i++)
-                    if (!_levels[i].IsFinale) count += StarRating.MaxStars;
-                return count;
-            }
-        }
 
         /// <summary>Goal flips done for the current level, capped at what it needs.</summary>
         public int Progress
@@ -142,10 +131,9 @@ namespace HouseFlippin.Core
             if (level == null || Progress < level.FlipsRequired) return;
 
             Timer.Stop();
-            int stars = StarRating.Calculate(Timer.Elapsed, level.TimeLimitSeconds);
-            LastResult = new LevelResult(LevelIndex, Timer.Elapsed, stars);
+            float left = Timer.HasLimit ? Timer.Remaining : 0f;
+            LastResult = new LevelResult(LevelIndex, Timer.Elapsed, left);
             TotalSeconds += Timer.Elapsed;
-            TotalStars += stars;
             State = SessionState.LevelComplete;
         }
     }

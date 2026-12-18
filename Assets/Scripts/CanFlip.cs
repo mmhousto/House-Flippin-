@@ -6,8 +6,9 @@ using UnityEngine.Animations;
 using HouseFlippin.Core;
 
 /// <summary>
-/// Lets the player flip Flippable objects they are standing next to, then grow.
-/// Level progress is reported to the GameManager; effects go through FlipJuice.
+/// Lets the player flip Flippable objects they are standing next to.
+/// Every flip is reported to the GameManager, which awards XP; the player grows
+/// when they level up (<see cref="LevelUp"/>). Effects go through FlipJuice.
 /// </summary>
 public class CanFlip : MonoBehaviour
 {
@@ -86,10 +87,18 @@ public class CanFlip : MonoBehaviour
         if (canFlip) UpdatePromptText(other, flippable);
         if (!_inputs.flip) return;
 
+        if (flippable.canFlip && !flippable.IsReady)
+        {
+            // Still settling from the last flip: ignore the press, the prompt shows the countdown.
+            _inputs.flip = false;
+            return;
+        }
+
         if (FlipRules.CanFlip(_rb.mass, houseBody.mass, flippable.canFlip))
         {
-            _anim.SetTrigger("Flip");
             _inputs.flip = false;
+            if (!flippable.TryStartFlip()) return;
+            _anim.SetTrigger("Flip");
             StartCoroutine(Flip(other.gameObject));
         }
         else if (flippable.canFlip)
@@ -102,8 +111,19 @@ public class CanFlip : MonoBehaviour
     private void UpdatePromptText(Collider other, Flippable flippable)
     {
         if (_promptButton == null) return;
-        bool tooHeavy = other.attachedRigidbody != null && !FlipRules.CanFlip(_rb.mass, other.attachedRigidbody.mass, flippable.canFlip);
-        _promptButton.SetOverride(tooHeavy ? "Too heavy!" : null);
+        var body = other.attachedRigidbody;
+        string text = null;
+        if (flippable.canFlip && !flippable.IsReady)
+        {
+            text = "Ready in " + Mathf.CeilToInt(flippable.CooldownRemaining);
+        }
+        else if (body != null && !FlipRules.CanFlip(_rb.mass, body.mass, flippable.canFlip) && flippable.canFlip)
+        {
+            int level = gameManager != null ? gameManager.PlayerLevel : 1;
+            int needed = FlipScoring.LevelNeeded(_rb.mass, level, body.mass, GrowthTuning.Default.MassMultiplier);
+            text = needed == int.MaxValue ? "Too heavy!" : "Too heavy! Reach Lv " + needed;
+        }
+        _promptButton.SetOverride(text);
     }
 
     private void SetPrompt(bool newState)
@@ -115,14 +135,9 @@ public class CanFlip : MonoBehaviour
     {
         var rb = house.GetComponent<Rigidbody>();
         var flippable = house.GetComponent<Flippable>();
-        bool firstFlip = false;
-        if (flippable.flipped == false)
-        {
-            flippable.flipped = true;
-            firstFlip = true;
-        }
 
-        _juice.OnFlipStarted();
+        bool big = flippable.houseNumber >= 0;
+        _juice.OnFlipStarted(big);
         yield return new WaitForSeconds(windUpSeconds);
 
         // Dynamic bodies need convex colliders; houses keep exact ones (open doorways) until now.
@@ -130,15 +145,18 @@ public class CanFlip : MonoBehaviour
         rb.isKinematic = false;
         rb.AddExplosionForce(flipForce, flippable.explosionPoint.position, flipRadius);
         flippable.EnableDisableLookAt(false);
-        _juice.OnHouseLaunched(house);
+        _juice.OnHouseLaunched(house, big);
 
-        if (!firstFlip) yield break;
+        int timesBefore = flippable.RecordFlip();
+        if (timesBefore == 0 && gameManager != null)
+            HouseProgress.MarkFlipped(flippable.houseNumber, gameManager.housesFlipped);
+        if (gameManager != null) gameManager.RegisterFlip(flippable, timesBefore);
+    }
 
-        // Progress first, so the timer stops on the flip itself rather than after the growth animation.
-        HouseProgress.MarkFlipped(flippable.houseNumber, gameManager.housesFlipped);
-        gameManager.RegisterFlip(flippable);
-
-        yield return Grow();
+    /// <summary>Grows the player once per level gained. Called by the GameManager on level-up.</summary>
+    public void LevelUp(int levels)
+    {
+        for (int i = 0; i < levels; i++) StartCoroutine(Grow());
     }
 
     private IEnumerator Grow()

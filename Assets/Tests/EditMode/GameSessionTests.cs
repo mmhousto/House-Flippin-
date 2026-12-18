@@ -29,7 +29,7 @@ namespace HouseFlippin.Core.Tests
         }
 
         [Test]
-        public void FlippingGoal_CompletesLevel_WithStars()
+        public void FlippingGoal_CompletesLevel_WithTimeLeft()
         {
             var session = new GameSession(TwoLevelsAndFinale());
             session.Begin();
@@ -38,7 +38,7 @@ namespace HouseFlippin.Core.Tests
 
             Assert.AreEqual(SessionState.LevelComplete, session.State);
             Assert.AreEqual(20f, session.LastResult.Seconds, 0.0001f);
-            Assert.AreEqual(3, session.LastResult.Stars);
+            Assert.AreEqual(40f, session.LastResult.SecondsLeft, 0.0001f);
             Assert.IsFalse(session.Timer.IsRunning);
         }
 
@@ -84,7 +84,7 @@ namespace HouseFlippin.Core.Tests
             session.AdvanceLevel();
             Assert.AreEqual(1, session.LevelIndex);
             Assert.AreEqual(SessionState.LevelComplete, session.State, "already done on arrival");
-            Assert.AreEqual(3, session.LastResult.Stars);
+            Assert.AreEqual(100f, session.LastResult.SecondsLeft, 0.0001f);
         }
 
         [Test]
@@ -125,14 +125,12 @@ namespace HouseFlippin.Core.Tests
             session.RegisterFlip(1, 10);
             session.RegisterFlip(1, 11);
             session.RegisterFlip(1, 12);
-            Assert.AreEqual(1, session.LastResult.Stars);
+            Assert.AreEqual(10f, session.LastResult.SecondsLeft, 0.0001f);
             session.AdvanceLevel();
 
             Assert.AreEqual(SessionState.Finished, session.State);
             Assert.AreEqual(2, session.LevelIndex);
             Assert.AreEqual(100f, session.TotalSeconds, 0.0001f);
-            Assert.AreEqual(4, session.TotalStars);
-            Assert.AreEqual(6, session.MaxStars);
         }
 
         [Test]

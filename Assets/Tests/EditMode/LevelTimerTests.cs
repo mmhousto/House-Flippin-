@@ -63,20 +63,6 @@ namespace HouseFlippin.Core.Tests
         }
     }
 
-    public class StarRatingTests
-    {
-        [TestCase(10f, 100f, 3)]
-        [TestCase(50f, 100f, 3)]
-        [TestCase(50.1f, 100f, 2)]
-        [TestCase(80f, 100f, 2)]
-        [TestCase(99f, 100f, 1)]
-        [TestCase(500f, 0f, 3)]
-        public void StarsForTime(float elapsed, float limit, int stars)
-        {
-            Assert.AreEqual(stars, StarRating.Calculate(elapsed, limit));
-        }
-    }
-
     public class FlipLogTests
     {
         [Test]
