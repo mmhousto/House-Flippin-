@@ -281,6 +281,10 @@ public class FrontEnd : MonoBehaviour
         for (int i = 0; i < slots.Length; i += 2)
         {
             var row = Row(column, slots[i].Label);
+            // Nothing tints this row (its buttons are separate), so it stays white: use black text on it.
+            var rowLabel = row.Find("Label").GetComponent<TextMeshProUGUI>();
+            rowLabel.color = Color.black;
+            rowLabel.outlineWidth = 0f;
             for (int j = i; j < i + 2 && j < slots.Length; j++)
             {
                 var slot = slots[j];

@@ -98,7 +98,7 @@ Controls can be rebound under Options > Controls (Milestone 2).
 - **The other imported packs** (SimplePoly Town, Low Poly City Asset Pack) use Built-in Standard materials and will render pink in URP. Convert them with Window > Rendering > Render Pipeline Converter before using them. The `com.unity.postprocessing` package (Post Processing v2) came in with one of them. URP doesn't use it, so it can be removed.
 - **Balance Downtown and City Center:** the weights and timers are a first guess. Play them through and tune them in `BuildingCatalog`.
 - **Accessibility, the rest:**
-  - Subtitles: the only voice line ("DO A FLIP!") already shows on screen as text. Its clip currently plays at volume 0.
+  - Subtitles: the only voice line ("DO A FLIP!") already shows on screen as text. The voice clip (Assets/Audio/DoAFlip_01) now plays at the effects volume on big flips.
   - A full colour-blind pass on prompts in the editor. The new screens never use colour alone to show state.
 - **Performance:** profile on a low-end PC or Steam Deck, especially Uptown's big flips with post-processing on.
 - **Wider playtest:** Steam Playtest or a closed beta.

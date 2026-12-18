@@ -166,13 +166,10 @@ public static class CharacterSetup
         {
             PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             instance.name = pet.Source;
-            // Only the model and its Animator: scripts first (they require the controller), then physics and cameras.
-            foreach (var b in instance.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(b);
-            foreach (var c in instance.GetComponentsInChildren<CharacterController>(true)) Object.DestroyImmediate(c);
-            foreach (var c in instance.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-            foreach (var r in instance.GetComponentsInChildren<Rigidbody>(true)) Object.DestroyImmediate(r);
-            foreach (var c in instance.GetComponentsInChildren<Camera>(true)) Object.DestroyImmediate(c.gameObject);
-            foreach (var l in instance.GetComponentsInChildren<AudioListener>(true)) Object.DestroyImmediate(l);
+            // Only the model and its Animator (scripts are removed dependents first: MovePlayerInput needs CreatureMover).
+            PlayerPet.StripToModel(instance);
+            if (instance.GetComponentsInChildren<MonoBehaviour>(true).Length > 0 || instance.GetComponentInChildren<CharacterController>(true) != null)
+                return "couldn't remove the pack's scripts (see the Console). Skipped.";
             var animator = instance.GetComponentInChildren<Animator>(true);
             if (animator == null) return "it has no Animator. Skipped.";
             animator.applyRootMotion = false;

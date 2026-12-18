@@ -55,7 +55,7 @@ public class PlayerPet : MonoBehaviour
         var go = Instantiate(prefab, Target(Scale()), transform.rotation);
         go.name = "Pet: " + def.Label;
         pet = go.transform;
-        foreach (var c in go.GetComponentsInChildren<Collider>(true)) Destroy(c);
+        StripToModel(go); // in case a prefab still carries the pack's movement scripts
         animator = go.GetComponentInChildren<Animator>();
         hasVert = hasState = false;
         if (animator != null)
@@ -75,6 +75,49 @@ public class PlayerPet : MonoBehaviour
         if (any && b.size.y > 0.01f) nativeHeight = b.size.y / Mathf.Max(0.0001f, pet.lossyScale.y);
         speed = 0f;
         Follow(1f, true);
+    }
+
+    /// <summary>
+    /// Removes everything but the model and its Animator: scripts (dependents first, since Unity
+    /// won't remove a component another one requires), then character controllers, colliders,
+    /// rigidbodies, cameras and audio listeners.
+    /// </summary>
+    public static void StripToModel(GameObject go)
+    {
+        for (int pass = 0; pass < 8; pass++)
+        {
+            var scripts = go.GetComponentsInChildren<MonoBehaviour>(true);
+            if (scripts.Length == 0) break;
+            bool removed = false;
+            foreach (var script in scripts)
+            {
+                if (script == null || RequiredByOthers(script)) continue;
+                DestroyImmediate(script);
+                removed = true;
+            }
+            if (!removed) break;
+        }
+        foreach (var c in go.GetComponentsInChildren<CharacterController>(true)) if (!RequiredByOthers(c)) DestroyImmediate(c);
+        foreach (var c in go.GetComponentsInChildren<Collider>(true)) if (c != null && !RequiredByOthers(c)) DestroyImmediate(c);
+        foreach (var r in go.GetComponentsInChildren<Rigidbody>(true)) if (!RequiredByOthers(r)) DestroyImmediate(r);
+        foreach (var c in go.GetComponentsInChildren<Camera>(true)) DestroyImmediate(c.gameObject);
+        foreach (var l in go.GetComponentsInChildren<AudioListener>(true)) DestroyImmediate(l);
+    }
+
+    /// <summary>True if another component on the same object has [RequireComponent] for this one's type.</summary>
+    private static bool RequiredByOthers(Component component)
+    {
+        var type = component.GetType();
+        foreach (var other in component.GetComponents<Component>())
+        {
+            if (other == null || other == component) continue;
+            foreach (RequireComponent rc in other.GetType().GetCustomAttributes(typeof(RequireComponent), true))
+                if ((rc.m_Type0 != null && rc.m_Type0.IsAssignableFrom(type)) ||
+                    (rc.m_Type1 != null && rc.m_Type1.IsAssignableFrom(type)) ||
+                    (rc.m_Type2 != null && rc.m_Type2.IsAssignableFrom(type)))
+                    return true;
+        }
+        return false;
     }
 
     private void RemovePet()

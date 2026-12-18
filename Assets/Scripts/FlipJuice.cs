@@ -83,7 +83,7 @@ public class FlipJuice : MonoBehaviour
     public void OnFlipStarted(bool big = true)
     {
         if (!big) return;
-        Play(doAFlipVoice, null, 1f, 0f);
+        Play(doAFlipVoice, null, 1f);
         Hud?.Shout("DO A FLIP!");
     }
 

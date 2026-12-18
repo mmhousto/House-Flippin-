@@ -43,8 +43,21 @@ public class CanFlip : MonoBehaviour
     /// <summary>0 to 1 while the flip button is being held (Hold to flip option).</summary>
     public float HoldProgress => SaveStore.Settings.HoldToFlip && !_holdSpent ? Mathf.Clamp01(_holdTime / HoldSeconds) : 0f;
 
+    // A press only counts for a moment. Without this, a press that wasn't used (out of reach, or on
+    // something that can't be flipped) stayed latched and flipped the next thing the player walked into.
+    private const float FlipPressLifetime = 0.25f;
+    private float _flipPressedAt = -10f;
+    private bool _flipWasDown;
+
     private void Update()
     {
+        if (_inputs != null)
+        {
+            if (_inputs.flip && !_flipWasDown) _flipPressedAt = Time.unscaledTime;
+            if (_inputs.flip && Time.unscaledTime - _flipPressedAt > FlipPressLifetime) _inputs.flip = false;
+            _flipWasDown = _inputs.flip;
+        }
+
         if (!SaveStore.Settings.HoldToFlip)
         {
             _holdTime = 0f;
@@ -69,7 +82,7 @@ public class CanFlip : MonoBehaviour
     /// <summary>True once per flip request: a tap normally, or a long enough hold with Hold to flip on.</summary>
     private bool ConsumeFlipRequest()
     {
-        if (!SaveStore.Settings.HoldToFlip) return _inputs.flip;
+        if (!SaveStore.Settings.HoldToFlip) return _inputs.flip && Time.unscaledTime - _flipPressedAt <= FlipPressLifetime;
         _inputs.flip = false; // taps don't count in this mode
         if (_holdSpent || _holdTime < HoldSeconds) return false;
         _holdSpent = true;    // let go before the next one
@@ -158,6 +171,7 @@ public class CanFlip : MonoBehaviour
         if (!other.CompareTag("Flippable")) return;
         SetPrompt(false);
         canFlip = false;
+        if (_inputs != null) _inputs.flip = false; // a press doesn't carry over to the next thing
         if (_promptButton != null) _promptButton.SetOverride(null);
         var flippable = other.GetComponent<Flippable>();
         if (flippable != null) flippable.EnableDisableLookAt(false);
