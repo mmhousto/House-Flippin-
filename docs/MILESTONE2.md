@@ -39,7 +39,7 @@ What the tool does:
 - **Options:**
   - Master, music and effects volume.
   - Screen shake on/off. FlipJuice checks this setting.
-  - Brightness, from one stop darker to one stop brighter. At the default, post-processing stays off on the camera, so it costs nothing.
+  - Brightness, from one stop darker to one stop brighter, applied as post-exposure. Post-processing is on for the Main Camera.
   - Fullscreen, on desktop builds.
   - **Controls:** rebind Flip, Jump and Sprint, separately for keyboard/mouse and controller. Pick a control, then press the new key or button. Esc (or Start) cancels.
     - A key already used by another action in the same scheme is refused, and so are Esc and Start, which open the menus.

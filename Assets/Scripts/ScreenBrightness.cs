@@ -4,8 +4,8 @@ using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// The Brightness option: a global post-exposure volume made at runtime.
-/// Post-processing stays off on the camera at the default brightness, so it costs nothing
-/// unless the player changes it.
+/// GameScene's Main Camera has post-processing on. If a camera has it off, this turns it on
+/// while brightness isn't at the default, and back off afterwards.
 /// </summary>
 public static class ScreenBrightness
 {
