@@ -14,8 +14,9 @@ using UnityEngine.Animations;
 /// trees and other props. Every prop can be flipped for XP once the player is
 /// heavy enough (Hole.io style).
 ///
-/// Left as they are: the starting house (its rooms and room cameras), the dollhouse,
-/// playhouse, shed and tree house (the level goals) and the ground.
+/// It also covers the ground plane with Simple Poly grass, gives the starting house
+/// the same fence as the neighbors, and recolors the tree house and shed in the pack's
+/// palette. The starting house itself is kept for its rooms and room cameras.
 /// Run it again to rebuild; replaced objects are kept, switched off, so it can be undone.
 /// </summary>
 public static class SimplePolyNeighborhood
@@ -24,6 +25,24 @@ public static class SimplePolyNeighborhood
     private const string RootName = "==== SIMPLE POLY CITY ====";
     private const string ReplacedSuffix = " (replaced)";
     private const string ExplosionPivotPath = "Assets/Prefabs/ExplosionPivot.prefab";
+    private const string RestylePartPrefix = "Restyle Part: ";
+    private const string TreeHouseModels = "Assets/Models/TreeHouse/";
+    private const string TreeHouseMaterials = "Assets/Materials/TreeHouse/";
+
+    // Heights above the ground, so flat tiles don't flicker against each other.
+    private const float GrassLift = 0.005f;
+    private const float RoadLift = 0.04f;
+    private const float SidewalkLift = 0.08f;
+
+    /// <summary>Old single-material models and the colored parts that replace them (part file, material).</summary>
+    private static readonly (string model, (string part, string material)[] parts)[] Restyles =
+    {
+        ("Assets/Models/Trees.obj", new[] { ("Tree_Trunk", "TH_Bark"), ("Tree_Leaves", "TH_Leaves") }),
+        ("Assets/Models/Sheds.obj", new[] { ("Hut_Walls", "TH_HutWalls"), ("Hut_Roof", "TH_HutRoof"), ("Hut_Knob", "TH_Knob") }),
+        ("Assets/Models/Ladders.obj", new[] { ("", "TH_Ladder") }),
+    };
+
+    private static readonly List<Vector3> placedFence = new List<Vector3>();
 
     // Real-world sizes in meters. The pack is scaled so a car is this long.
     private const float CarLength = 4.6f;
@@ -151,28 +170,50 @@ public static class SimplePolyNeighborhood
         var start = allHouses.Where(h => RendererBounds(h.gameObject).Contains(player.position))
             .OrderBy(h => RendererBounds(h.gameObject).size.sqrMagnitude).FirstOrDefault();
         var lots = allHouses.Select(h => new Lot(h)).ToList();
-        float groundY = lots.Min(l => l.HouseBounds.min.y);
+
+        // Ground level is the top of the ground plane, not the bottom of the houses
+        // (their foundations go below the grass).
+        var ground = FindGround(root.transform);
+        float groundY = ground != null ? RendererBounds(ground.gameObject).max.y : lots.Min(l => l.HouseBounds.min.y);
+        if (ground != null)
+        {
+            int tiles = LayGrass(ground, Child(root.transform, "Grass"), groundY);
+            report.AppendLine($"• Covered the ground ({ground.name}) with {tiles} Simple Poly grass tiles. It still handles collisions.");
+        }
+        else report.AppendLine("• No ground plane found, so no grass was laid.");
 
         var streets = PlanStreets(lots, groundY);
 
         var housesParent = Child(root.transform, "Houses");
         var fencesParent = Child(root.transform, "Fences");
         int index = 0;
+        placedFence.Clear();
         foreach (var lot in lots)
         {
-            if (lot.House == start) continue;
-            // The street in front of this house: on its front side, and the nearest one.
-            var street = streets
-                .Where(s => s.Toward * (lot.HouseBounds.center[s.AcrossAxis] - s.Center) < 0f)
-                .OrderBy(s => Mathf.Abs(lot.HouseBounds.center[s.AcrossAxis] - s.Center))
-                .FirstOrDefault();
-            ReplaceHouse(lot, housesParent, HousePrefabs[index % HousePrefabs.Length], street, player, pivotTemplate);
-            if (lot.Fence != null) ReplaceFence(lot, fencesParent, street, k);
+            if (lot.House == start)
+            {
+                // Keep the house (rooms), but give it the same fence as the neighbors.
+                if (lot.Fence != null)
+                {
+                    ReplaceFence(lot, fencesParent, NearestStreet(streets, lot), k, groundY);
+                    Retire(lot.Fence);
+                }
+                continue;
+            }
+            var street = NearestStreet(streets, lot);
+            ReplaceHouse(lot, housesParent, HousePrefabs[index % HousePrefabs.Length], street, player, pivotTemplate, groundY);
+            if (lot.Fence != null) ReplaceFence(lot, fencesParent, street, k, groundY);
             Retire(lot.Wrapper);
             index++;
         }
         report.AppendLine($"• Replaced {index} neighbor houses{(index > 0 ? " and their fences" : "")} with Simple Poly houses.");
-        if (start != null) report.AppendLine($"• Kept the starting house ({start.name}) for its rooms and room cameras.");
+        if (start != null) report.AppendLine($"• Kept the starting house ({start.name}) for its rooms and room cameras, with the new fence.");
+        report.AppendLine($"• Fences: {placedFence.Count} pieces, shared sides built once.");
+
+        int restyled = RestyleTreeHouse();
+        report.AppendLine(restyled > 0
+            ? $"• Recolored {restyled} tree house / shed parts in the Simple Poly palette (green leaves, brown trunk, cream walls, red roof)."
+            : "• Tree house: no Trees/Sheds/Ladders models found to recolor.");
 
         // ---- Streets ----
         var rng = new System.Random(12345);
@@ -182,7 +223,7 @@ public static class SimplePolyNeighborhood
         report.AppendLine($"• Laid {streets.Count} street(s) with sidewalks.");
         report.AppendLine($"• Placed {props} flippable street props (cars, lights, bins, benches, trees...).");
         report.AppendLine("• Small props can be flipped right away; cars need about Lv 3, trucks and buses more.");
-        report.AppendLine("• Kept the dollhouse, playhouse, shed and tree house: they are the level goals.");
+        report.AppendLine("• Kept the dollhouse, playhouse, shed and tree house as level goals (recolored, same shapes).");
         report.AppendLine().AppendLine("If a house faces the wrong way, rotate it 180° (they are under 'Houses').");
     }
 
@@ -209,7 +250,16 @@ public static class SimplePolyNeighborhood
         }
     }
 
-    private static void ReplaceHouse(Lot lot, Transform parent, string prefabPath, Street street, Transform player, Transform pivotTemplate)
+    private static Street NearestStreet(List<Street> streets, Lot lot)
+    {
+        // The street in front of this house: on its front side, and the nearest one.
+        return streets
+            .Where(s => s.Toward * (lot.HouseBounds.center[s.AcrossAxis] - s.Center) < 0f)
+            .OrderBy(s => Mathf.Abs(lot.HouseBounds.center[s.AcrossAxis] - s.Center))
+            .FirstOrDefault();
+    }
+
+    private static void ReplaceHouse(Lot lot, Transform parent, string prefabPath, Street street, Transform player, Transform pivotTemplate, float groundY)
     {
         var old = lot.House;
         var oldBody = old.GetComponent<Rigidbody>();
@@ -220,7 +270,7 @@ public static class SimplePolyNeighborhood
         if (street != null) yaw = street.AcrossAxis == 2 ? (street.Toward > 0f ? 0f : 180f) : (street.Toward > 0f ? 90f : 270f);
 
         var go = NewFlippable($"House {old.houseNumber} ({Load(prefabPath).name})", parent, Load(prefabPath),
-            new Vector3(target.center.x, target.min.y, target.center.z), yaw, 1f,
+            new Vector3(target.center.x, groundY, target.center.z), yaw, 1f,
             oldBody != null ? oldBody.mass : 32f, old.houseNumber, player, pivotTemplate);
 
         // Scale to fill the old house's footprint.
@@ -228,7 +278,7 @@ public static class SimplePolyNeighborhood
         var b = RendererBounds(visual.gameObject);
         float fit = Mathf.Min(target.size.x / Mathf.Max(0.01f, b.size.x), target.size.z / Mathf.Max(0.01f, b.size.z)) * 0.95f;
         visual.localScale *= fit;
-        Settle(go.transform, visual, new Vector3(target.center.x, target.min.y, target.center.z));
+        Settle(go.transform, visual, new Vector3(target.center.x, groundY, target.center.z));
         FitColliders(go);
         PlacePivot(go.transform);
 
@@ -237,7 +287,7 @@ public static class SimplePolyNeighborhood
         go.layer = old.gameObject.layer;
     }
 
-    private static void ReplaceFence(Lot lot, Transform parent, Street street, float k)
+    private static void ReplaceFence(Lot lot, Transform parent, Street street, float k, float groundY)
     {
         var prefab = Load("Props/Props_Fence");
         var bounds = RendererBounds(lot.Fence.gameObject);
@@ -248,7 +298,11 @@ public static class SimplePolyNeighborhood
         float length = Mathf.Max(0.5f, alongX ? size.x : size.z);
         Undo.DestroyObjectImmediate(probe);
 
-        float y = bounds.min.y;
+        // Same height as the old fence (it decides what the player can step over), within reason.
+        float oldHeight = Mathf.Max(0.01f, bounds.max.y - Mathf.Max(groundY, bounds.min.y));
+        float heightScale = size.y > 0.01f ? Mathf.Clamp(oldHeight, 0.6f, 2.5f) / size.y : 1f;
+
+        float y = groundY;
         // Gate in the side facing the street, so the player can walk in.
         int gateSide = street == null ? -1 : street.AcrossAxis == 2 ? (street.Toward > 0f ? 0 : 1) : (street.Toward > 0f ? 2 : 3);
         var sides = new[]
@@ -271,12 +325,17 @@ public static class SimplePolyNeighborhood
             {
                 float mid = (i + 0.5f) * step;
                 if (s == gateSide && Mathf.Abs(mid - span * 0.5f) < FenceGateWidth * 0.5f + step * 0.5f) continue;
-                var piece = Place(prefab, holder, from + dir * mid, yaw, k);
-                // Stretch slightly so neighbouring pieces meet.
+                Vector3 at = from + dir * mid;
+                // Neighboring lots share a side: build it once.
+                if (placedFence.Any(p => (p - at).sqrMagnitude < length * length * 0.36f)) continue;
+                placedFence.Add(at);
+                var piece = Place(prefab, holder, at, yaw, k);
+                // Stretch slightly so neighbouring pieces meet, and match the old height.
                 var t = piece.transform;
                 var axisScale = step / length;
-                t.localScale = alongX ? new Vector3(t.localScale.x * axisScale, t.localScale.y, t.localScale.z)
-                                      : new Vector3(t.localScale.x, t.localScale.y, t.localScale.z * axisScale);
+                t.localScale = alongX ? new Vector3(t.localScale.x * axisScale, t.localScale.y * heightScale, t.localScale.z)
+                                      : new Vector3(t.localScale.x, t.localScale.y * heightScale, t.localScale.z * axisScale);
+                CenterOn(t, at);
                 Ground(t, y);
                 AddBox(piece);
             }
@@ -346,10 +405,10 @@ public static class SimplePolyNeighborhood
         var walkTile = Load("Roads/Road Concrete Tile");
         float length = street.To - street.From;
         var road = Child(parent, "Road");
-        TileStrip(roadTile, road, street, along, 0f, RoadWidth, length, 0.02f);
+        TileStrip(roadTile, road, street, along, 0f, RoadWidth, length, RoadLift);
         float walkOffset = RoadWidth * 0.5f + SidewalkWidth * 0.5f;
-        TileStrip(walkTile, road, street, along, -walkOffset, SidewalkWidth, length, 0.05f);
-        TileStrip(walkTile, road, street, along, walkOffset, SidewalkWidth, length, 0.05f);
+        TileStrip(walkTile, road, street, along, -walkOffset, SidewalkWidth, length, SidewalkLift);
+        TileStrip(walkTile, road, street, along, walkOffset, SidewalkWidth, length, SidewalkLift);
 
         int count = 0;
         var props = Child(parent, "Props");
@@ -529,7 +588,111 @@ public static class SimplePolyNeighborhood
         return null;
     }
 
+    // ---------- Ground ----------
+
+    /// <summary>The ground: the biggest flat object with a collider (the scene's Plane).</summary>
+    private static Collider FindGround(Transform exclude)
+    {
+        Collider best = null;
+        float bestArea = 0f;
+        foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsInactive.Exclude))
+        {
+            if (c.isTrigger || c.attachedRigidbody != null || c.transform.IsChildOf(exclude)) continue;
+            if (c.GetComponent<Renderer>() == null) continue;
+            var b = c.bounds;
+            if (b.size.y > 1f) continue;
+            float area = b.size.x * b.size.z;
+            if (area > bestArea) { bestArea = area; best = c; }
+        }
+        return bestArea >= 400f ? best : null;
+    }
+
+    /// <summary>Covers the ground with grass tiles and hides its own mesh. Its collider keeps working.</summary>
+    private static int LayGrass(Collider ground, Transform parent, float groundY)
+    {
+        var prefab = Load("Natures/Natures_Grass Tile");
+        var area = RendererBounds(ground.gameObject);
+        var probe = Place(prefab, parent, Vector3.zero, 0f, 1f);
+        var size = RendererBounds(probe).size;
+        Undo.DestroyObjectImmediate(probe);
+        if (size.x < 0.01f || size.z < 0.01f) return 0;
+
+        int countX = Mathf.Max(1, Mathf.CeilToInt(area.size.x / size.x));
+        int countZ = Mathf.Max(1, Mathf.CeilToInt(area.size.z / size.z));
+        float stepX = area.size.x / countX, stepZ = area.size.z / countZ;
+        for (int x = 0; x < countX; x++)
+        {
+            for (int z = 0; z < countZ; z++)
+            {
+                var at = new Vector3(area.min.x + (x + 0.5f) * stepX, groundY, area.min.z + (z + 0.5f) * stepZ);
+                var tile = Place(prefab, parent, at, 0f, 1f).transform;
+                tile.localScale = new Vector3(tile.localScale.x * stepX / size.x, tile.localScale.y, tile.localScale.z * stepZ / size.z);
+                CenterOn(tile, at);
+                Ground(tile, groundY + GrassLift - RendererBounds(tile.gameObject).size.y);
+            }
+        }
+
+        var renderer = ground.GetComponent<Renderer>();
+        Undo.RecordObject(renderer, "Hide ground mesh");
+        renderer.enabled = false;
+        return countX * countZ;
+    }
+
+    // ---------- Tree house ----------
+
+    /// <summary>
+    /// The tree house, its hut and the backyard shed are single brown meshes. Hide those and
+    /// add colored parts split from the same models (Assets/Models/TreeHouse), so the leaves
+    /// can be green and the hut can have a red roof. Colliders and physics are untouched.
+    /// </summary>
+    private static int RestyleTreeHouse()
+    {
+        int count = 0;
+        foreach (var filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include))
+        {
+            if (filter.sharedMesh == null || filter.name.StartsWith(RestylePartPrefix)) continue;
+            string path = AssetDatabase.GetAssetPath(filter.sharedMesh);
+            var restyle = Restyles.FirstOrDefault(r => r.model == path);
+            if (restyle.model == null) continue;
+            var renderer = filter.GetComponent<MeshRenderer>();
+            if (renderer == null) continue;
+
+            foreach (var (part, material) in restyle.parts)
+            {
+                Mesh mesh = part.Length == 0
+                    ? filter.sharedMesh
+                    : AssetDatabase.LoadAllAssetsAtPath(TreeHouseModels + part + ".obj").OfType<Mesh>().FirstOrDefault();
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(TreeHouseMaterials + material + ".mat");
+                if (mesh == null || mat == null)
+                {
+                    Debug.LogWarning($"Tree house restyle: missing {(mesh == null ? "mesh " + part : "material " + material)}.");
+                    continue;
+                }
+                var go = new GameObject(RestylePartPrefix + (part.Length == 0 ? material : part));
+                Undo.RegisterCreatedObjectUndo(go, "Restyle part");
+                go.transform.SetParent(filter.transform, false);
+                go.layer = filter.gameObject.layer;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var partRenderer = go.AddComponent<MeshRenderer>();
+                partRenderer.sharedMaterial = mat;
+                partRenderer.shadowCastingMode = renderer.shadowCastingMode;
+                count++;
+            }
+            Undo.RecordObject(renderer, "Hide old mesh");
+            renderer.enabled = false;
+        }
+        return count;
+    }
+
     // ---------- Geometry helpers ----------
+
+    /// <summary>Moves a model sideways so its renderers are centered on the point (pivots are not always centered).</summary>
+    private static void CenterOn(Transform t, Vector3 point)
+    {
+        var b = RendererBounds(t.gameObject);
+        if (b.size == Vector3.zero) return;
+        t.position += new Vector3(point.x - b.center.x, 0f, point.z - b.center.z);
+    }
 
     /// <summary>Uniform scale that makes a Simple Poly car <see cref="CarLength"/> long.</summary>
     private static float PackScale(Transform parent)
@@ -660,14 +823,53 @@ public static class SimplePolyNeighborhood
         if (!t.name.EndsWith(ReplacedSuffix)) t.name += ReplacedSuffix;
     }
 
+    private static Renderer FindGroundIncludingHidden()
+    {
+        Renderer best = null;
+        float bestArea = 0f;
+        foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsInactive.Exclude))
+        {
+            if (c.isTrigger || c.attachedRigidbody != null) continue;
+            var r = c.GetComponent<Renderer>();
+            if (r == null || r.enabled) continue;
+            var b = c.bounds;
+            if (b.size.y > 1f) continue;
+            float area = b.size.x * b.size.z;
+            if (area > bestArea) { bestArea = area; best = r; }
+        }
+        return bestArea >= 400f ? best : null;
+    }
+
     private static void Teardown(GameObject root)
     {
         var scene = root.scene;
+        var grass = root.transform.Find("Grass");
         Undo.DestroyObjectImmediate(root);
+
+        // The ground mesh was hidden under the grass.
+        var ground = FindGroundIncludingHidden();
+        if (ground != null && grass != null)
+        {
+            Undo.RecordObject(ground, "Show ground");
+            ground.enabled = true;
+        }
+
         foreach (var top in scene.GetRootGameObjects())
         {
             foreach (var t in top.GetComponentsInChildren<Transform>(true))
             {
+                if (t == null) continue;
+                if (t.name.StartsWith(RestylePartPrefix))
+                {
+                    var hidden = t.parent != null ? t.parent.GetComponent<MeshRenderer>() : null;
+                    if (hidden != null)
+                    {
+                        Undo.RecordObject(hidden, "Show old mesh");
+                        hidden.enabled = true;
+                    }
+                    Undo.DestroyObjectImmediate(t.gameObject);
+                    continue;
+                }
                 if (!t.name.EndsWith(ReplacedSuffix)) continue;
                 Undo.RecordObject(t.gameObject, "Restore");
                 t.name = t.name.Substring(0, t.name.Length - ReplacedSuffix.Length);

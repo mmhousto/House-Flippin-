@@ -67,8 +67,12 @@ Without step 2 the game still runs, using the built-in levels and the original f
 - **The 5 neighbor houses** become Simple Poly houses, sized to the old footprints, with the same house number and mass. Their fences become Simple Poly fences with a gap facing the street.
 - **A street in front of each row of houses**, with road tiles, sidewalks, street lights, parked cars, bins, hydrants, benches, bushes, trees, a bus stop and barriers at the ends.
 - **Every street prop is flippable** for XP, gated by its mass (see above). Props get lighter effects than houses: no slow motion, shout or flying furniture.
-- **Kept as they were:** the starting house (Simple Poly houses have no interiors, and the rooms and room cameras need one), the dollhouse, playhouse, shed and tree house (the level goals), and the ground.
-- Old houses and fences are switched off and renamed "(replaced)", not deleted. Running the tool again rebuilds everything, and Edit ▸ Undo takes it all back.
+- **Grass:** the ground plane is covered with Simple Poly grass tiles. The plane's own mesh is hidden, but its collider stays, so walking works the same.
+- **Ground level** comes from the ground plane. Roads sit 4 cm above the grass and sidewalks 8 cm, so they don't flicker. An earlier version measured from the bottom of the house foundations, which put everything about 0.4 m underground.
+- **Fences:** where two lots share a side, the fence is built once. Fences are as tall as the old ones (that height decides what the player can step over). The starting house gets the same fence, with a gate facing the street.
+- **Tree house and shed:** they were single brown meshes. They are split into parts (`Assets/Models/TreeHouse`) and recolored in the pack's palette: green leaves, brown trunk, cream walls, red roof and a wooden ladder (`Assets/Materials/TreeHouse`). The shapes, colliders and physics are unchanged; the old mesh is only hidden. Change the colors in those materials.
+- **Kept:** the starting house itself (Simple Poly houses have no interiors, and the rooms and room cameras need one), and the dollhouse and playhouse (the level goals).
+- Old houses and fences are switched off and renamed "(replaced)", not deleted. Running the tool again tears down the last build (bringing back the old objects, the ground mesh and the brown tree house) and builds it fresh. Edit ▸ Undo takes it all back.
 - The pack's 70 materials used a legacy built-in shader that shows pink in URP. They are now URP Lit with the same textures.
 - The tool can't see the models, so it guesses: which way each Simple Poly house faces, how big the pack is (it scales the pack so a car is 4.6 m long) and where the streets go. Look it over, rotate any house that faces backwards (they're under `==== SIMPLE POLY CITY ==== ▸ Houses`), and move or delete props freely.
 
