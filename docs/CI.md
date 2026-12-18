@@ -58,7 +58,19 @@ Tests that need scenes, physics or MonoBehaviours go in a PlayMode test assembly
    - under **Settings → Secrets and variables → Actions → Variables**, add `UNITY_CI_VERSION` with a version GameCI supports. Opening a project in an older editor can cause import differences, so treat those results with care.
 4. Once the job passes, add **Unity tests** to the ruleset's required status checks.
 
+## Release builds
+
+`.github/workflows/release.yml` builds Windows and Linux players with GameCI `unity-builder`. It uses the same license secrets and `UNITY_CI_VERSION` variable as the Unity tests job.
+
+- **Tagged releases:** push a tag like `v0.2.0` from `main` and the workflow builds both players. It then zips them and attaches them to a GitHub release for that tag.
+  - The release is created as a pre-release with generated notes. Edit it on GitHub to change that, for example for 1.0.
+  - The game's version number comes from the tag.
+- **By hand:** run it from the Actions tab (Run workflow) to build any branch. The zips are kept as workflow artifacts for 14 days, with the version `0.0.0-dev.<run number>`.
+- Without the license secrets, the build fails straight away with a message saying what to add.
+
 ## Security notes
+
+- Release builds run only from tags or by hand. Both need write access to the repo, so nobody outside it can trigger a build that uses the license secrets. Only the job that attaches files to the release gets `contents: write`.
 
 - The workflow uses `pull_request`, not `pull_request_target`. Pull requests from forks of this public repo can't read your secrets. For them, the Unity job skips with a warning.
 - Third-party actions are pinned to full commit SHAs, so a moved tag can't change what runs.
