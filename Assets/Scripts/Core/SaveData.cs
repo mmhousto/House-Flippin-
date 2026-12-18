@@ -72,6 +72,8 @@ namespace HouseFlippin.Core
         public float SfxVolume = 0.8f;
         public bool ScreenShake = true;
         public bool Fullscreen = true;
+        /// <summary>Screen brightness as an exposure change, from -1 (darker) to +1 (brighter). 0 = as authored.</summary>
+        public float Brightness;
 
         public SettingsData Clone() => (SettingsData)MemberwiseClone();
     }
@@ -157,6 +159,7 @@ namespace HouseFlippin.Core
                 .Field("sfxVolume", s.SfxVolume)
                 .Field("screenShake", s.ScreenShake)
                 .Field("fullscreen", s.Fullscreen)
+                .Field("brightness", s.Brightness)
                 .EndObject().ToString();
         }
 
@@ -169,6 +172,7 @@ namespace HouseFlippin.Core
             s.SfxVolume = (float)Clamp(MiniJson.Number(obj, "sfxVolume", s.SfxVolume), 0, 1);
             s.ScreenShake = MiniJson.Bool(obj, "screenShake", s.ScreenShake);
             s.Fullscreen = MiniJson.Bool(obj, "fullscreen", s.Fullscreen);
+            s.Brightness = (float)Clamp(MiniJson.Number(obj, "brightness", s.Brightness), -1, 1);
             return s;
         }
 

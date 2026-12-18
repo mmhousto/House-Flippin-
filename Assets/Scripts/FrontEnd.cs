@@ -135,6 +135,10 @@ public class FrontEnd : MonoBehaviour
 
     public void Close()
     {
+        if (rebinding != null) rebinding.Cancel();
+        StopAllCoroutines();
+        rebindPending = false;
+        SetUiInput(true);
         if (current != null) Destroy(current.gameObject);
         current = null;
         onBack = null;
@@ -200,6 +204,7 @@ public class FrontEnd : MonoBehaviour
         Selectable first = AddSlider(column, "Master volume", s.MasterVolume, v => { s.MasterVolume = v; SaveStore.ApplySettings(); });
         AddSlider(column, "Music volume", s.MusicVolume, v => { s.MusicVolume = v; SaveStore.ApplySettings(); });
         AddSlider(column, "Effects volume", s.SfxVolume, v => { s.SfxVolume = v; SaveStore.ApplySettings(); });
+        AddSlider(column, "Brightness", (s.Brightness + 1f) * 0.5f, v => { s.Brightness = v * 2f - 1f; SaveStore.ApplySettings(); });
         AddToggle(column, "Screen shake", s.ScreenShake, v => { s.ScreenShake = v; SaveStore.ApplySettings(); });
         if (SaveStore.SupportsFullscreenToggle || Application.isEditor)
             AddToggle(column, "Fullscreen", s.Fullscreen, v => { s.Fullscreen = v; SaveStore.ApplySettings(); });
@@ -208,8 +213,135 @@ public class FrontEnd : MonoBehaviour
             SaveStore.WriteSettings();
             back();
         };
+        AddButton(column, "Controls", () =>
+        {
+            SaveStore.WriteSettings();
+            ShowControls(() => ShowOptions(back), 0, null);
+        });
         AddButton(column, "Back", leave);
         Open(panel, leave, first);
+    }
+
+    // ---------- Controls (rebinding) ----------
+
+    private InputActionRebindingExtensions.RebindingOperation rebinding;
+    private bool rebindPending;
+    private int rebindEndedFrame = -10;
+
+    private bool Rebinding => rebindPending || rebinding != null;
+
+    private void ShowControls(Action back, int selectSlot, string message)
+    {
+        var panel = NewScreen("Controls", true);
+        var column = Column(panel, "CONTROLS");
+        var family = InputGlyphs.Current;
+        var pad = family == DeviceFamily.Keyboard ? DeviceFamily.Xbox : family;
+
+        var status = NewText("Status", column, 30, TextAlignmentOptions.Center);
+        status.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
+        status.text = message ?? "Pick a control, then press the new key or button.";
+        status.color = message != null ? Gold : new Color(1f, 1f, 1f, 0.75f);
+
+        var header = Row(column, string.Empty);
+        header.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
+        header.GetComponent<LayoutElement>().preferredHeight = 40f;
+        SlotLabel(header, "Keyboard", -250f);
+        SlotLabel(header, "Controller", -20f);
+
+        Selectable select = null;
+        var slots = ControlBindings.Slots;
+        for (int i = 0; i < slots.Length; i += 2)
+        {
+            var row = Row(column, slots[i].Label);
+            for (int j = i; j < i + 2 && j < slots.Length; j++)
+            {
+                var slot = slots[j];
+                int index = j;
+                string name = ControlBindings.CurrentName(slot, slot.Gamepad ? pad : DeviceFamily.Keyboard);
+                var button = SlotButton(row, name, slot.Gamepad ? -20f : -250f, () =>
+                {
+                    status.text = slot.Gamepad
+                        ? $"Press a controller button for {slot.Label}...   (Esc or Start to cancel)"
+                        : $"Press a key for {slot.Label}...   (Esc to cancel)";
+                    status.color = Gold;
+                    StartCoroutine(RebindWhenReleased(slot, result => ShowControls(back, index, result ?? $"{slot.Label} changed.")));
+                });
+                if (index == selectSlot) select = button;
+            }
+        }
+
+        AddButton(column, "Reset to defaults", () =>
+        {
+            ControlBindings.ResetAll();
+            ShowControls(back, 0, "Controls reset.");
+        });
+        AddButton(column, "Back", back);
+        Open(panel, back, select);
+    }
+
+    private System.Collections.IEnumerator RebindWhenReleased(ControlBindings.Slot slot, Action<string> done)
+    {
+        rebindPending = true;
+        SetUiInput(false);
+        // Let go of the button that picked this control first, so it isn't taken as the answer.
+        float until = Time.unscaledTime + 0.15f;
+        while (Time.unscaledTime < until || AnyButtonHeld()) yield return null;
+        rebindPending = false;
+        rebinding = ControlBindings.Rebind(slot, message =>
+        {
+            rebinding = null;
+            rebindEndedFrame = Time.frameCount;
+            SetUiInput(true);
+            done(message);
+        });
+        if (rebinding == null)
+        {
+            SetUiInput(true);
+            rebindEndedFrame = Time.frameCount;
+        }
+    }
+
+    /// <summary>Stops menus reacting to input while a new binding is being read.</summary>
+    private void SetUiInput(bool on)
+    {
+        var raycaster = GetComponent<GraphicRaycaster>();
+        if (raycaster != null) raycaster.enabled = on;
+        if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = on;
+    }
+
+    private static bool AnyButtonHeld()
+    {
+        if (Keyboard.current != null && Keyboard.current.anyKey.isPressed) return true;
+        if (Mouse.current != null && (Mouse.current.leftButton.isPressed || Mouse.current.rightButton.isPressed)) return true;
+        foreach (var pad in Gamepad.all)
+            foreach (var control in pad.allControls)
+                if (control is ButtonControl button && !button.synthetic && button.isPressed) return true;
+        return false;
+    }
+
+    private static void SlotLabel(RectTransform row, string text, float right)
+    {
+        var label = NewText(text, row, 26, TextAlignmentOptions.Center);
+        Anchor(label.rectTransform, new Vector2(1f, 0.5f), new Vector2(right, 0f), new Vector2(210f, 40f), new Vector2(1f, 0.5f));
+        label.text = text;
+        label.color = new Color(1f, 1f, 1f, 0.6f);
+    }
+
+    private static Button SlotButton(RectTransform row, string label, float right, Action onClick)
+    {
+        var image = NewImage(label, row, Color.white);
+        image.sprite = ProceduralSprites.RoundedRect;
+        image.type = Image.Type.Sliced;
+        image.raycastTarget = true;
+        Anchor(image.rectTransform, new Vector2(1f, 0.5f), new Vector2(right, 0f), new Vector2(210f, 64f), new Vector2(1f, 0.5f));
+        var button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.colors = Colors();
+        button.onClick.AddListener(() => onClick());
+        var text = NewText("Label", image.rectTransform, 32, TextAlignmentOptions.Center);
+        Stretch(text.rectTransform);
+        text.text = label;
+        return button;
     }
 
     private void ShowStats(Action back)
@@ -257,6 +389,14 @@ public class FrontEnd : MonoBehaviour
     {
         if (current == null) return;
         UpdateFooter();
+
+        if (Rebinding)
+        {
+            // Esc cancels through the Input System; Start has to be checked here.
+            if (rebinding != null && Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame) rebinding.Cancel();
+            return;
+        }
+        if (Time.frameCount - rebindEndedFrame <= 1) return;
 
         if (titleContinue != null)
         {
@@ -322,7 +462,7 @@ public class FrontEnd : MonoBehaviour
             var card = NewImage("Panel", screen, Panel);
             card.sprite = ProceduralSprites.RoundedRect;
             card.type = Image.Type.Sliced;
-            Anchor(card.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 940f));
+            Anchor(card.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 1010f));
         }
         footer.transform.SetAsLastSibling();
         return screen;
@@ -347,7 +487,7 @@ public class FrontEnd : MonoBehaviour
     private static RectTransform Column(RectTransform screen, string heading)
     {
         var column = NewChild("Column", screen);
-        Anchor(column, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 900f));
+        Anchor(column, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 980f));
         var layout = column.gameObject.AddComponent<VerticalLayoutGroup>();
         layout.childAlignment = TextAnchor.MiddleCenter;
         layout.spacing = 16f;

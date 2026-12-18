@@ -13,6 +13,7 @@ public static class SaveStore
 {
     private const string SaveFile = "save.json";
     private const string SettingsFile = "settings.json";
+    private const string BindingsFile = "bindings.json";
 
     private static SaveData save;
     private static SettingsData settings;
@@ -48,12 +49,30 @@ public static class SaveStore
         WriteAtomic(PathOf(SettingsFile), SaveCodec.WriteSettings(Settings));
     }
 
+    /// <summary>Saved control rebinds, or null if there are none or the file isn't one this game wrote.</summary>
+    public static string ReadBindings()
+    {
+        string path = PathOf(BindingsFile);
+        string text = ReadText(path);
+        if (text == null) return null;
+        if (BindingOverrides.IsSafe(text)) return text;
+        Quarantine(path);
+        return null;
+    }
+
+    public static void WriteBindings(string json)
+    {
+        if (BindingOverrides.IsSafe(json)) WriteAtomic(PathOf(BindingsFile), json);
+        else Debug.LogWarning("Control changes were not saved: unexpected binding data.");
+    }
+
     /// <summary>Applies the options to the engine and tells listeners (music, effects).</summary>
     public static void ApplySettings()
     {
         var s = Settings;
         AudioListener.volume = s.MasterVolume;
         if (SupportsFullscreenToggle && Screen.fullScreen != s.Fullscreen) Screen.fullScreen = s.Fullscreen;
+        ScreenBrightness.Apply(s.Brightness);
         SettingsChanged?.Invoke();
     }
 

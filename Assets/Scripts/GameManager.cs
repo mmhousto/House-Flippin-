@@ -91,6 +91,7 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         FindPlayer();
+        ControlBindings.Load();
         SaveStore.ApplySettings();
         if (music != null) MusicPlayer.Create(transform, music);
         frontEnd = FrontEnd.Create(session.LevelAt, session.LevelCount);

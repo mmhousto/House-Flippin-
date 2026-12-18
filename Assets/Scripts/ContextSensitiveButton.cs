@@ -34,7 +34,7 @@ public class ContextSensitiveButton : MonoBehaviour
     void UpdatePrompt()
     {
         if (promptUGUI == null) return;
-        string text = overrideText ?? HouseFlippin.Core.ButtonGlyphs.FlipPrompt(InputGlyphs.Current);
+        string text = overrideText ?? ControlBindings.FlipPrompt(InputGlyphs.Current);
         if (promptUGUI.text != text) promptUGUI.text = text;
     }
 }

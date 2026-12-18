@@ -75,7 +75,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [x] Turn every building into a `Flippable` prefab with one box collider, not `EnableConvex` on detailed meshes. This keeps physics fast as buildings get bigger. They're saved as prefabs that nest the pack model (`Assets/Prefabs/Buildings`), not prefab variants.
 - [x] Camera framing that scales with the player's size (`ScaledFollowCamera`, used by the Uptown stages; stages 1–4 keep their still shots).
 - [x] **Front end:** title screen ("press any button"), main menu (Continue / New Game / Level Select / Options / Stats / Quit) and pause menu.
-- [ ] **Options:** master, music and SFX volume, screen shake and fullscreen are done (see [MILESTONE2.md](MILESTONE2.md)). Still to do: brightness and control rebinding.
+- [x] **Options:** master, music and SFX volume, brightness, screen shake, fullscreen and control rebinding (see [MILESTONE2.md](MILESTONE2.md)). The other accessibility items are in Milestone 3.
 - [x] **Save and load:** progress, best times, player level and XP, written as JSON to `Application.persistentDataPath`. Keep serialization in Core so it can be tested.
 - [x] **Input:** proper button glyphs per device (Keyboard, Xbox, PlayStation, Switch) and the GDD layout (shoulder buttons to flip).
 - [ ] **Music:** one chill looping track per area, to fit the GDD's "fun, vibrant, chill". The player is built (`GameManager.music`); the track itself is still needed.

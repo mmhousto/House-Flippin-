@@ -39,8 +39,13 @@ What the tool does:
 - **Options:**
   - Master, music and effects volume.
   - Screen shake on/off. FlipJuice checks this setting.
+  - Brightness, from one stop darker to one stop brighter. At the default, post-processing stays off on the camera, so it costs nothing.
   - Fullscreen, on desktop builds.
-  - Saved when you leave the screen.
+  - **Controls:** rebind Flip, Jump and Sprint, separately for keyboard/mouse and controller. Pick a control, then press the new key or button. Esc (or Start) cancels.
+    - A key already used by another action in the same scheme is refused, and so are Esc and Start, which open the menus.
+    - **Reset to defaults** undoes every change.
+    - The flip prompt follows your rebinding.
+  - Saved when you leave the screen. Rebinds save straight away.
 - **Saving:**
   - Files: `save.json` and `settings.json` in `Application.persistentDataPath`.
   - A checkpoint is written at the start of each stage. Best times and total XP are saved at each stage clear, and the save is also written on quit.
@@ -58,6 +63,10 @@ What the tool does:
 
 ## Save file safety
 
+- Rebinds are saved in `bindings.json`. The file is checked before the Input System reads it:
+  - Only button paths on the keyboard, mouse or gamepad are allowed, with no interactions or processors, and there's a cap on size and entries (`BindingOverrides.IsSafe`).
+  - A file that fails the check is copied aside as `bindings.json.corrupt`, and the default controls are used.
+
 - Only fixed file names inside `persistentDataPath` are read or written. No path ever comes from the save itself.
 - A file over 1 MB, deeper than 16 levels, or malformed in any way is not loaded. It is copied aside as `*.corrupt` and a fresh save is started.
 - Every number read is clamped to a sane range: stage indexes, levels, XP, times and positions.
@@ -65,10 +74,10 @@ What the tool does:
 
 ## To test in the editor
 
-0. Run Build Uptown, save, then play through to the Mansion. Watch how the big flips feel and how the camera frames them, and tune `launchScale` or the camera if needed.
-
-1. Play from the title. Check that mouse, keyboard and gamepad all reach every menu.
-2. Clear stage 1, quit to the main menu and Continue. You should be back at stage 2 at the same size.
-3. Let the timer run out, then open the menu and choose Restart Stage.
-4. Turn off screen shake and lower the effects volume, then flip a house.
-5. Delete `save.json` (on Windows it's under `%USERPROFILE%/AppData/LocalLow/<company>/<product>`) and check that a fresh game starts.
+1. In Options, try Brightness, then rebind Flip on the keyboard and on a controller. Check that the prompt shows the new button, and that it's still bound after a restart.
+2. Run Build Uptown, save, then play through to the Mansion. Watch how the big flips feel and how the camera frames them, and tune `launchScale` or the camera if needed.
+3. Play from the title. Check that mouse, keyboard and gamepad all reach every menu.
+4. Clear stage 1, quit to the main menu and Continue. You should be back at stage 2 at the same size.
+5. Let the timer run out, then open the menu and choose Restart Stage.
+6. Turn off screen shake and lower the effects volume, then flip a house.
+7. Delete `save.json` (on Windows it's under `%USERPROFILE%/AppData/LocalLow/<company>/<product>`) and check that a fresh game starts.
