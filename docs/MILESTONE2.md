@@ -1,6 +1,31 @@
-# Milestone 2: front end, saving and input (first slice)
+# Milestone 2: front end, saving, input and Uptown
 
-The game now has a title screen, menus, save files, settings and per-device button names. The houses up to Mansion and the camera that scales with the player are the next part of Milestone 2.
+The game now has a title screen, menus, save files, settings and per-device button names. It also has a second district, Uptown, with every building from the Studio to the Mansion, and a camera that pulls back as the player grows.
+
+## Uptown: Studio to Mansion
+
+Run **House Flippin > Build Uptown (Studio to Mansion)** with GameScene open, then save the scene. Run it again any time to rebuild.
+
+What the tool does:
+- Saves ten Flippable building prefabs to `Assets/Prefabs/Buildings`. Each has one box collider, a reach trigger and an explosion pivot.
+- Places them as a new district on the side of the neighborhood with the most free ground, along a new road with flippable props:
+  - Homes on the far side of the road.
+  - Main Street and the Mansion on the near side.
+- Extends the ground with a grass-covered slab if the district doesn't fit on the plane.
+- Adds five stages before the finale, each with a spawn point and a camera that scales with the player.
+
+| Stage | Buildings | Weight (kg) | Lowest level that can flip it |
+|---|---|---|---|
+| Moving Up | Studio, Single Family | 96, 144 | 5 |
+| Room to Grow | Duplex, 2 Story | 200, 288 | 6 |
+| Going Up | Apartment, Big Home | 400, 576 | 7 |
+| Main Street | Corner Store, Coffee Shop, Bar | 700, 900, 1152 | 8 |
+| The Mansion | Mansion | 2304 | 9 |
+
+- **Balance:** every stage clear gives at least one level, so the player always reaches a stage heavy enough to flip its buildings. Extra XP from props makes the flips come sooner. A unit test checks this rule.
+- **Launch force:** flip force grows by a fixed step per level, but weight doubles. Each building's `Flippable.launchScale` is set so its first flip gets the same push per kilogram as a suburban house at level 3, which is the flip that felt good in playtests.
+- **Tuning:** weights, sizes, models and stages are in `Assets/Scripts/Core/BuildingCatalog.cs`. Rebuild Uptown after changing them.
+- **Camera:** `ScaledFollowCamera` follows the player from a fixed direction and moves back 4.5 m for every meter of player height. You can tune the distance, angle and smoothing on each Uptown stage camera.
 
 ## What's in
 
@@ -39,6 +64,8 @@ The game now has a title screen, menus, save files, settings and per-device butt
 - Writes go to a temp file first and then replace the old file, so a crash mid-save doesn't leave a half-written save.
 
 ## To test in the editor
+
+0. Run Build Uptown, save, then play through to the Mansion. Watch how the big flips feel and how the camera frames them, and tune `launchScale` or the camera if needed.
 
 1. Play from the title. Check that mouse, keyboard and gamepad all reach every menu.
 2. Clear stage 1, quit to the main menu and Continue. You should be back at stage 2 at the same size.

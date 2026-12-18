@@ -25,6 +25,10 @@ public class Flippable : MonoBehaviour
     [Min(0f)]
     public float flipCooldownSeconds = 4f;
 
+    [Tooltip("Multiplies the player's flip force for this object. Big buildings need more than 1 to fly (see BuildingCatalog.LaunchScale).")]
+    [Min(0.01f)]
+    public float launchScale = 1f;
+
     private FlipCooldown cooldown;
 
     /// <summary>How many times it has been flipped. Repeat flips are worth less XP.</summary>
@@ -39,6 +43,15 @@ public class Flippable : MonoBehaviour
     {
         lookAt = GetComponentInChildren<LookAtConstraint>();
         rb = GetComponent<Rigidbody>();
+        // Prefabs can't reference the scene's player, so aim the explosion pivot at it here.
+        if (lookAt != null && lookAt.sourceCount == 0)
+        {
+            var player = GameObject.FindGameObjectWithTag("Player");
+            if (player != null)
+                lookAt.AddSource(new ConstraintSource { sourceTransform = player.transform, weight = 1f });
+            lookAt.constraintActive = true;
+            lookAt.enabled = false;
+        }
         canFlip = houseNumber <= 0;
     }
 

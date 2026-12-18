@@ -183,7 +183,7 @@ public class CanFlip : MonoBehaviour
         // Dynamic bodies need convex colliders; houses keep exact ones (open doorways) until now.
         EnableConvex.Apply(house.transform);
         rb.isKinematic = false;
-        rb.AddExplosionForce(flipForce, flippable.explosionPoint.position, flipRadius);
+        rb.AddExplosionForce(flipForce * flippable.launchScale, flippable.explosionPoint.position, flipRadius);
         flippable.EnableDisableLookAt(false);
         _juice.OnHouseLaunched(house, big);
 

@@ -1,0 +1,136 @@
+using System;
+
+namespace HouseFlippin.Core
+{
+    /// <summary>One kind of building in the house chain after the suburban block.</summary>
+    public readonly struct BuildingTier
+    {
+        /// <summary>Shown in level goals, e.g. "Studio".</summary>
+        public readonly string Name;
+        /// <summary>Position in the unlock chain (see <see cref="HouseProgress"/>).</summary>
+        public readonly int HouseNumber;
+        /// <summary>Rigidbody mass. The player must be at least this heavy to flip it.</summary>
+        public readonly float Mass;
+        /// <summary>Simple Poly City prefab, relative to the pack's Prefab folder, without ".prefab".</summary>
+        public readonly string Model;
+        /// <summary>Width across the front, in meters. The model is scaled evenly to fit.</summary>
+        public readonly float Width;
+        /// <summary>Which of <see cref="BuildingCatalog.Stages"/> this building belongs to.</summary>
+        public readonly int Stage;
+
+        public BuildingTier(string name, int houseNumber, float mass, string model, float width, int stage)
+        {
+            Name = name;
+            HouseNumber = houseNumber;
+            Mass = mass;
+            Model = model;
+            Width = width;
+            Stage = stage;
+        }
+    }
+
+    /// <summary>
+    /// The buildings from the Studio up to the Mansion, and the stages that use them.
+    /// They come after the four prototype stages (see <see cref="DefaultLevels"/>),
+    /// before the finale.
+    ///
+    /// Balance rule: clearing a stage always gives at least one player level, so the player
+    /// starts game stage i (0-based) at level i + 1 or higher. Every building is light enough
+    /// to flip at the level its stage guarantees, so nobody can get stuck; extra XP from
+    /// props just makes it quicker and the flips bigger.
+    /// </summary>
+    public static class BuildingCatalog
+    {
+        /// <summary>The player's Rigidbody mass at level 1 (set on the Player in GameScene).</summary>
+        public const float PlayerBaseMass = 9f;
+
+        /// <summary>Game stage index of the first catalog stage (after the four prototype stages).</summary>
+        public const int FirstStageIndex = 4;
+
+        /// <summary>A suburban house: the flip that playtests felt good with.</summary>
+        public const float ReferenceMass = 32f;
+        /// <summary>The level at which a suburban house first becomes flippable.</summary>
+        public const int ReferenceLevel = 3;
+
+        private const string Buildings = "Buildings/";
+
+        public static readonly BuildingTier[] Tiers =
+        {
+            new BuildingTier("Studio", 5, 96f, Buildings + "Building_House_02_color03", 12f, 0),
+            new BuildingTier("Single Family", 6, 144f, Buildings + "Building_House_01_color02", 18f, 0),
+            new BuildingTier("Duplex", 7, 200f, Buildings + "Building_House_04_color02", 24f, 1),
+            new BuildingTier("2 Story", 8, 288f, Buildings + "Building_House_03_color02", 22f, 1),
+            new BuildingTier("Apartment", 9, 400f, Buildings + "Building_Residential_color02", 18f, 2),
+            new BuildingTier("Big Home", 10, 576f, Buildings + "Building_House_01_color03", 28f, 2),
+            new BuildingTier("Corner Store", 11, 700f, Buildings + "Building_Super Market", 24f, 3),
+            new BuildingTier("Coffee Shop", 12, 900f, Buildings + "Building_Coffee Shop", 20f, 3),
+            new BuildingTier("Bar", 13, 1152f, Buildings + "Building_Bar", 10f, 3),
+            new BuildingTier("Mansion", 14, 2304f, Buildings + "Building_House_04_color03", 42f, 4),
+        };
+
+        /// <summary>Highest house number used by the catalog (size of GameManager.housesFlipped minus one).</summary>
+        public static int HighestHouseNumber
+        {
+            get
+            {
+                int highest = 0;
+                foreach (var tier in Tiers) highest = Math.Max(highest, tier.HouseNumber);
+                return highest;
+            }
+        }
+
+        /// <summary>The stages that use the catalog buildings, in play order.</summary>
+        public static LevelDefinition[] Stages()
+        {
+            return new[]
+            {
+                Stage(0, "Moving Up", "Flip the studio, then a family home!", 120f),
+                Stage(1, "Room to Grow", "Flip the duplex and the two-story!", 120f),
+                Stage(2, "Going Up", "Flip the apartments and the big home!", 150f),
+                Stage(3, "Main Street", "Flip the corner store, the coffee shop and the bar!", 180f),
+                Stage(4, "The Mansion", "Flip the mansion!", 150f),
+            };
+        }
+
+        private static LevelDefinition Stage(int stage, string name, string objective, float seconds)
+        {
+            int count = 0;
+            foreach (var tier in Tiers) if (tier.Stage == stage) count++;
+            var goals = new int[count];
+            int i = 0;
+            foreach (var tier in Tiers) if (tier.Stage == stage) goals[i++] = tier.HouseNumber;
+            return new LevelDefinition(name, objective, goals, count, seconds);
+        }
+
+        /// <summary>The player's mass at a level, growing by <paramref name="massMultiplier"/> per level.</summary>
+        public static float PlayerMassAtLevel(int level, float massMultiplier = 2f, float baseMass = PlayerBaseMass)
+        {
+            if (level < 1) level = 1;
+            return baseMass * (float)Math.Pow(massMultiplier, level - 1);
+        }
+
+        /// <summary>The lowest player level heavy enough to flip <paramref name="mass"/>, or int.MaxValue if none up to 60.</summary>
+        public static int LowestLevelFor(float mass, float massMultiplier = 2f, float baseMass = PlayerBaseMass)
+        {
+            for (int level = 1; level <= 60; level++)
+                if (PlayerMassAtLevel(level, massMultiplier, baseMass) >= mass) return level;
+            return int.MaxValue;
+        }
+
+        /// <summary>
+        /// Multiplier on the player's flip force for a building, so that on the first level it can be
+        /// flipped it gets the same push per kilogram as a suburban house at level 3. Flip force grows
+        /// by a fixed step per level but mass doubles, so without this big buildings barely move.
+        /// Never below 1, so light things are never weaker than before.
+        /// </summary>
+        public static float LaunchScale(float mass)
+        {
+            if (float.IsNaN(mass) || mass <= 0f) return 1f;
+            int level = LowestLevelFor(mass);
+            if (level == int.MaxValue) return 1f;
+            float perKilogram = FlipRules.StartingFlipForce(ReferenceLevel) / ReferenceMass;
+            float scale = perKilogram * mass / FlipRules.StartingFlipForce(level);
+            return scale < 1f ? 1f : scale;
+        }
+    }
+}

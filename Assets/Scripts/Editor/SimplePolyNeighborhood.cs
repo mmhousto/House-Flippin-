@@ -19,7 +19,7 @@ using UnityEngine.Animations;
 /// palette. The starting house itself is kept for its rooms and room cameras.
 /// Run it again to rebuild; replaced objects are kept, switched off, so it can be undone.
 /// </summary>
-public static class SimplePolyNeighborhood
+public static partial class SimplePolyNeighborhood
 {
     private const string PackRoot = "Assets/SimplePoly City - Low Poly Assets/Prefab/";
     private const string RootName = "==== SIMPLE POLY CITY ====";
@@ -158,7 +158,7 @@ public static class SimplePolyNeighborhood
 
         // ---- Houses ----
         var allHouses = UnityEngine.Object.FindObjectsByType<Flippable>(FindObjectsInactive.Exclude)
-            .Where(f => f.houseNumber >= 4 && !f.transform.IsChildOf(root.transform))
+            .Where(f => f.houseNumber >= 4 && !f.transform.IsChildOf(root.transform) && !IsUptown(f.transform))
             .OrderBy(f => f.transform.position.z).ThenBy(f => f.transform.position.x) // same result every run
             .ToList();
         if (allHouses.Count == 0)
@@ -610,8 +610,17 @@ public static class SimplePolyNeighborhood
     /// <summary>Covers the ground with grass tiles and hides its own mesh. Its collider keeps working.</summary>
     private static int LayGrass(Collider ground, Transform parent, float groundY)
     {
+        int tiles = LayGrassArea(RendererBounds(ground.gameObject), parent, groundY);
+        var renderer = ground.GetComponent<Renderer>();
+        Undo.RecordObject(renderer, "Hide ground mesh");
+        renderer.enabled = false;
+        return tiles;
+    }
+
+    /// <summary>Covers a rectangle (x and z of <paramref name="area"/>) with grass tiles.</summary>
+    private static int LayGrassArea(Bounds area, Transform parent, float groundY)
+    {
         var prefab = Load("Natures/Natures_Grass Tile");
-        var area = RendererBounds(ground.gameObject);
         var probe = Place(prefab, parent, Vector3.zero, 0f, 1f);
         var size = RendererBounds(probe).size;
         Undo.DestroyObjectImmediate(probe);
@@ -631,10 +640,6 @@ public static class SimplePolyNeighborhood
                 Ground(tile, groundY + GrassLift - RendererBounds(tile.gameObject).size.y);
             }
         }
-
-        var renderer = ground.GetComponent<Renderer>();
-        Undo.RecordObject(renderer, "Hide ground mesh");
-        renderer.enabled = false;
         return countX * countZ;
     }
 
