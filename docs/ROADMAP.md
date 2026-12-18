@@ -82,10 +82,10 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 
 ## Milestone 3: Beta (all content, feature complete)
 
-- [ ] **All 24 houses**, up to the SkyScraper, across two or three themed areas (Suburbs, Downtown, City Center).
-- [ ] Character select (from the GDD), using two to four characters.
+- [x] **All 24 houses**, up to the SkyScraper, across Uptown, Downtown and City Center (made-up for now; built by House Flippin > Build Districts, see [MILESTONE3.md](MILESTONE3.md)). Still needs balancing in play.
+- [x] Character select with five made-up characters (tinted robot for now). Real models still to import.
 - [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
-- [ ] Steam achievements. The 10 achievements, the screen and the save are done, with a Steam hook ready (see [MILESTONE3.md](MILESTONE3.md)). Still needs a Steam App ID and Steamworks.NET.
+- [ ] Steam achievements. The 13 achievements, the screen and the save are done, with a Steam hook ready (see [MILESTONE3.md](MILESTONE3.md)). Still needs a Steam App ID and Steamworks.NET.
 - [ ] **Accessibility:** hold to flip, screen-flash and screen-shake toggles and rebinding are done. Still to do: an editor pass on colour-blind-safe prompts (the only voice line is already shown as on-screen text).
 - [ ] **Performance:** a steady 60 fps on a low-end PC or Steam Deck. Profile physics when large houses break apart.
 - [x] **Builds:** Windows and Linux build jobs in CI with GameCI `unity-builder`, attached to tagged releases (`.github/workflows/release.yml`).
@@ -124,7 +124,7 @@ Free assets to look at. Check each license before importing. Most of these are C
 |---|---|---|
 | Furniture and props to fly out of houses | Kenney "Furniture Kit"; Quaternius furniture packs | CC0, low poly, flat colour; fits SimplePoly |
 | Extra buildings and roads | Kenney "City Kit (Suburban / Commercial / Roads)" | CC0; same flat-colour style |
-| Characters for character select | Quaternius "Ultimate Animated Characters"; Kenney "Mini Characters" | CC0; rig to the Starter Assets humanoid |
+| Characters for character select | Quaternius "Ultimate Animated Characters"; Kenney "Mini Characters"; Asset Store picks in [MILESTONE3.md](MILESTONE3.md) | CC0 or free; rig as Humanoid for the Starter Assets animator |
 | Particles (dust, debris, stars) | Unity Asset Store "Cartoon FX Remaster Free" | Free Asset Store license |
 | UI and button glyphs | Kenney "UI Pack" and "Input Prompts" | CC0; has Xbox, PlayStation, Switch and keyboard glyphs |
 | Sound effects | Kenney "Impact Sounds", "Interface Sounds" | CC0 |

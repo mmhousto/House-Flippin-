@@ -32,6 +32,22 @@ namespace HouseFlippin.Core
             JumpHeightStep = jumpHeightStep;
         }
 
+        /// <summary>From this level on, the player grows by <see cref="LateScaleMultiplier"/> instead.</summary>
+        public const int LateGrowthLevel = 7;
+        /// <summary>Slower visual growth late in the game, so the player never dwarfs the city.</summary>
+        public const float LateScaleMultiplier = 1.2f;
+
+        /// <summary>How much the player's scale grows when reaching <paramref name="newLevel"/>.</summary>
+        public float ScaleMultiplierInto(int newLevel) => newLevel >= LateGrowthLevel ? System.Math.Min(ScaleMultiplier, LateScaleMultiplier) : ScaleMultiplier;
+
+        /// <summary>The player's scale at a level, from <paramref name="baseScale"/> at level 1.</summary>
+        public float ScaleAtLevel(int level, float baseScale)
+        {
+            float scale = baseScale;
+            for (int l = 2; l <= level; l++) scale *= ScaleMultiplierInto(l);
+            return scale;
+        }
+
         /// <summary>The values the prototype shipped with.</summary>
         public static GrowthTuning Default => new GrowthTuning(
             scaleMultiplier: 1.5f,

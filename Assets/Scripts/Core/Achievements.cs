@@ -32,6 +32,9 @@ namespace HouseFlippin.Core
     {
         public const int MansionHouseNumber = 14;
         public const int WholeBlockStage = 3;
+        public const int FactoryHouseNumber = 19;
+        public const int StadiumHouseNumber = 22;
+        public const int SkyScraperHouseNumber = 23;
 
         public static readonly AchievementDef[] All =
         {
@@ -44,6 +47,9 @@ namespace HouseFlippin.Core
             new AchievementDef("SPEEDY", "In a Hurry", "Clear a stage with half its time left.", false, s => s.FastClear),
             new AchievementDef("WHOLE_BLOCK", "Block Party", "Flip every house on the block.", false, s => s.HighestStage > WholeBlockStage),
             new AchievementDef("MANSION", "Lifestyles of the Flipped", "Flip the Mansion.", true, s => s.HasFlippedHouse(MansionHouseNumber)),
+            new AchievementDef("FACTORY", "Industrial Revolution", "Flip the Factory.", false, s => s.HasFlippedHouse(FactoryHouseNumber)),
+            new AchievementDef("STADIUM", "Home Field Disadvantage", "Flip the Stadium.", true, s => s.HasFlippedHouse(StadiumHouseNumber)),
+            new AchievementDef("SKYSCRAPER", "Top of the World", "Flip the SkyScraper.", false, s => s.HasFlippedHouse(SkyScraperHouseNumber)),
             new AchievementDef("FINISHED", "Neighborhood Flipped", "Finish the game.", false, s => s.Finished),
         };
 

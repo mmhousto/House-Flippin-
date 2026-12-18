@@ -4,7 +4,7 @@ The game now has a title screen, menus, save files, settings and per-device butt
 
 ## Uptown: Studio to Mansion
 
-Run **House Flippin > Build Uptown (Studio to Mansion)** with GameScene open, then save the scene. Run it again any time to rebuild.
+Run **House Flippin > Build Districts (Uptown, Downtown, City Center)** (formerly Build Uptown) with GameScene open, then save the scene. Run it again any time to rebuild.
 
 What the tool does:
 - Saves ten Flippable building prefabs to `Assets/Prefabs/Buildings`. Each has one box collider, a reach trigger and an explosion pivot.
@@ -90,7 +90,7 @@ The project's default volume profile (`Assets/DefaultVolumeProfile.asset`, used 
 ## To test in the editor
 
 1. In Options, try Brightness, then rebind Flip on the keyboard and on a controller. Check that the prompt shows the new button, and that it's still bound after a restart.
-2. Run Build Uptown, save, then play through to the Mansion. Watch how the big flips feel and how the camera frames them, and tune `launchScale` or the camera if needed.
+2. Run Build Districts, save, then play through to the Mansion. Watch how the big flips feel and how the camera frames them, and tune `launchScale` or the camera if needed.
 3. Play from the title. Check that mouse, keyboard and gamepad all reach every menu.
 4. Clear stage 1, quit to the main menu and Continue. You should be back at stage 2 at the same size.
 5. Let the timer run out, then open the menu and choose Restart Stage.

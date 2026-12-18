@@ -517,6 +517,7 @@ public class GameManager : MonoBehaviour
         if (found == null) return false;
         player = found.transform;
         cameraDirector.player = player;
+        if (player.GetComponent<PlayerLook>() == null) player.gameObject.AddComponent<PlayerLook>();
         return true;
     }
 

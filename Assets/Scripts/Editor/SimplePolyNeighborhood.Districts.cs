@@ -9,38 +9,41 @@ using UnityEngine;
 using UnityEngine.Animations;
 
 /// <summary>
-/// House Flippin ▸ Build Uptown (Studio to Mansion).
+/// House Flippin ▸ Build Districts (Uptown, Downtown, City Center).
 ///
-/// Adds the buildings from <see cref="BuildingCatalog"/> as a new district next to the neighborhood:
-/// a road with props, Main Street shops and the Mansion on the near side, homes from the
-/// Studio to the Big Home on the far side. Each building is saved as a Flippable prefab in
-/// Assets/Prefabs/Buildings (one box collider, no mesh colliders) and placed in the scene.
-/// It also adds the five new stages before the finale, each with a camera that follows the
-/// player and pulls back as they grow. If the district doesn't fit on the ground plane, the
-/// ground is extended with a grass-covered slab. Run it again to rebuild.
+/// Builds each district in <see cref="BuildingCatalog.Districts"/> on the side of the town with the
+/// most free ground: a road with props, with the district's buildings in a row on each side
+/// (the tiers marked NearSide, usually shops and landmarks, between the town and the road).
+/// Each building is saved as a Flippable prefab in Assets/Prefabs/Buildings (one box collider,
+/// no mesh colliders) and placed in the scene. The catalog's stages are added before the finale,
+/// each with a spawn point and a camera that follows the player and pulls back as they grow.
+/// If a district doesn't fit on the ground plane, the ground is extended with a grass-covered slab.
+/// Run it again to rebuild every district.
 /// </summary>
 public static partial class SimplePolyNeighborhood
 {
-    private const string UptownRootName = "==== UPTOWN ====";
+    private static string DistrictRootName(string district) => "==== " + district.ToUpperInvariant() + " ====";
     private const string BuildingPrefabFolder = "Assets/Prefabs/Buildings";
 
     private const float UptownGap = 4f;         // from the neighborhood to the first row
     private const float NearSetback = 3f;       // sidewalk to shop fronts
     private const float FarSetback = 12f;       // sidewalk to house fronts (front yards with trees)
     private const float BuildingGap = 6f;       // between buildings in a row
-    private const float MansionGap = 14f;       // extra room around the Mansion
+    private const float LandmarkGap = 14f;      // extra room around landmarks
     private const float BackMargin = 12f;       // behind the far row
     private const float EdgeMargin = 5f;
 
-    private static bool IsUptown(Transform t)
+    /// <summary>True for anything under a district root (Uptown, Downtown...).</summary>
+    private static bool IsDistrict(Transform t)
     {
         for (; t != null; t = t.parent)
-            if (t.name == UptownRootName) return true;
+            foreach (var district in BuildingCatalog.Districts)
+                if (t.name == DistrictRootName(district)) return true;
         return false;
     }
 
-    [MenuItem("House Flippin/Build Uptown (Studio to Mansion)")]
-    public static void BuildUptown()
+    [MenuItem("House Flippin/Build Districts (Uptown, Downtown, City Center)")]
+    public static void BuildDistricts()
     {
         if (!Load("Buildings/Building_House_01_color01"))
         {
@@ -60,25 +63,29 @@ public static partial class SimplePolyNeighborhood
             return;
         }
 
-        var existing = GameObject.Find(UptownRootName);
-        if (existing != null && !EditorUtility.DisplayDialog("Rebuild Uptown?",
-                "Uptown is already built. Delete it and build it again?\n\nAny hand edits under '" + UptownRootName +
-                "' and to its stages will be lost. The building prefabs are rewritten.", "Rebuild", "Cancel"))
+        var existing = BuildingCatalog.Districts.Select(d => GameObject.Find(DistrictRootName(d))).Where(g => g != null).ToList();
+        if (existing.Count > 0 && !EditorUtility.DisplayDialog("Rebuild districts?",
+                "The districts are already built. Delete them and build them again?\n\nAny hand edits under the district roots " +
+                "and to their stages will be lost. The building prefabs are rewritten.", "Rebuild", "Cancel"))
             return;
 
         Undo.IncrementCurrentGroup();
         int group = Undo.GetCurrentGroup();
-        Undo.SetCurrentGroupName("Build Uptown");
+        Undo.SetCurrentGroupName("Build Districts");
 
         var report = new StringBuilder();
         try
         {
-            if (existing != null)
+            foreach (var root in existing) Undo.DestroyObjectImmediate(root);
+            DropMissingStages(gameManager);
+            var stages = new List<LevelStage>();
+            foreach (var district in BuildingCatalog.Districts)
             {
-                Undo.DestroyObjectImmediate(existing);
-                DropMissingStages(gameManager);
+                report.AppendLine($"<b>{district}</b>");
+                BuildDistrictInto(district, player.transform, report, stages);
+                report.AppendLine();
             }
-            BuildUptownInto(gameManager, player.transform, report);
+            InsertStages(gameManager, stages, report);
         }
         catch (Exception e)
         {
@@ -89,8 +96,8 @@ public static partial class SimplePolyNeighborhood
         Undo.CollapseUndoOperations(group);
         EditorSceneManager.MarkSceneDirty(player.scene);
         report.AppendLine().AppendLine("Save the scene to keep it. Edit > Undo takes the scene changes back (not the prefab files).");
-        Debug.Log("Uptown:\n" + report);
-        EditorUtility.DisplayDialog("Uptown built", report.ToString(), "OK");
+        Debug.Log("Districts:\n" + report);
+        EditorUtility.DisplayDialog("Districts built", report.ToString().Replace("<b>", "").Replace("</b>", ""), "OK");
     }
 
     private sealed class Placement
@@ -103,10 +110,10 @@ public static partial class SimplePolyNeighborhood
         public Vector3 Center;
     }
 
-    private static void BuildUptownInto(GameManager gameManager, Transform player, StringBuilder report)
+    private static void BuildDistrictInto(string district, Transform player, StringBuilder report, List<LevelStage> stages)
     {
-        var root = new GameObject(UptownRootName);
-        Undo.RegisterCreatedObjectUndo(root, "Create Uptown root");
+        var root = new GameObject(DistrictRootName(district));
+        Undo.RegisterCreatedObjectUndo(root, "Create district root");
 
         var ground = FindGround(root.transform);
         if (ground == null)
@@ -124,7 +131,7 @@ public static partial class SimplePolyNeighborhood
 
         // ---- Prefabs ----
         var placements = new List<Placement>();
-        foreach (var tier in BuildingCatalog.Tiers)
+        foreach (var tier in BuildingCatalog.Tiers.Where(t => t.District == district))
         {
             var prefab = SaveBuildingPrefab(tier, pivotTemplate, layer);
             if (prefab == null)
@@ -139,14 +146,14 @@ public static partial class SimplePolyNeighborhood
                 Prefab = prefab,
                 Width = box.size.x,
                 Depth = box.size.z,
-                NearRow = tier.Stage >= 3, // Main Street shops and the Mansion
+                NearRow = tier.NearSide,
             });
         }
         report.AppendLine($"• Saved {placements.Count} Flippable building prefabs in {BuildingPrefabFolder}.");
         if (placements.Count == 0) return;
 
-        // ---- Where: the side of the neighborhood with the most free ground ----
-        var occupied = OccupiedBounds(player);
+        // ---- Where: the side of the town (with any districts built so far) with the most free ground ----
+        var occupied = OccupiedBounds(player, root.transform);
         int across = 2;
         float sign = 1f, bestFree = float.MinValue;
         foreach (var (axis, s) in new[] { (2, 1f), (2, -1f), (0, 1f), (0, -1f) })
@@ -171,7 +178,7 @@ public static partial class SimplePolyNeighborhood
         // ---- Lay out the rows along the road ----
         float RowLength(List<Placement> row) =>
             row.Sum(p => p.Width) + BuildingGap * Mathf.Max(0, row.Count - 1) +
-            row.Count(p => p.Tier.Name == "Mansion") * (MansionGap - BuildingGap) * 2f;
+            row.Count(p => p.Tier.Landmark) * (LandmarkGap - BuildingGap) * 2f;
         float length = Mathf.Max(RowLength(near), RowLength(far));
         float minAlong = plane.min[along] + EdgeMargin, maxAlong = plane.max[along] - EdgeMargin;
         float middle = Mathf.Clamp(occupied.center[along], minAlong + length * 0.5f, maxAlong - length * 0.5f);
@@ -194,12 +201,12 @@ public static partial class SimplePolyNeighborhood
             float cursor = middle - RowLength(row) * 0.5f;
             foreach (var p in row)
             {
-                bool mansion = p.Tier.Name == "Mansion";
-                if (mansion) cursor += MansionGap - BuildingGap;
+                bool landmark = p.Tier.Landmark;
+                if (landmark) cursor += LandmarkGap - BuildingGap;
                 float mid = cursor + p.Width * 0.5f;
                 p.Front = Point(mid, front);
                 p.Center = Point(mid, front + away * p.Depth * 0.5f);
-                cursor += p.Width + BuildingGap + (mansion ? MansionGap - BuildingGap : 0f);
+                cursor += p.Width + BuildingGap + (landmark ? LandmarkGap - BuildingGap : 0f);
             }
         }
         LayRow(near, nearFront, -sign);
@@ -226,7 +233,7 @@ public static partial class SimplePolyNeighborhood
             collider.size = area.size;
             if (ground.sharedMaterial != null) collider.sharedMaterial = ground.sharedMaterial;
             int tiles = LayGrassArea(area, Child(root.transform, "Grass"), groundY);
-            report.AppendLine($"• Extended the ground by {Mathf.Abs(districtEnd - planeEdge):0} m with {tiles} grass tiles so Uptown fits.");
+            report.AppendLine($"• Extended the ground by {Mathf.Abs(districtEnd - planeEdge):0} m with {tiles} grass tiles so {district} fits.");
         }
 
         // ---- Street ----
@@ -241,8 +248,8 @@ public static partial class SimplePolyNeighborhood
             To = Mathf.Min(streetTo, plane.max[along] - 1f),
             GroundY = groundY,
         };
-        int props = BuildStreet(street, Child(root.transform, "Street"), k, new System.Random(4242), player, pivotTemplate);
-        report.AppendLine($"• Laid Uptown Road with {props} flippable props.");
+        int props = BuildStreet(street, Child(root.transform, "Street"), k, new System.Random(4242 + district.Length), player, pivotTemplate);
+        report.AppendLine($"• Laid {district} Road with {props} flippable props.");
 
         // ---- Buildings ----
         var buildings = Child(root.transform, "Buildings");
@@ -257,22 +264,22 @@ public static partial class SimplePolyNeighborhood
             AimPivotAt(go, player);
         }
         string sideName = (sign > 0f ? "+" : "-") + (across == 2 ? "Z" : "X");
-        report.AppendLine($"• Placed {placements.Count} buildings on the {sideName} side of the neighborhood: " +
-                          "homes on the far side of the road, Main Street and the Mansion on the near side.");
+        report.AppendLine($"• Placed {placements.Count} buildings on the {sideName} side of the town, on both sides of the road.");
 
         // ---- Stages ----
-        AddStages(gameManager, root.transform, placements, roadCenter, sign, across, along, groundY, report);
+        stages.AddRange(AddStages(district, root.transform, placements, roadCenter, sign, across, along, groundY));
     }
 
-    private static void AddStages(GameManager gameManager, Transform root, List<Placement> placements, float roadCenter,
-        float sign, int across, int along, float groundY, StringBuilder report)
+    private static List<LevelStage> AddStages(string district, Transform root, List<Placement> placements, float roadCenter,
+        float sign, int across, int along, float groundY)
     {
         var stagesRoot = Child(root, "Stages");
         var definitions = BuildingCatalog.Stages();
         var created = new List<LevelStage>();
         for (int i = 0; i < definitions.Length; i++)
         {
-            var go = new GameObject($"Uptown {i + 1}: {definitions[i].Name}");
+            if (!placements.Any(p => p.Tier.Stage == i)) continue; // another district's stage
+            var go = new GameObject($"{district} {created.Count + 1}: {definitions[i].Name}");
             Undo.RegisterCreatedObjectUndo(go, "Create stage");
             go.transform.SetParent(stagesRoot, false);
             var stage = go.AddComponent<LevelStage>();
@@ -292,14 +299,19 @@ public static partial class SimplePolyNeighborhood
             stage.spawnPoint = spawn;
 
             // A camera that follows the player from behind the spawn and zooms out as they grow.
-            var camera = RoomTools.CreateCamera("CM Uptown " + (i + 1), go.transform);
+            var camera = RoomTools.CreateCamera($"CM {district} {created.Count + 1}", go.transform);
             var follow = camera.AddComponent<ScaledFollowCamera>();
             follow.yaw = Mathf.Atan2(lookDir.x, lookDir.z) * Mathf.Rad2Deg;
             stage.levelCamera = camera;
             created.Add(stage);
         }
+        return created;
+    }
 
-        Undo.RecordObject(gameManager, "Add Uptown stages");
+    /// <summary>Puts the districts' stages into the level list, before the finale.</summary>
+    private static void InsertStages(GameManager gameManager, List<LevelStage> created, StringBuilder report)
+    {
+        Undo.RecordObject(gameManager, "Add district stages");
         var levels = gameManager.levels.Where(l => l != null).ToList();
         int finale = levels.FindIndex(l => l.flipsRequired <= 0);
         int insertAt = finale >= 0 ? finale : levels.Count;
@@ -325,7 +337,7 @@ public static partial class SimplePolyNeighborhood
     private static void DropMissingStages(GameManager gameManager)
     {
         if (gameManager.levels == null || gameManager.levels.All(l => l != null)) return;
-        Undo.RecordObject(gameManager, "Remove old Uptown stages");
+        Undo.RecordObject(gameManager, "Remove old district stages");
         gameManager.levels = gameManager.levels.Where(l => l != null).ToArray();
         EditorUtility.SetDirty(gameManager);
     }
@@ -389,12 +401,12 @@ public static partial class SimplePolyNeighborhood
     private static int HouseLayer()
     {
         var house = UnityEngine.Object.FindObjectsByType<Flippable>(FindObjectsInactive.Exclude)
-            .FirstOrDefault(f => f.houseNumber == 4 && !IsUptown(f.transform));
+            .FirstOrDefault(f => f.houseNumber == 4 && !IsDistrict(f.transform));
         return house != null ? house.gameObject.layer : 0;
     }
 
-    /// <summary>Everything already built: houses, props, fences and streets (not the grass).</summary>
-    private static Bounds OccupiedBounds(Transform player)
+    /// <summary>Everything already built (houses, props, fences, streets and earlier districts; not grass), except <paramref name="exclude"/>.</summary>
+    private static Bounds OccupiedBounds(Transform player, Transform exclude)
     {
         var bounds = new Bounds(player.position, Vector3.zero);
         void Add(GameObject go)
@@ -403,11 +415,15 @@ public static partial class SimplePolyNeighborhood
             if (b.size != Vector3.zero) bounds.Encapsulate(b);
         }
         foreach (var f in UnityEngine.Object.FindObjectsByType<Flippable>(FindObjectsInactive.Exclude))
-            if (!IsUptown(f.transform)) Add(f.gameObject);
-        var neighborhood = GameObject.Find(RootName);
-        if (neighborhood != null)
-            foreach (Transform child in neighborhood.transform)
-                if (child.name != "Grass") Add(child.gameObject);
+            if (!f.transform.IsChildOf(exclude)) Add(f.gameObject);
+        var roots = new List<GameObject> { GameObject.Find(RootName) };
+        roots.AddRange(BuildingCatalog.Districts.Select(d => GameObject.Find(DistrictRootName(d))));
+        foreach (var r in roots)
+        {
+            if (r == null || r.transform == exclude) continue;
+            foreach (Transform child in r.transform)
+                if (child.name != "Grass" && child.name != "Ground Extension" && child.name != "Stages") Add(child.gameObject);
+        }
         return bounds;
     }
 }

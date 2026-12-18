@@ -109,12 +109,14 @@ public class FrontEnd : MonoBehaviour
         }
         var newGame = AddButton(column, "New Game", () =>
         {
-            if (!save.HasProgress) StartNewGame();
+            Action pick = () => ShowCharacters(() => ShowMain(game), StartNewGame);
+            if (!save.HasProgress) pick();
             else Confirm("Start a new game?\n<size=70%>Your progress will be replaced. Best times and stats are kept.</size>",
-                StartNewGame, () => ShowMain(game));
+                pick, () => ShowMain(game));
         });
         first ??= newGame;
         AddButton(column, "Level Select", () => ShowLevelSelect(() => ShowMain(game)));
+        AddButton(column, "Character", () => ShowCharacters(() => ShowMain(game), null));
         AddButton(column, "Options", () => ShowOptions(() => ShowMain(game)));
         AddButton(column, "Stats", () => ShowStats(() => ShowMain(game)));
         AddButton(column, "Achievements", () => ShowAchievements(() => ShowMain(game)));
@@ -370,6 +372,41 @@ public class FrontEnd : MonoBehaviour
         return button;
     }
 
+    /// <summary>
+    /// Character select. Picking one saves it and dresses the player straight away.
+    /// With <paramref name="next"/> (New Game) a Start button follows the list; without it, Back.
+    /// </summary>
+    private void ShowCharacters(Action back, Action next)
+    {
+        var s = SaveStore.Settings;
+        var panel = NewScreen("Character", true);
+        var column = Column(panel, next != null ? "PICK YOUR FLIPPER" : "CHARACTER");
+        Button chosen = null;
+        foreach (var c in CharacterCatalog.All)
+        {
+            var character = c;
+            bool selected = character.Id == CharacterCatalog.Normalize(s.Character);
+            string color = ColorUtility.ToHtmlStringRGB(new Color(c.Body.R, c.Body.G, c.Body.B));
+            // "SELECTED" in words as well as colour, so the choice doesn't rely on colour alone.
+            string label = $"<color=#{color}>{c.Name}</color>{(selected ? "  <size=60%><b>SELECTED</b></size>" : string.Empty)}" +
+                           $"\n<size=55%><color=#FFFFFFAA>{c.Blurb}</color></size>";
+            var button = AddButton(column, label, () =>
+            {
+                s.Character = character.Id;
+                SaveStore.ApplySettings();
+                SaveStore.WriteSettings();
+                ShowCharacters(back, next);
+            });
+            var layout = button.GetComponent<LayoutElement>();
+            layout.preferredHeight = 110f; // room for a two-line blurb
+            layout.preferredWidth = 760f;
+            if (selected) chosen = button;
+        }
+        Button last = next != null ? AddButton(column, "Start", next) : AddButton(column, "Back", back);
+        if (next != null) AddButton(column, "Back", back);
+        Open(panel, back, chosen ?? last);
+    }
+
     private void ShowStats(Action back)
     {
         var save = SaveStore.Save;
@@ -409,9 +446,9 @@ public class FrontEnd : MonoBehaviour
         {
             bool has = save.HasAchievement(a.Id);
             if (has) earned++;
-            if (has) lines.AppendLine($"<color=#FFD133>\u2022 {a.Name}</color>  <size=70%><b>EARNED</b></size>\n   <size=80%>{a.Description}</size>");
-            else if (a.Hidden) lines.AppendLine("<color=#FFFFFF66>\u2022 ???</color>\n   <size=80%><color=#FFFFFF66>Keep flipping to find out.</color></size>");
-            else lines.AppendLine($"<color=#FFFFFFAA>\u2022 {a.Name}</color>\n   <size=80%><color=#FFFFFF88>{a.Description}</color></size>");
+            if (has) lines.AppendLine($"<color=#FFD133>\u2022 {a.Name}</color>  <size=70%><b>EARNED</b></size>  <size=75%>{a.Description}</size>");
+            else if (a.Hidden) lines.AppendLine("<color=#FFFFFF66>\u2022 ???</color>  <size=75%><color=#FFFFFF66>Keep flipping to find out.</color></size>");
+            else lines.AppendLine($"<color=#FFFFFFAA>\u2022 {a.Name}</color>  <size=75%><color=#FFFFFF88>{a.Description}</color></size>");
         }
         lines.Insert(0, $"<b>{earned} of {Achievements.All.Length} earned</b>\n\n");
         text.text = lines.ToString();

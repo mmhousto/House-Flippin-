@@ -17,9 +17,19 @@ namespace HouseFlippin.Core
         public readonly float Width;
         /// <summary>Which of <see cref="BuildingCatalog.Stages"/> this building belongs to.</summary>
         public readonly int Stage;
+        /// <summary>District it's built in (see <see cref="BuildingCatalog.Districts"/>).</summary>
+        public readonly string District;
+        /// <summary>Built on the near side of the district's road (shops, landmarks) rather than the far side.</summary>
+        public readonly bool NearSide;
+        /// <summary>A landmark gets extra room around it.</summary>
+        public readonly bool Landmark;
 
-        public BuildingTier(string name, int houseNumber, float mass, string model, float width, int stage)
+        public BuildingTier(string name, int houseNumber, float mass, string model, float width, int stage,
+            string district = BuildingCatalog.Uptown, bool nearSide = false, bool landmark = false)
         {
+            District = district;
+            NearSide = nearSide;
+            Landmark = landmark;
             Name = name;
             HouseNumber = houseNumber;
             Mass = mass;
@@ -30,7 +40,8 @@ namespace HouseFlippin.Core
     }
 
     /// <summary>
-    /// The buildings from the Studio up to the Mansion, and the stages that use them.
+    /// The buildings from the Studio up to the SkyScraper, in three districts (Uptown, Downtown,
+    /// City Center), and the stages that use them.
     /// They come after the four prototype stages (see <see cref="DefaultLevels"/>),
     /// before the finale.
     ///
@@ -54,6 +65,13 @@ namespace HouseFlippin.Core
 
         private const string Buildings = "Buildings/";
 
+        public const string Uptown = "Uptown";
+        public const string Downtown = "Downtown";
+        public const string CityCenter = "City Center";
+
+        /// <summary>Districts in play order. Each is built as its own block with a road.</summary>
+        public static readonly string[] Districts = { Uptown, Downtown, CityCenter };
+
         public static readonly BuildingTier[] Tiers =
         {
             new BuildingTier("Studio", 5, 96f, Buildings + "Building_House_02_color03", 12f, 0),
@@ -62,10 +80,21 @@ namespace HouseFlippin.Core
             new BuildingTier("2 Story", 8, 288f, Buildings + "Building_House_03_color02", 22f, 1),
             new BuildingTier("Apartment", 9, 400f, Buildings + "Building_Residential_color02", 18f, 2),
             new BuildingTier("Big Home", 10, 576f, Buildings + "Building_House_01_color03", 28f, 2),
-            new BuildingTier("Corner Store", 11, 700f, Buildings + "Building_Super Market", 24f, 3),
-            new BuildingTier("Coffee Shop", 12, 900f, Buildings + "Building_Coffee Shop", 20f, 3),
-            new BuildingTier("Bar", 13, 1152f, Buildings + "Building_Bar", 10f, 3),
-            new BuildingTier("Mansion", 14, 2304f, Buildings + "Building_House_04_color03", 42f, 4),
+            new BuildingTier("Corner Store", 11, 700f, Buildings + "Building_Super Market", 24f, 3, Uptown, nearSide: true),
+            new BuildingTier("Coffee Shop", 12, 900f, Buildings + "Building_Coffee Shop", 20f, 3, Uptown, nearSide: true),
+            new BuildingTier("Bar", 13, 1152f, Buildings + "Building_Bar", 10f, 3, Uptown, nearSide: true),
+            new BuildingTier("Mansion", 14, 2304f, Buildings + "Building_House_04_color03", 42f, 4, Uptown, nearSide: true, landmark: true),
+
+            new BuildingTier("Gas Station", 15, 3000f, Buildings + "Building_Gas Station", 16f, 5, Downtown),
+            new BuildingTier("Diner", 16, 4608f, Buildings + "Building_Restaurant", 12f, 5, Downtown),
+            new BuildingTier("Bookstore", 17, 6500f, Buildings + "Building_Books Shop", 22f, 6, Downtown),
+            new BuildingTier("Department Store", 18, 9216f, Buildings + "Building_Clothing", 28f, 6, Downtown, nearSide: true),
+            new BuildingTier("Factory", 19, 18432f, Buildings + "Building_Factory", 26f, 7, Downtown, nearSide: true, landmark: true),
+
+            new BuildingTier("Office Tower", 20, 25000f, Buildings + "Building Sky_small_color02", 22f, 8, CityCenter),
+            new BuildingTier("High Rise", 21, 36864f, Buildings + "Building Sky_big_color03", 22f, 8, CityCenter),
+            new BuildingTier("Stadium", 22, 73728f, Buildings + "Building_Stadium", 60f, 9, CityCenter, nearSide: true, landmark: true),
+            new BuildingTier("SkyScraper", 23, 147456f, Buildings + "Building Sky_big_color01", 34f, 10, CityCenter, nearSide: true, landmark: true),
         };
 
         /// <summary>Highest house number used by the catalog (size of GameManager.housesFlipped minus one).</summary>
@@ -89,6 +118,12 @@ namespace HouseFlippin.Core
                 Stage(2, "Going Up", "Flip the apartments and the big home!", 150f),
                 Stage(3, "Main Street", "Flip the corner store, the coffee shop and the bar!", 180f),
                 Stage(4, "The Mansion", "Flip the mansion!", 150f),
+                Stage(5, "Gas & Grub", "Flip the gas station and the diner!", 150f),
+                Stage(6, "Shopping Spree", "Flip the bookstore and the department store!", 150f),
+                Stage(7, "Factory Floor", "Flip the factory!", 150f),
+                Stage(8, "Office Hours", "Flip the office tower and the high rise!", 180f),
+                Stage(9, "Game Day", "Flip the stadium!", 150f),
+                Stage(10, "Top of the World", "Flip the SkyScraper!", 180f),
             };
         }
 

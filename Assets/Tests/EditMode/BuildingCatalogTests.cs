@@ -11,9 +11,9 @@ namespace HouseFlippin.Core.Tests
         public void TiersFormAnUnbrokenChainAfterTheSuburbanHouses()
         {
             var tiers = BuildingCatalog.Tiers;
-            Assert.AreEqual(10, tiers.Length, "Studio up to Mansion");
+            Assert.AreEqual(19, tiers.Length, "Studio up to SkyScraper");
             Assert.AreEqual("Studio", tiers[0].Name);
-            Assert.AreEqual("Mansion", tiers[tiers.Length - 1].Name);
+            Assert.AreEqual("SkyScraper", tiers[tiers.Length - 1].Name);
             for (int i = 0; i < tiers.Length; i++)
             {
                 Assert.AreEqual(5 + i, tiers[i].HouseNumber, tiers[i].Name);
@@ -21,14 +21,15 @@ namespace HouseFlippin.Core.Tests
                 Assert.Greater(tiers[i].Width, 0f);
                 StringAssert.StartsWith("Buildings/", tiers[i].Model);
             }
-            Assert.AreEqual(14, BuildingCatalog.HighestHouseNumber);
+            Assert.AreEqual(23, BuildingCatalog.HighestHouseNumber);
+            Assert.AreEqual(24, BuildingCatalog.HighestHouseNumber + 1, "24 houses in all, counting the five prototype tiers");
         }
 
         [Test]
         public void StagesUseEveryBuildingOnceInOrder()
         {
             var stages = BuildingCatalog.Stages();
-            Assert.AreEqual(5, stages.Length);
+            Assert.AreEqual(11, stages.Length);
             var used = stages.SelectMany(s => s.GoalHouseNumbers).ToList();
             CollectionAssert.AreEqual(BuildingCatalog.Tiers.Select(t => t.HouseNumber).ToList(), used);
             foreach (var stage in stages)
@@ -37,6 +38,25 @@ namespace HouseFlippin.Core.Tests
                 Assert.IsFalse(stage.IsFinale);
                 Assert.Greater(stage.TimeLimitSeconds, 0f);
             }
+        }
+
+        [Test]
+        public void DistrictsAreKnownAndInOrder()
+        {
+            int lastDistrict = 0;
+            int lastStage = 0;
+            foreach (var tier in BuildingCatalog.Tiers)
+            {
+                int district = System.Array.IndexOf(BuildingCatalog.Districts, tier.District);
+                Assert.GreaterOrEqual(district, lastDistrict, tier.Name + " is in a known district, in order");
+                Assert.GreaterOrEqual(tier.Stage, lastStage);
+                lastDistrict = district;
+                lastStage = tier.Stage;
+            }
+            // A stage never spans two districts.
+            foreach (var group in BuildingCatalog.Tiers.GroupBy(t => t.Stage))
+                Assert.AreEqual(1, group.Select(t => t.District).Distinct().Count(), "stage " + group.Key);
+            Assert.AreEqual(BuildingCatalog.Districts.Length, BuildingCatalog.Tiers.Select(t => t.District).Distinct().Count());
         }
 
         [Test]
@@ -103,6 +123,20 @@ namespace HouseFlippin.Core.Tests
                 float perKilogram = FlipRules.StartingFlipForce(level) * BuildingCatalog.LaunchScale(tier.Mass) / tier.Mass;
                 Assert.AreEqual(reference, perKilogram, reference * 0.001f, tier.Name);
             }
+        }
+    
+        [Test]
+        public void GrowthSlowsLateSoTheCityStaysBigger()
+        {
+            var growth = GrowthTuning.Default;
+            Assert.AreEqual(1.5f, growth.ScaleMultiplierInto(2), 0.0001f);
+            Assert.AreEqual(1.5f, growth.ScaleMultiplierInto(GrowthTuning.LateGrowthLevel - 1), 0.0001f);
+            Assert.AreEqual(1.2f, growth.ScaleMultiplierInto(GrowthTuning.LateGrowthLevel), 0.0001f);
+            Assert.AreEqual(0.5f, growth.ScaleAtLevel(1, 0.5f), 0.0001f);
+            // Player height (1.8 m at scale 1) at the SkyScraper's level stays below its ~62 m.
+            float height = 1.8f * growth.ScaleAtLevel(BuildingCatalog.LowestLevelFor(BuildingCatalog.Tiers[BuildingCatalog.Tiers.Length - 1].Mass), 0.5f);
+            Assert.Less(height, 50f);
+            Assert.Greater(height, 20f);
         }
     }
 }

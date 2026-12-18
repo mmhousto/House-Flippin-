@@ -158,7 +158,7 @@ public static partial class SimplePolyNeighborhood
 
         // ---- Houses ----
         var allHouses = UnityEngine.Object.FindObjectsByType<Flippable>(FindObjectsInactive.Exclude)
-            .Where(f => f.houseNumber >= 4 && !f.transform.IsChildOf(root.transform) && !IsUptown(f.transform))
+            .Where(f => f.houseNumber >= 4 && !f.transform.IsChildOf(root.transform) && !IsDistrict(f.transform))
             .OrderBy(f => f.transform.position.z).ThenBy(f => f.transform.position.x) // same result every run
             .ToList();
         if (allHouses.Count == 0)

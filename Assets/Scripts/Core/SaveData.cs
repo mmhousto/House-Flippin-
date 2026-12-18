@@ -103,6 +103,8 @@ namespace HouseFlippin.Core
         public bool HoldToFlip;
         /// <summary>White screen flashes on big flips. Off for players sensitive to flashing.</summary>
         public bool ScreenFlashes = true;
+        /// <summary>The chosen character's ID from <see cref="CharacterCatalog"/>. Always a known ID.</summary>
+        public string Character = CharacterCatalog.DefaultId;
 
         public SettingsData Clone() => (SettingsData)MemberwiseClone();
     }
@@ -202,6 +204,7 @@ namespace HouseFlippin.Core
                 .Field("brightness", s.Brightness)
                 .Field("holdToFlip", s.HoldToFlip)
                 .Field("screenFlashes", s.ScreenFlashes)
+                .Field("character", CharacterCatalog.Normalize(s.Character))
                 .EndObject().ToString();
         }
 
@@ -217,6 +220,8 @@ namespace HouseFlippin.Core
             s.Brightness = (float)Clamp(MiniJson.Number(obj, "brightness", s.Brightness), -1, 1);
             s.HoldToFlip = MiniJson.Bool(obj, "holdToFlip", s.HoldToFlip);
             s.ScreenFlashes = MiniJson.Bool(obj, "screenFlashes", s.ScreenFlashes);
+            // Only a known ID is kept, so an edited file can't name anything the game doesn't ship.
+            s.Character = CharacterCatalog.Normalize(obj.TryGetValue("character", out var c) ? c as string : null);
             return s;
         }
 

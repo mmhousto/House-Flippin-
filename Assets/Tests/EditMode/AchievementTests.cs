@@ -38,9 +38,21 @@ namespace HouseFlippin.Core.Tests
             save.FastClear = true;
             save.HighestStage = Achievements.WholeBlockStage + 1;
             save.MarkHouseFlipped(Achievements.MansionHouseNumber);
+            save.MarkHouseFlipped(Achievements.SkyScraperHouseNumber);
             save.Finished = true;
             var more = Achievements.Update(save).Select(a => a.Id).ToList();
-            CollectionAssert.AreEqual(new[] { "COMBO_5", "SPEEDY", "WHOLE_BLOCK", "MANSION", "FINISHED" }, more);
+            CollectionAssert.AreEqual(new[] { "COMBO_5", "SPEEDY", "WHOLE_BLOCK", "MANSION", "SKYSCRAPER", "FINISHED" }, more);
+        }
+
+        [Test]
+        public void HouseAchievementsMatchTheCatalog()
+        {
+            string NameOf(int house) => BuildingCatalog.Tiers.Single(t => t.HouseNumber == house).Name;
+            Assert.AreEqual("Mansion", NameOf(Achievements.MansionHouseNumber));
+            Assert.AreEqual("Factory", NameOf(Achievements.FactoryHouseNumber));
+            Assert.AreEqual("Stadium", NameOf(Achievements.StadiumHouseNumber));
+            Assert.AreEqual("SkyScraper", NameOf(Achievements.SkyScraperHouseNumber));
+            Assert.Less(BuildingCatalog.HighestHouseNumber, SaveData.MaxHouseNumber, "every house fits in the save's bitmask");
         }
 
         [Test]

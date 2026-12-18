@@ -107,6 +107,8 @@ public class CanFlip : MonoBehaviour
 
     private bool _started;
     private int _pendingLevels;
+    /// <summary>The level the player's size matches (growth slows after GrowthTuning.LateGrowthLevel).</summary>
+    private int _sizeLevel = 1;
 
     /// <summary>
     /// Applies whole levels of growth with no animation or sound, as when loading a checkpoint.
@@ -123,7 +125,7 @@ public class CanFlip : MonoBehaviour
         var growth = GrowthTuning.Default;
         for (int i = 0; i < levels; i++)
         {
-            transform.localScale *= growth.ScaleMultiplier;
+            transform.localScale *= growth.ScaleMultiplierInto(++_sizeLevel);
             ApplyGrowthStats(growth);
         }
     }
@@ -250,7 +252,7 @@ public class CanFlip : MonoBehaviour
 
         var growth = GrowthTuning.Default;
         Vector3 from = transform.localScale;
-        Vector3 to = from * growth.ScaleMultiplier;
+        Vector3 to = from * growth.ScaleMultiplierInto(++_sizeLevel);
         _juice.OnGrow();
 
         for (float t = 0f; t < 1f; t += Time.deltaTime / Mathf.Max(0.01f, growSeconds))
