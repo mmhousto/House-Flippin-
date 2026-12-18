@@ -91,6 +91,18 @@ namespace HouseFlippin.Core.Tests
         }
 
         [Test]
+        public void AccessibilitySettingsRoundTripWithSafeDefaults()
+        {
+            var defaults = SaveCodec.ReadSettings("{}");
+            Assert.IsFalse(defaults.HoldToFlip);
+            Assert.IsTrue(defaults.ScreenFlashes);
+            var back = SaveCodec.ReadSettings(SaveCodec.WriteSettings(new SettingsData { HoldToFlip = true, ScreenFlashes = false }));
+            Assert.IsTrue(back.HoldToFlip);
+            Assert.IsFalse(back.ScreenFlashes);
+            Assert.IsTrue(SaveCodec.ReadSettings("{\"screenFlashes\":\"no\"}").ScreenFlashes, "wrong type keeps the default");
+        }
+
+        [Test]
         public void BrightnessRoundTripsAndClamps()
         {
             var back = SaveCodec.ReadSettings(SaveCodec.WriteSettings(new SettingsData { Brightness = 0.4f }));

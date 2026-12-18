@@ -4,6 +4,7 @@ using UnityEngine;
 using StarterAssets;
 using UnityEngine.Animations;
 using HouseFlippin.Core;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// Lets the player flip Flippable objects they are standing next to.
@@ -32,6 +33,48 @@ public class CanFlip : MonoBehaviour
     private FlipJuice _juice;
     private ContextSensitiveButton _promptButton;
     private bool _isGrowing;
+
+    /// <summary>How long the flip button must be held with the Hold to flip option on.</summary>
+    public const float HoldSeconds = 0.4f;
+    private InputAction _flipAction;
+    private float _holdTime;
+    private bool _holdSpent;
+
+    /// <summary>0 to 1 while the flip button is being held (Hold to flip option).</summary>
+    public float HoldProgress => SaveStore.Settings.HoldToFlip && !_holdSpent ? Mathf.Clamp01(_holdTime / HoldSeconds) : 0f;
+
+    private void Update()
+    {
+        if (!SaveStore.Settings.HoldToFlip)
+        {
+            _holdTime = 0f;
+            _holdSpent = false;
+            return;
+        }
+        if (_flipAction == null)
+        {
+            var playerInput = GetComponent<PlayerInput>();
+            _flipAction = playerInput != null && playerInput.actions != null ? playerInput.actions.FindAction("Flip") : null;
+        }
+        if (_flipAction == null || !_flipAction.IsPressed())
+        {
+            // Let go: the next hold can flip again.
+            _holdTime = 0f;
+            _holdSpent = false;
+            return;
+        }
+        if (!_holdSpent) _holdTime += Time.unscaledDeltaTime;
+    }
+
+    /// <summary>True once per flip request: a tap normally, or a long enough hold with Hold to flip on.</summary>
+    private bool ConsumeFlipRequest()
+    {
+        if (!SaveStore.Settings.HoldToFlip) return _inputs.flip;
+        _inputs.flip = false; // taps don't count in this mode
+        if (_holdSpent || _holdTime < HoldSeconds) return false;
+        _holdSpent = true;    // let go before the next one
+        return true;
+    }
 
     [SerializeField]
     private float flipForce = 500f;
@@ -125,7 +168,7 @@ public class CanFlip : MonoBehaviour
         var houseBody = other.attachedRigidbody;
         if (flippable == null || houseBody == null) return;
         if (canFlip) UpdatePromptText(other, flippable);
-        if (!_inputs.flip) return;
+        if (!ConsumeFlipRequest()) return;
 
         if (flippable.canFlip && !flippable.IsReady)
         {

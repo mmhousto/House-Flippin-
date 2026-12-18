@@ -35,6 +35,7 @@ namespace HouseFlippin.Core
 
             public Writer Item(double value) { Separator(); WriteNumber(value); _needComma = true; return this; }
             public Writer Item(bool value) { Separator(); _sb.Append(value ? "true" : "false"); _needComma = true; return this; }
+            public Writer Item(string value) { Separator(); WriteString(_sb, value); _needComma = true; return this; }
 
             public override string ToString() => _sb.ToString();
 

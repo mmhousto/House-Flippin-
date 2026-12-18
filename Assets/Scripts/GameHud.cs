@@ -256,6 +256,7 @@ public class GameHud : MonoBehaviour
 
     public void Flash(float strength = 0.6f)
     {
+        if (!SaveStore.Settings.ScreenFlashes) return;
         Restart(ref flashRoutine, FlashRoutine(strength));
     }
 

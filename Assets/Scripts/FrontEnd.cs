@@ -117,6 +117,7 @@ public class FrontEnd : MonoBehaviour
         AddButton(column, "Level Select", () => ShowLevelSelect(() => ShowMain(game)));
         AddButton(column, "Options", () => ShowOptions(() => ShowMain(game)));
         AddButton(column, "Stats", () => ShowStats(() => ShowMain(game)));
+        AddButton(column, "Achievements", () => ShowAchievements(() => ShowMain(game)));
         AddButton(column, "Quit", GameFlow.Quit);
         Open(panel, null, first);
     }
@@ -205,7 +206,6 @@ public class FrontEnd : MonoBehaviour
         AddSlider(column, "Music volume", s.MusicVolume, v => { s.MusicVolume = v; SaveStore.ApplySettings(); });
         AddSlider(column, "Effects volume", s.SfxVolume, v => { s.SfxVolume = v; SaveStore.ApplySettings(); });
         AddSlider(column, "Brightness", (s.Brightness + 1f) * 0.5f, v => { s.Brightness = v * 2f - 1f; SaveStore.ApplySettings(); });
-        AddToggle(column, "Screen shake", s.ScreenShake, v => { s.ScreenShake = v; SaveStore.ApplySettings(); });
         if (SaveStore.SupportsFullscreenToggle || Application.isEditor)
             AddToggle(column, "Fullscreen", s.Fullscreen, v => { s.Fullscreen = v; SaveStore.ApplySettings(); });
         Action leave = () =>
@@ -213,11 +213,37 @@ public class FrontEnd : MonoBehaviour
             SaveStore.WriteSettings();
             back();
         };
+        AddButton(column, "Accessibility", () =>
+        {
+            SaveStore.WriteSettings();
+            ShowAccessibility(() => ShowOptions(back));
+        });
         AddButton(column, "Controls", () =>
         {
             SaveStore.WriteSettings();
             ShowControls(() => ShowOptions(back), 0, null);
         });
+        AddButton(column, "Back", leave);
+        Open(panel, leave, first);
+    }
+
+    private void ShowAccessibility(Action back)
+    {
+        var s = SaveStore.Settings;
+        var panel = NewScreen("Accessibility", true);
+        var column = Column(panel, "ACCESSIBILITY");
+        Selectable first = AddToggle(column, "Screen shake", s.ScreenShake, v => { s.ScreenShake = v; SaveStore.ApplySettings(); });
+        AddToggle(column, "Screen flashes", s.ScreenFlashes, v => { s.ScreenFlashes = v; SaveStore.ApplySettings(); });
+        AddToggle(column, "Hold to flip", s.HoldToFlip, v => { s.HoldToFlip = v; SaveStore.ApplySettings(); });
+        var note = NewText("Note", column, 26, TextAlignmentOptions.Center);
+        note.text = "Hold to flip: keep the flip button down for a moment,\nso a stray press doesn't launch anything.";
+        note.color = new Color(1f, 1f, 1f, 0.7f);
+        note.gameObject.AddComponent<LayoutElement>().preferredHeight = 90f;
+        Action leave = () =>
+        {
+            SaveStore.WriteSettings();
+            back();
+        };
         AddButton(column, "Back", leave);
         Open(panel, leave, first);
     }
@@ -367,6 +393,30 @@ public class FrontEnd : MonoBehaviour
         text.text = lines.ToString();
         text.gameObject.AddComponent<LayoutElement>().preferredHeight = 520f;
         text.rectTransform.sizeDelta = new Vector2(760f, 520f);
+        var backButton = AddButton(column, "Back", back);
+        Open(panel, back, backButton);
+    }
+
+    private void ShowAchievements(Action back)
+    {
+        var save = SaveStore.Save;
+        var panel = NewScreen("Achievements", true);
+        var column = Column(panel, "ACHIEVEMENTS");
+        var text = NewText("List", column, 26, TextAlignmentOptions.Left);
+        var lines = new System.Text.StringBuilder();
+        int earned = 0;
+        foreach (var a in Achievements.All)
+        {
+            bool has = save.HasAchievement(a.Id);
+            if (has) earned++;
+            if (has) lines.AppendLine($"<color=#FFD133>\u2022 {a.Name}</color>  <size=70%><b>EARNED</b></size>\n   <size=80%>{a.Description}</size>");
+            else if (a.Hidden) lines.AppendLine("<color=#FFFFFF66>\u2022 ???</color>\n   <size=80%><color=#FFFFFF66>Keep flipping to find out.</color></size>");
+            else lines.AppendLine($"<color=#FFFFFFAA>\u2022 {a.Name}</color>\n   <size=80%><color=#FFFFFF88>{a.Description}</color></size>");
+        }
+        lines.Insert(0, $"<b>{earned} of {Achievements.All.Length} earned</b>\n\n");
+        text.text = lines.ToString();
+        text.gameObject.AddComponent<LayoutElement>().preferredHeight = 620f;
+        text.rectTransform.sizeDelta = new Vector2(780f, 620f);
         var backButton = AddButton(column, "Back", back);
         Open(panel, back, backButton);
     }

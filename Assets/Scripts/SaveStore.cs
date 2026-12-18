@@ -36,11 +36,19 @@ public static class SaveStore
 
     public static void WriteSave() => WriteAtomic(PathOf(SaveFile), SaveCodec.Write(Save));
 
-    /// <summary>Starts a new game: progress is reset, records (best times, total flips) are kept.</summary>
+    /// <summary>Starts a new game: progress is reset; records (best times, lifetime stats, achievements) are kept.</summary>
     public static void NewGame()
     {
         var old = Save;
-        save = new SaveData { TotalFlips = old.TotalFlips, BestTimes = (float[])old.BestTimes.Clone() };
+        save = new SaveData
+        {
+            TotalFlips = old.TotalFlips,
+            BestTimes = (float[])old.BestTimes.Clone(),
+            BestCombo = old.BestCombo,
+            FastClear = old.FastClear,
+            FlippedHouses = old.FlippedHouses,
+            EarnedAchievements = new System.Collections.Generic.List<string>(old.EarnedAchievements),
+        };
         WriteSave();
     }
 

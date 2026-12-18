@@ -127,7 +127,8 @@ public static class ControlBindings
         return ButtonGlyphs.Flip(device);
     }
 
-    public static string FlipPrompt(DeviceFamily device) => $"Press {FlipName(device)} to FLIP!";
+    public static string FlipPrompt(DeviceFamily device) =>
+        SaveStore.Settings.HoldToFlip ? $"Hold {FlipName(device)} to FLIP!" : $"Press {FlipName(device)} to FLIP!";
 
     /// <summary>
     /// Waits for the player to press a button and binds it to the slot. Esc or Start cancels.

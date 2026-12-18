@@ -85,6 +85,7 @@ public class GameManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        AchievementService.Unlocked -= OnAchievement;
         if (instance == this) instance = null;
     }
 
@@ -96,6 +97,8 @@ public class GameManager : MonoBehaviour
         if (music != null) MusicPlayer.Create(transform, music);
         frontEnd = FrontEnd.Create(session.LevelAt, session.LevelCount);
         frontEnd.Resumed += OnResumed;
+        AchievementService.Unlocked += OnAchievement;
+        AchievementService.SyncAll();
 
         var entry = GameFlow.NextEntry;
         if (Application.isEditor && skipMenusInEditor && entry != GameFlow.Entry.Play)
@@ -299,7 +302,9 @@ public class GameManager : MonoBehaviour
     public void RegisterFlip(Flippable flippable, int timesFlippedBefore)
     {
         if (flippable == null || session == null) return;
-        SaveStore.Save.TotalFlips++;
+        var save = SaveStore.Save;
+        save.TotalFlips++;
+        save.MarkHouseFlipped(flippable.houseNumber);
         if (!flipIds.TryGetValue(flippable, out int id))
         {
             id = flipIds.Count;
@@ -309,6 +314,7 @@ public class GameManager : MonoBehaviour
         if (session.State == SessionState.Playing || session.State == SessionState.LevelComplete)
         {
             float multiplier = combo.Register(Time.time);
+            if (combo.Count > save.BestCombo) save.BestCombo = combo.Count;
             var body = flippable.Body;
             int xp = FlipScoring.XpForFlip(body != null ? body.mass : 1f, timesFlippedBefore, multiplier);
             string label = "+" + xp + " XP";
@@ -318,6 +324,7 @@ public class GameManager : MonoBehaviour
         }
 
         session.RegisterFlip(flippable.houseNumber, id);
+        AchievementService.Check();
         RefreshObjective();
         if (session.State == SessionState.LevelComplete && !showingResult) StartCoroutine(ShowResultsAndAdvance());
     }
@@ -332,6 +339,7 @@ public class GameManager : MonoBehaviour
 
     private void OnLevelUp(int levels)
     {
+        NoteLevel();
         Hud.LevelUp(progression.Level);
         if (Flipper != null) Flipper.LevelUp(levels);
     }
@@ -369,6 +377,11 @@ public class GameManager : MonoBehaviour
             Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, false);
             Juice?.PlaySuccess();
             if (progression.Level > fromLevel && Flipper != null) Flipper.LevelUp(progression.Level - fromLevel);
+            NoteLevel();
+            var cleared = session.CurrentLevel;
+            if (cleared != null && cleared.TimeLimitSeconds > 0f && result.SecondsLeft >= cleared.TimeLimitSeconds * 0.5f)
+                SaveStore.Save.FastClear = true;
+            AchievementService.Check();
             yield return new WaitForSecondsRealtime(resultSeconds);
             Hud.HideCard();
             var save = SaveStore.Save;
@@ -395,6 +408,7 @@ public class GameManager : MonoBehaviour
         if (session.State == SessionState.Finished)
         {
             SaveStore.Save.Finished = true;
+            AchievementService.Check();
             SaveStore.WriteSave();
             var device = InputGlyphs.Current;
             Hud.SetObjective(definition != null ? definition.Objective : string.Empty, 0, 0);
@@ -407,6 +421,19 @@ public class GameManager : MonoBehaviour
         RefreshObjective();
     }
 
+    private void NoteLevel()
+    {
+        var save = SaveStore.Save;
+        if (progression.Level > save.PlayerLevel) save.PlayerLevel = progression.Level;
+        AchievementService.Check();
+    }
+
+    private void OnAchievement(AchievementDef achievement)
+    {
+        Hud.ShowHint($"<color=#FFD133>Achievement unlocked:</color> {achievement.Name}\n<size=75%>{achievement.Description}</size>", 3.5f);
+        Juice?.PlaySuccess();
+    }
+
     /// <summary>Saves where a stage starts (size, XP and position) so Continue and Level Select can resume there.</summary>
     private void SaveCheckpoint(int stage)
     {
@@ -417,6 +444,7 @@ public class GameManager : MonoBehaviour
         save.ReachStage(stage, progression.Level, progression.Xp, at.x, at.y + 0.5f, at.z);
         save.PlayerLevel = Mathf.Max(save.PlayerLevel, progression.Level);
         save.TotalXp = System.Math.Max(save.TotalXp, progression.TotalXp);
+        AchievementService.Check();
         SaveStore.WriteSave();
     }
 

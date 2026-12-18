@@ -85,10 +85,10 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [ ] **All 24 houses**, up to the SkyScraper, across two or three themed areas (Suburbs, Downtown, City Center).
 - [ ] Character select (from the GDD), using two to four characters.
 - [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
-- [ ] Steam achievements.
-- [ ] **Accessibility:** subtitles for voice lines, colour-blind-safe prompts, hold-to-flip and toggle options, and a screen-shake toggle.
+- [ ] Steam achievements. The 10 achievements, the screen and the save are done, with a Steam hook ready (see [MILESTONE3.md](MILESTONE3.md)). Still needs a Steam App ID and Steamworks.NET.
+- [ ] **Accessibility:** hold to flip, screen-flash and screen-shake toggles and rebinding are done. Still to do: an editor pass on colour-blind-safe prompts (the only voice line is already shown as on-screen text).
 - [ ] **Performance:** a steady 60 fps on a low-end PC or Steam Deck. Profile physics when large houses break apart.
-- [ ] **Builds:** add Windows and Linux build jobs to CI with GameCI `unity-builder`, attaching the builds to tagged releases.
+- [x] **Builds:** Windows and Linux build jobs in CI with GameCI `unity-builder`, attached to tagged releases (`.github/workflows/release.yml`).
 - [ ] **Wider playtest:** Steam Playtest or a closed beta through key distribution.
 
 ## 1.0 Release (PC first)

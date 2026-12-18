@@ -30,8 +30,33 @@ namespace HouseFlippin.Core
         public bool Finished;
         public float[] BestTimes = new float[0];
         public StageCheckpoint[] Checkpoints = new StageCheckpoint[0];
+        /// <summary>Most things flipped in one combo.</summary>
+        public int BestCombo;
+        /// <summary>A stage was cleared with at least half its time left.</summary>
+        public bool FastClear;
+        /// <summary>One bit per house number (0-52) that has ever been flipped.</summary>
+        public long FlippedHouses;
+        /// <summary>IDs of earned achievements (see <see cref="Achievements"/>).</summary>
+        public List<string> EarnedAchievements = new List<string>();
 
         public bool HasProgress => HighestStage >= 0;
+
+        public const int MaxHouseNumber = 52; // stays exact as a JSON number (53-bit)
+
+        public void MarkHouseFlipped(int houseNumber)
+        {
+            if (houseNumber >= 0 && houseNumber <= MaxHouseNumber) FlippedHouses |= 1L << houseNumber;
+        }
+
+        public bool HasFlippedHouse(int houseNumber) =>
+            houseNumber >= 0 && houseNumber <= MaxHouseNumber && (FlippedHouses & (1L << houseNumber)) != 0;
+
+        public bool HasAchievement(string id) => EarnedAchievements.Contains(id);
+
+        public void AddAchievement(string id)
+        {
+            if (!HasAchievement(id)) EarnedAchievements.Add(id);
+        }
 
         /// <summary>Records that a stage was started with the player at this size and spot.</summary>
         public void ReachStage(int stage, int playerLevel, int xp, float x, float y, float z)
@@ -74,6 +99,10 @@ namespace HouseFlippin.Core
         public bool Fullscreen = true;
         /// <summary>Screen brightness as an exposure change, from -1 (darker) to +1 (brighter). 0 = as authored.</summary>
         public float Brightness;
+        /// <summary>Hold the flip button for a moment instead of tapping it (fewer accidental flips).</summary>
+        public bool HoldToFlip;
+        /// <summary>White screen flashes on big flips. Off for players sensitive to flashing.</summary>
+        public bool ScreenFlashes = true;
 
         public SettingsData Clone() => (SettingsData)MemberwiseClone();
     }
@@ -96,7 +125,12 @@ namespace HouseFlippin.Core
                 .Field("totalXp", save.TotalXp)
                 .Field("totalFlips", save.TotalFlips)
                 .Field("finished", save.Finished)
-                .BeginArray("bestTimes");
+                .Field("bestCombo", save.BestCombo)
+                .Field("fastClear", save.FastClear)
+                .Field("flippedHouses", save.FlippedHouses)
+                .BeginArray("achievements");
+            foreach (var id in save.EarnedAchievements) w.Item(id);
+            w.EndArray().BeginArray("bestTimes");
             foreach (var t in save.BestTimes) w.Item(t);
             w.EndArray().BeginArray("checkpoints");
             foreach (var c in save.Checkpoints)
@@ -147,6 +181,12 @@ namespace HouseFlippin.Core
             save.TotalXp = (long)Clamp(MiniJson.Number(obj, "totalXp", 0), 0, 1e15);
             save.TotalFlips = (long)Clamp(MiniJson.Number(obj, "totalFlips", 0), 0, 1e15);
             save.Finished = MiniJson.Bool(obj, "finished", false);
+            save.BestCombo = (int)Clamp(MiniJson.Number(obj, "bestCombo", 0), 0, 100000);
+            save.FastClear = MiniJson.Bool(obj, "fastClear", false);
+            save.FlippedHouses = (long)Clamp(MiniJson.Number(obj, "flippedHouses", 0), 0, (double)(1L << 53));
+            // Only achievements this game knows, each once; anything else in the file is dropped.
+            foreach (var item in MiniJson.Array(obj, "achievements"))
+                if (item is string id && Achievements.IsKnown(id)) save.AddAchievement(id);
             return true;
         }
 
@@ -160,6 +200,8 @@ namespace HouseFlippin.Core
                 .Field("screenShake", s.ScreenShake)
                 .Field("fullscreen", s.Fullscreen)
                 .Field("brightness", s.Brightness)
+                .Field("holdToFlip", s.HoldToFlip)
+                .Field("screenFlashes", s.ScreenFlashes)
                 .EndObject().ToString();
         }
 
@@ -173,6 +215,8 @@ namespace HouseFlippin.Core
             s.ScreenShake = MiniJson.Bool(obj, "screenShake", s.ScreenShake);
             s.Fullscreen = MiniJson.Bool(obj, "fullscreen", s.Fullscreen);
             s.Brightness = (float)Clamp(MiniJson.Number(obj, "brightness", s.Brightness), -1, 1);
+            s.HoldToFlip = MiniJson.Bool(obj, "holdToFlip", s.HoldToFlip);
+            s.ScreenFlashes = MiniJson.Bool(obj, "screenFlashes", s.ScreenFlashes);
             return s;
         }
 
