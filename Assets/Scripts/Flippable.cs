@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
+using HouseFlippin.Core;
 
 public class Flippable : MonoBehaviour
 {
@@ -19,23 +20,20 @@ public class Flippable : MonoBehaviour
     {
         lookAt = GetComponentInChildren<LookAtConstraint>();
         rb = GetComponent<Rigidbody>();
-        if (houseNumber == 0)
-            canFlip = true;
-        else
-            canFlip = false;
+        canFlip = houseNumber == 0;
     }
 
     private void Update()
     {
-        if (houseNumber == 0)
-            canFlip = true;
-        else if (GameManager.Instance.housesFlipped[houseNumber - 1] == true)
+        if (canFlip) return;
+        var gameManager = GameManager.Instance;
+        if (houseNumber == 0 || (gameManager != null && HouseProgress.IsUnlocked(houseNumber, gameManager.housesFlipped)))
             canFlip = true;
     }
 
     public void EnableDisableLookAt(bool newState)
     {
-        lookAt.enabled = newState;
+        if (lookAt != null) lookAt.enabled = newState;
     }
 
     public void EnableKinematics()

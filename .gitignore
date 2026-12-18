@@ -70,3 +70,8 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# License-free test runner for HouseFlippin.Core (see docs/CI.md)
+!/CI/**/*.csproj
+/CI/**/bin/
+/CI/**/obj/

@@ -1,0 +1,90 @@
+name: PR Checks
+
+# Runs on every pull request into main and on pushes to main.
+# Uses `pull_request` (not `pull_request_target`) so pull requests from forks
+# never get access to repository secrets such as the Unity license.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    name: Core tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - name: Run HouseFlippin.Core tests (no Unity license needed)
+        run: dotnet test CI/CoreTests/CoreTests.csproj --logger "console;verbosity=normal"
+
+  project-check:
+    name: Unity project check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check meta files, GUIDs, conflict markers, file sizes
+        run: python3 .github/scripts/check_unity_project.py
+
+  unity-tests:
+    name: Unity tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      checks: write # lets GameCI publish a test-results check
+    # Runs only once the Unity license secrets are set up (see docs/CI.md).
+    # Not a required check until then, so it cannot block merges.
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Check for Unity license
+        id: license
+        run: |
+          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::warning::Unity tests skipped: add UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD repository secrets (see docs/CI.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.license.outputs.ready == 'true'
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.license.outputs.ready == 'true'
+        with:
+          path: Library
+          key: Library-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-
+      - uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+        if: steps.license.outputs.ready == 'true'
+        id: tests
+        with:
+          # 'auto' reads ProjectSettings/ProjectVersion.txt. Set the repository
+          # variable UNITY_CI_VERSION if GameCI has no image for that version yet.
+          unityVersion: ${{ vars.UNITY_CI_VERSION || 'auto' }}
+          testMode: all
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: Unity test results

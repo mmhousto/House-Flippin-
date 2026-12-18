@@ -1,0 +1,124 @@
+# House Flippin' Roadmap
+
+From the current prototype to a fun prototype, then 1.0 and release.
+This plan is based on the Game Design Document (GDD) and the prototype on the `Chad` branch (Unity 6000.7.1f1, URP).
+
+## Where the prototype is today
+
+**What works**
+- A third-person player (Starter Assets controller) walks up to a house and presses **E** or the gamepad button to flip it.
+- The flip uses an explosion force. The player then grows: ×1.5 scale, ×2 mass, and more speed, jump and flip force.
+- Houses unlock in a chain: Barbie house (0), Backyard toy house (1), Shed (2), Tree house (3), then six suburban houses (4).
+- Five Cinemachine "still shot" cameras switch as the player moves up a level.
+- A context-sensitive "Press E / X to FLIP!" prompt.
+
+**What's missing compared with the GDD**
+- No timer or lose condition ("run out of time before the house is flipped").
+- No title screen, pause menu, options, save/load, stats or character select.
+- No audio: no chaos sounds and no "Do a Flip!" voice line.
+- No objects flying around inside the houses.
+- Only one scene. Levels after the suburbs don't exist yet.
+
+**Technical debt**
+- Level progression is hard-coded by object name and count: `"Shed"`, `"SuburbanHouse"`, `suburbHouseFlipped == 6 && level == 4` (`Assets/Scripts/CanFlip.cs`, `Assets/Scripts/GameManager.cs`). Each new level means more special cases.
+- The growth animation in `CanFlip.Flip` works out its easing value once, from a single frame's `deltaTime`. That makes the speed of the grow depend on frame rate.
+- `CanFlip.Flip` ends with `StopAllCoroutines()`, which would also cancel any other coroutine on the player.
+- When the player is too light to flip a house, the prompt still shows but nothing happens. There's no "too heavy!" feedback.
+- `ContextSensitiveButton` shows "X" for every gamepad. The GDD maps flip to the shoulder buttons, and PlayStation, Xbox and Switch all label their buttons differently.
+- Two building art styles are in the project: the Suburban Structure Kit and the new SimplePoly City pack. Pick one look; see "Art direction" below.
+
+**Done on `Chad` (Milestone 0)**
+- Core rules (house unlocking, flip eligibility, growth numbers) moved into `Assets/Scripts/Core`, a UnityEngine-free assembly with 25 unit tests.
+- PR checks: core tests and a Unity project check run on every pull request into `main`. A full Unity Test Runner job is ready to switch on once a license is added. See [CI.md](CI.md).
+- Crash guards: a null rigidbody or missing `Flippable` in the flip trigger, and `NextLevel` going past the last camera, no longer throw exceptions.
+
+---
+
+## Milestone 1: Fun prototype
+
+**Goal:** answer one question: *is flipping a house satisfying enough to want to flip the next one?* Polish the first five levels (Barbie house through the suburbs) rather than adding more.
+
+### 1. Make the flip feel great (highest priority)
+- [ ] Anticipation: a short wind-up animation and slow motion (about 0.2 s at `Time.timeScale` 0.3) as the house leaves the ground.
+- [ ] Impact: camera shake (Cinemachine Impulse), dust and debris particles, a screen flash, and a hit-stop on landing.
+- [ ] Chaos inside: furniture and props inside each house as rigidbodies that wake up on the flip and tumble out. This is the GDD's "objects flying around".
+- [ ] Audio: a whoosh, a crash, props clattering, and the "Do a Flip!" voice line. Randomise the pitch.
+- [ ] Growth moment: a squash-and-stretch on the player, a size-up sound, and a short camera pull-back so the new size reads clearly.
+- [ ] Fix the frame-rate-dependent grow easing (see technical debt).
+
+### 2. Core loop and rules
+- [ ] Data-driven levels: a `LevelDefinition` ScriptableObject (camera, spawn point, houses, time limit, how many flips to advance). This replaces the name and count checks. Put the rules in `HouseFlippin.Core` and add tests.
+- [ ] Level timer and lose state (from the GDD), with a retry option.
+- [ ] "Too heavy!" feedback: dim the prompt and show the mass needed, so players learn the growth rule.
+- [ ] Level-complete card with time taken and a 1–3 star rating for speed.
+- [ ] Restart level, and return the player to the level start if they fall off.
+
+### 3. Playtest
+- [ ] Five or more people play the first five levels with no explanation. Watch them, and log time per level, failed flip attempts and restarts.
+- [ ] **Exit criteria:** most testers flip a house within 30 seconds without help, and most want to keep going after level 5.
+
+---
+
+## Milestone 2: Alpha (content complete for the first city)
+
+- [ ] **Houses up to Mansion:** Studio, Single Family, Duplex, 2 Story, Apartment, Big Home, Corner Store, Coffee Shop, Bar, Mansion. SimplePoly City already has `Building_House_01–04`, `Building_Residential`, `Building_Coffee Shop`, `Building_Bar`, `Building_Super Market` and the `Building Sky` prefabs.
+- [ ] Turn every building into a `Flippable` prefab variant with simple convex or box colliders, not `EnableConvex` on detailed meshes. This keeps physics fast as buildings get bigger.
+- [ ] Camera framing that scales with the player's size.
+- [ ] **Front end:** title screen ("press any button"), main menu (Continue / New Game / Level Select / Options / Stats / Quit) and pause menu.
+- [ ] **Options:** master, music and SFX volume; brightness; control rebinding; and the accessibility items below.
+- [ ] **Save and load:** progress, best times and stars, written as JSON to `Application.persistentDataPath`. Keep serialization in Core so it can be tested.
+- [ ] **Input:** proper button glyphs per device (Keyboard, Xbox, PlayStation, Switch) and the GDD layout (shoulder buttons to flip).
+- [ ] **Music:** one chill looping track per area, to fit the GDD's "fun, vibrant, chill".
+
+## Milestone 3: Beta (all content, feature complete)
+
+- [ ] **All 24 houses**, up to the SkyScraper, across two or three themed areas (Suburbs, Downtown, City Center).
+- [ ] Character select (from the GDD), using two to four characters.
+- [ ] Stats screen: total flips, best times and stars.
+- [ ] Steam achievements.
+- [ ] **Accessibility:** subtitles for voice lines, colour-blind-safe prompts, hold-to-flip and toggle options, and a screen-shake toggle.
+- [ ] **Performance:** a steady 60 fps on a low-end PC or Steam Deck. Profile physics when large houses break apart.
+- [ ] **Builds:** add Windows and Linux build jobs to CI with GameCI `unity-builder`, attaching the builds to tagged releases.
+- [ ] **Wider playtest:** Steam Playtest or a closed beta through key distribution.
+
+## 1.0 Release (PC first)
+
+- [ ] Steam store page: capsule art, screenshots, a 30–60 s trailer built around the flip moment, and tags (Puzzle, Casual, Physics, Funny).
+- [ ] A "Coming Soon" page live at least two to three months ahead, to collect wishlists.
+- [ ] Press kit and influencer keys.
+- [ ] A privacy policy only if the game collects data. If it has no accounts and no analytics, the GDD's "Account Deletion" option isn't needed for 1.0.
+- [ ] Release-candidate checklist: no errors in the Player log, save migration tested, a full playthrough on minimum spec, and all CI checks green on `main`.
+- [ ] Tag `v1.0.0` on `main`. CI builds and attaches the release.
+
+### Legal and naming check before release
+- **"Barbie"** is a registered Mattel trademark. Rename the first level, for example to "Dollhouse", in all shipped text and assets.
+- **"MalWart"** is a parody of a real retailer's name. Consider a more distinct name to avoid store-review or legal friction.
+- Check every third-party asset's license allows commercial use. Keep a `THIRD_PARTY_NOTICES.md` listing each asset and its license.
+
+## After 1.0
+
+- Consoles (the GDD's target platforms). This needs developer program approval, dev kits and certification for each platform, so plan it as a separate project.
+- New modes from the GDD: Table Flippin', Car Flippin', Planet Flippin' (Planets, then Sun, then Stars).
+- Bear the dog, who follows you and helps flip things. The GDD lists this as out of scope for now.
+- Mobile, using the on-screen controls already in the GDD control table and in Starter Assets.
+
+---
+
+## Art direction and free assets
+
+**Recommendation:** make **SimplePoly City** the main style. It has flat colours, clean silhouettes and lots of buildings that match the house list. Restyle or phase out the Suburban Structure Kit so all levels share one look.
+
+Free assets to look at. Check each license before importing. Most of these are CC0 or allow commercial use.
+
+| Need | Source | Notes |
+|---|---|---|
+| Furniture and props to fly out of houses | Kenney "Furniture Kit"; Quaternius furniture packs | CC0, low poly, flat colour; fits SimplePoly |
+| Extra buildings and roads | Kenney "City Kit (Suburban / Commercial / Roads)" | CC0; same flat-colour style |
+| Characters for character select | Quaternius "Ultimate Animated Characters"; Kenney "Mini Characters" | CC0; rig to the Starter Assets humanoid |
+| Particles (dust, debris, stars) | Unity Asset Store "Cartoon FX Remaster Free" | Free Asset Store license |
+| UI and button glyphs | Kenney "UI Pack" and "Input Prompts" | CC0; has Xbox, PlayStation, Switch and keyboard glyphs |
+| Sound effects | Kenney "Impact Sounds", "Interface Sounds" | CC0 |
+| Music | Kevin MacLeod (incompetech) | CC BY: credit needed |
+| Fonts | Google Fonts, e.g. "Fredoka" or "Baloo 2" | SIL Open Font License |
+
+I couldn't import these myself: the Asset Store needs your Unity account, and this environment can't reach kenney.nl. Add them through the Package Manager (My Assets) or by downloading the zip, then commit on a feature branch so the project check runs on the PR.

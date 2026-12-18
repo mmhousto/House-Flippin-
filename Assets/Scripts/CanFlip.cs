@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using StarterAssets;
 using UnityEngine.Animations;
+using HouseFlippin.Core;
 
 public class CanFlip : MonoBehaviour
 {
@@ -37,8 +38,8 @@ public class CanFlip : MonoBehaviour
         _inputs = GetComponent<StarterAssetsInputs>();
         _playerController = GetComponent<ThirdPersonController>();
         offset = new Vector3(0.01f, 0.01f, 0.01f);
-        flipRadius = 5 * gameManager.level;
-        flipForce = 500 * gameManager.level;
+        flipRadius = FlipRules.StartingFlipRadius(gameManager.level);
+        flipForce = FlipRules.StartingFlipForce(gameManager.level);
     }
 
     private void Update()
@@ -48,27 +49,33 @@ public class CanFlip : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Flippable") && other.GetComponent<Flippable>().canFlip == true)
+        if (!other.CompareTag("Flippable")) return;
+        var flippable = other.GetComponent<Flippable>();
+        if (flippable != null && flippable.canFlip)
         {
             SetPrompt(true);
             canFlip = true;
-            other.GetComponent<Flippable>().EnableDisableLookAt(true);
+            flippable.EnableDisableLookAt(true);
         }
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Flippable"))
-        {
-            SetPrompt(false);
-            canFlip = false;
-            other.GetComponent<Flippable>().EnableDisableLookAt(false);
-        }
+        if (!other.CompareTag("Flippable")) return;
+        SetPrompt(false);
+        canFlip = false;
+        var flippable = other.GetComponent<Flippable>();
+        if (flippable != null) flippable.EnableDisableLookAt(false);
     }
 
     private void OnTriggerStay(Collider other)
     {
-        if(other.CompareTag("Flippable") && _inputs.flip && other.attachedRigidbody.mass <= _rb.mass && other.GetComponent<Flippable>().canFlip == true)
+        if (!other.CompareTag("Flippable") || !_inputs.flip) return;
+        var flippable = other.GetComponent<Flippable>();
+        var houseBody = other.attachedRigidbody;
+        if (flippable == null || houseBody == null) return;
+
+        if (FlipRules.CanFlip(_rb.mass, houseBody.mass, flippable.canFlip))
         {
             _anim.SetTrigger("Flip");
             _inputs.flip = false;
@@ -104,9 +111,11 @@ public class CanFlip : MonoBehaviour
         if (firstFlip)
         {
 
+            var growth = GrowthTuning.Default;
+
             if (isChanging)
             {
-                newSize = transform.localScale * 1.5f;
+                newSize = transform.localScale * growth.ScaleMultiplier;
                 isChanging = false;
             }
 
@@ -121,18 +130,19 @@ public class CanFlip : MonoBehaviour
                 yield return null;
             }
 
-            _rb.mass *= 2;
-            flipRadius += 5;
-            flipForce += 500;
-            _playerController.MoveSpeed += 1;
-            _playerController.SprintSpeed += 2.5f;
-            _playerController.JumpHeight += 0.5f;
+            _rb.mass *= growth.MassMultiplier;
+            flipRadius += growth.FlipRadiusStep;
+            flipForce += growth.FlipForceStep;
+            _playerController.MoveSpeed += growth.MoveSpeedStep;
+            _playerController.SprintSpeed += growth.SprintSpeedStep;
+            _playerController.JumpHeight += growth.JumpHeightStep;
 
             if (house.name == "Shed")
             {
                 gameManager.Invoke("NextLevel", 1f);
             }
-            if (house.name == "SuburbanHouse" && gameManager.housesFlipped[flippable.houseNumber] == false)
+            bool firstOfItsNumber = HouseProgress.MarkFlipped(flippable.houseNumber, gameManager.housesFlipped);
+            if (house.name == "SuburbanHouse" && firstOfItsNumber)
             {
                 gameManager.Invoke("NextLevel", 1f);
             }
@@ -140,8 +150,6 @@ public class CanFlip : MonoBehaviour
             {
                 gameManager.suburbHouseFlipped++;
             }
-
-            gameManager.housesFlipped[flippable.houseNumber] = true;
 
         }
 
