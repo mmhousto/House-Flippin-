@@ -8,9 +8,20 @@ Every pull request into `main` runs `.github/workflows/pr-checks.yml`.
 | **Unity project check** | Missing or orphan `.meta` files, duplicate GUIDs, merge-conflict markers, files over GitHub's 100 MB limit | No | Yes |
 | **Unity tests** | Opens the project in Unity with GameCI and runs all EditMode and PlayMode tests | Yes | No, until you set it up (below) |
 
-The `main` branch has a ruleset: changes go through a pull request, and the two required checks must pass.
-**Repository admins (you) are on the bypass list.** You can merge a PR before its checks pass, or push straight to `main`, when you need to.
-To change this, go to **Settings → Rules → Rulesets → "Protect main"**.
+## Protecting `main` (one-time setup)
+
+The ruleset is in `.github/rulesets/protect-main.json`. It:
+- makes changes to `main` go through a pull request, with no approvals needed, since you're a solo developer;
+- requires **Core tests** and **Unity project check** to pass;
+- blocks force-pushes and deletion of `main`;
+- **puts repository admins (you) on the bypass list.** You can merge a PR before its checks pass, or push straight to `main`, when you need to.
+
+To turn it on:
+1. Download `.github/rulesets/protect-main.json`.
+2. In GitHub, go to **Settings → Rules → Rulesets → New ruleset → Import a ruleset**, and choose the file.
+3. Check that **Enforcement status** is **Active**, then click **Create**.
+
+When you merge a PR whose checks haven't passed, GitHub shows a **"Merge without waiting for requirements to be met (bypass rules)"** checkbox. Tick it to merge anyway.
 
 ## Running the tests yourself
 
