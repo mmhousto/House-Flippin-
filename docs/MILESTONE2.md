@@ -55,6 +55,21 @@ What the tool does:
 - **Music:** drop a looping clip on `GameManager > Music`. Its volume follows the settings.
 - **Editor shortcut:** tick `GameManager > Skip Menus In Editor` to start playing straight away.
 
+## Look (post-processing)
+
+The project's default volume profile (`Assets/DefaultVolumeProfile.asset`, used by every camera) now has:
+
+| Effect | Setting |
+|---|---|
+| Tonemapping | ACES |
+| Color Adjustments | Post-exposure +0.3, contrast +10, saturation +15 |
+| Bloom | Threshold 1, intensity 0.35, scatter 0.65 |
+| Vignette | Intensity 0.18, smoothness 0.4 |
+| White Balance | Temperature +4 |
+
+- ACES darkens midtones a little, so the +0.3 exposure brings them back up. The Brightness option adds to that base exposure rather than replacing it.
+- To tune the look, edit the profile under Project Settings > Graphics > URP > Default Volume Profile. To give one area its own look, add a local Volume there.
+
 ## How it works
 
 - Menus pick where to go next (`GameFlow`) and reload the scene, so every house and prop resets. On load, `GameManager` reads `GameFlow.NextEntry` and shows the title, the main menu, or starts a stage.

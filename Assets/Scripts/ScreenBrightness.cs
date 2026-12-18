@@ -16,6 +16,18 @@ public static class ScreenBrightness
     private static ColorAdjustments adjustments;
     private static UniversalAdditionalCameraData turnedOn;
 
+    /// <summary>
+    /// The exposure set in the project's default volume profile (it lifts the image a little under ACES).
+    /// This volume replaces post-exposure, so the slider is added on top of that.
+    /// </summary>
+    private static float BaseExposure()
+    {
+        var profile = VolumeManager.instance.globalDefaultProfile;
+        return profile != null && profile.TryGet<ColorAdjustments>(out var defaults) && defaults.postExposure.overrideState
+            ? defaults.postExposure.value
+            : 0f;
+    }
+
     /// <param name="brightness">-1 (darker) to +1 (brighter); 0 is the game as authored.</param>
     public static void Apply(float brightness)
     {
@@ -58,6 +70,6 @@ public static class ScreenBrightness
             volume.sharedProfile = profile;
         }
         volume.enabled = true;
-        adjustments.postExposure.Override(brightness * MaxStops);
+        adjustments.postExposure.Override(BaseExposure() + brightness * MaxStops);
     }
 }
