@@ -106,6 +106,9 @@ namespace StarterAssets
         private StarterAssetsInputs _input;
         private GameObject _mainCamera;
 
+        // Keeps "forward" steady when a fixed room camera cuts to a new angle (House Flippin').
+        private readonly HouseFlippin.Core.MovementFrame _movementFrame = new HouseFlippin.Core.MovementFrame();
+
         private const float _threshold = 0.01f;
 
         private bool _hasAnimator;
@@ -263,13 +266,14 @@ namespace StarterAssets
 
             // normalise input direction
             Vector3 inputDirection = new Vector3(_input.move.x, 0.0f, _input.move.y).normalized;
+            float cameraYaw = _movementFrame.Update(_mainCamera.transform.eulerAngles.y, _input.move.x, _input.move.y);
 
             // note: Vector2's != operator uses approximation so is not floating point error prone, and is cheaper than magnitude
             // if there is a move input rotate player when the player is moving
             if (_input.move != Vector2.zero)
             {
                 _targetRotation = Mathf.Atan2(inputDirection.x, inputDirection.z) * Mathf.Rad2Deg +
-                                  _mainCamera.transform.eulerAngles.y;
+                                  cameraYaw;
                 float rotation = Mathf.SmoothDampAngle(transform.eulerAngles.y, _targetRotation, ref _rotationVelocity,
                     RotationSmoothTime);
 

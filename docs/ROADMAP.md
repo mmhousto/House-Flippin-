@@ -20,10 +20,10 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - Only one scene. Levels after the suburbs don't exist yet.
 
 **Technical debt**
-- Level progression is hard-coded by object name and count: `"Shed"`, `"SuburbanHouse"`, `suburbHouseFlipped == 6 && level == 4` (`Assets/Scripts/CanFlip.cs`, `Assets/Scripts/GameManager.cs`). Each new level means more special cases.
-- The growth animation in `CanFlip.Flip` works out its easing value once, from a single frame's `deltaTime`. That makes the speed of the grow depend on frame rate.
-- `CanFlip.Flip` ends with `StopAllCoroutines()`, which would also cancel any other coroutine on the player.
-- When the player is too light to flip a house, the prompt still shows but nothing happens. There's no "too heavy!" feedback.
+- ~~Level progression is hard-coded by object name and count.~~ Fixed in Milestone 1: levels are data (`LevelStage`).
+- ~~The growth animation's speed depends on frame rate.~~ Fixed in Milestone 1.
+- ~~`CanFlip.Flip` ends with `StopAllCoroutines()`.~~ Fixed in Milestone 1.
+- ~~No "too heavy!" feedback.~~ Fixed in Milestone 1.
 - `ContextSensitiveButton` shows "X" for every gamepad. The GDD maps flip to the shoulder buttons, and PlayStation, Xbox and Switch all label their buttons differently.
 - Two building art styles are in the project: the Suburban Structure Kit and the new SimplePoly City pack. Pick one look; see "Art direction" below.
 
@@ -36,22 +36,30 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 
 ## Milestone 1: Fun prototype
 
+**Status:** built on `Chad`. Needs the one-time scene setup and a first look in the editor. See [MILESTONE1.md](MILESTONE1.md).
+
 **Goal:** answer one question: *is flipping a house satisfying enough to want to flip the next one?* Polish the first five levels (Barbie house through the suburbs) rather than adding more.
 
 ### 1. Make the flip feel great (highest priority)
-- [ ] Anticipation: a short wind-up animation and slow motion (about 0.2 s at `Time.timeScale` 0.3) as the house leaves the ground.
-- [ ] Impact: camera shake (Cinemachine Impulse), dust and debris particles, a screen flash, and a hit-stop on landing.
-- [ ] Chaos inside: furniture and props inside each house as rigidbodies that wake up on the flip and tumble out. This is the GDD's "objects flying around".
-- [ ] Audio: a whoosh, a crash, props clattering, and the "Do a Flip!" voice line. Randomise the pitch.
-- [ ] Growth moment: a squash-and-stretch on the player, a size-up sound, and a short camera pull-back so the new size reads clearly.
-- [ ] Fix the frame-rate-dependent grow easing (see technical debt).
+- [x] Anticipation: a short wind-up animation and slow motion (about 0.2 s at `Time.timeScale` 0.3) as the house leaves the ground.
+- [x] Impact: camera shake (Cinemachine Impulse), dust and debris particles, a screen flash, and a hit-stop on landing.
+- [x] Chaos inside (placeholder shapes until real furniture is added): furniture and props inside each house as rigidbodies that wake up on the flip and tumble out. This is the GDD's "objects flying around".
+- [x] Audio (placeholder sounds; the voice line needs a recording): a whoosh, a crash, props clattering, and the "Do a Flip!" voice line. Randomise the pitch.
+- [x] Growth moment: a squash-and-stretch on the player, a size-up sound, and a short camera pull-back so the new size reads clearly.
+- [x] Fix the frame-rate-dependent grow easing (see technical debt).
 
 ### 2. Core loop and rules
-- [ ] Data-driven levels: a `LevelDefinition` ScriptableObject (camera, spawn point, houses, time limit, how many flips to advance). This replaces the name and count checks. Put the rules in `HouseFlippin.Core` and add tests.
-- [ ] Level timer and lose state (from the GDD), with a retry option.
-- [ ] "Too heavy!" feedback: dim the prompt and show the mass needed, so players learn the growth rule.
-- [ ] Level-complete card with time taken and a 1–3 star rating for speed.
-- [ ] Restart level, and return the player to the level start if they fall off.
+- [x] Data-driven levels: `LevelStage` scene components (camera, spawn point, goal houses, time limit, flips needed) replace the name and count checks. The rules are in `HouseFlippin.Core` with tests. Components rather than ScriptableObjects, because each level points at scene cameras.
+- [x] Level timer and lose state (from the GDD), with a retry option.
+- [x] "Too heavy!" feedback: the prompt changes, plus a bonk and a hint.
+- [x] Level-complete card with time taken and a 1–3 star rating for speed.
+- [x] Restart level, and return the player to the level start if they fall off.
+
+### 2b. Rooms in the starting house (added at your request)
+- [x] Walk between the rooms of the starting house. Doorways were being filled in by convex colliders.
+- [x] Each room has its own still-shot camera, which cuts in when you enter.
+- [x] Movement stays steady through camera cuts.
+- [x] Doors swing open as you approach.
 
 ### 3. Playtest
 - [ ] Five or more people play the first five levels with no explanation. Watch them, and log time per level, failed flip attempts and restarts.
