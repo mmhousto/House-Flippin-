@@ -128074,6 +128074,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlipJuice
   doAFlipVoice: {fileID: 8300000, guid: a619a7725a387e04499e7f08b4016ab5, type: 3}
+  doAFlipVoices:
+  - {fileID: 8300000, guid: a619a7725a387e04499e7f08b4016ab5, type: 3}
+  - {fileID: 8300000, guid: 017f9179d2a4da748b8ac63c6059d756, type: 3}
   whoosh: {fileID: 0}
   crash: {fileID: 0}
   grow: {fileID: 0}

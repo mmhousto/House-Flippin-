@@ -14,6 +14,8 @@ public class FlipJuice : MonoBehaviour
 {
     [Header("Sounds (optional: empty uses placeholder sounds)")]
     public AudioClip doAFlipVoice;
+    [Tooltip("Takes of the \"Do a flip!\" line. One is picked at random each time, never the same twice in a row. Empty uses Do A Flip Voice.")]
+    public AudioClip[] doAFlipVoices;
     public AudioClip whoosh;
     public AudioClip crash;
     public AudioClip grow;
@@ -83,7 +85,7 @@ public class FlipJuice : MonoBehaviour
     public void OnFlipStarted(bool big = true)
     {
         if (!big) return;
-        Play(doAFlipVoice, null, 1f);
+        Play(PickFlipVoice(), null, 1f);
         Hud?.Shout("DO A FLIP!");
     }
 
@@ -149,7 +151,20 @@ public class FlipJuice : MonoBehaviour
         if (force > 0f && impulse != null && SaveStore.Settings.ScreenShake) impulse.GenerateImpulseWithForce(force);
     }
 
-    private void Play(AudioClip clip, string generatedName, float pitch, float volumeScale = 1f)
+    private int lastFlipVoice = -1;
+
+    /// <summary>A random take from <see cref="doAFlipVoices"/> (not the last one played), else the single clip.</summary>
+    private AudioClip PickFlipVoice()
+    {
+        int count = doAFlipVoices != null ? doAFlipVoices.Length : 0;
+        if (count == 0) return doAFlipVoice;
+        int pick = Random.Range(0, count);
+        if (count > 1 && pick == lastFlipVoice) pick = (pick + 1 + Random.Range(0, count - 1)) % count;
+        lastFlipVoice = pick;
+        return doAFlipVoices[pick] != null ? doAFlipVoices[pick] : doAFlipVoice;
+    }
+
+        private void Play(AudioClip clip, string generatedName, float pitch, float volumeScale = 1f)
     {
         if (clip == null && generatedName != null) clip = Generated(generatedName);
         if (clip == null) return;
