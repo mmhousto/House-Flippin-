@@ -126,6 +126,21 @@ namespace HouseFlippin.Core.Tests
         }
     
         [Test]
+        public void EveryBuildingIsInTheTownMoreThanOnce()
+        {
+            foreach (var tier in BuildingCatalog.Tiers)
+                Assert.GreaterOrEqual(BuildingCatalog.CopiesOf(tier), 2, tier.Name);
+            // A stage never asks for more flips than its buildings have copies.
+            foreach (var stage in BuildingCatalog.Stages())
+            {
+                int copies = 0;
+                foreach (var tier in BuildingCatalog.Tiers)
+                    if (System.Array.IndexOf(stage.GoalHouseNumbers, tier.HouseNumber) >= 0) copies += BuildingCatalog.CopiesOf(tier);
+                Assert.GreaterOrEqual(copies, stage.FlipsRequired, stage.Name);
+            }
+        }
+
+        [Test]
         public void GrowthSlowsLateSoTheCityStaysBigger()
         {
             var growth = GrowthTuning.Default;

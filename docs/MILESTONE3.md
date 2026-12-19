@@ -17,6 +17,8 @@ The GDD doesn't list the houses past the Mansion, so these are placeholders buil
 | City Center | 20 Office Tower, 21 High Rise, 22 Stadium, 23 SkyScraper | "Office Hours", "Game Day", "Top of the World" |
 
 - **Build them:** open GameScene and run **House Flippin > Build Districts (Uptown, Downtown, City Center)**, then save the scene. It replaces the old Build Uptown command and rebuilds Uptown too. Each district goes on the side of the town with the most free ground, with the ground extended if needed.
+- **Two of everything:** every building is in its district two or three times (houses three, shops and landmarks two; `BuildingCatalog.CopiesOf`). Each district has two parallel roads with a row of buildings either side, joined by cross streets at both ends and through a gap in the middle of every row, so there are loops and more than one way round. A stage asks for a number of flips among its buildings and any copy counts (houses still unlock in order), so it can be cleared different ways. The goals say so ("Flip any 2: studios or family homes!").
+- **Colliders follow the building:** instead of one box around the whole model, each building gets boxes where it stands tall (from rays cast down on the model), plus a thin slab under it that's lower than a step. Yards, lawns and low fences have no box of their own, so the Mansion's backyard can be walked in. The neighborhood houses get the same when the neighborhood is rebuilt.
 - **Growth:** from level 7, the player grows ×1.2 a level instead of ×1.5, so they're about 20–50 m tall at the SkyScraper instead of hundreds of metres. Flip force and mass are unchanged.
 - **Achievements:** Industrial Revolution (Factory), Home Field Disadvantage (Stadium; hidden) and Top of the World (SkyScraper).
 
@@ -36,7 +38,14 @@ The main menu's Level Select is replaced by two modes:
 - This replaces the stage cameras from that point on, including The Whole Block's camera, which looked down too steeply. Room cameras in the starting house still take over indoors.
 - Buildings, trees and other big objects between the camera and the player are hidden while they're in the way (`CameraOccluderHider`). They still cast shadows, and come back once they're clear.
 
+### The edge of the map: an island
+- **House Flippin > Build Shore (Map Edge)** (Build Districts runs it at the end) squares the ground off around everything, with 20 m of grass to spare, and puts a sandy beach all round that runs down into a sea out to the horizon. No invisible walls: walk off the beach and you splash into the water and are put back on the nearest dry land ("Splash! Back to dry land.", `WaterEdge`). A house flipped into the sea splashes and sinks. Everything goes under `==== SHORE ====`; the meshes and materials are in `Assets/Models/Shore` and `Assets/Materials/Shore`.
+
+### Backyard playhouse
+- It was a cube. **House Flippin > Build Backyard Playhouse** (runs by itself the first time the project opens with the cube) puts a little playhouse on the prefab: cream walls with white trim, a red roof and chimney, a teal door, windows and flower boxes. Same size, collider and mass. The door is on the prefab's +Z side; turn the playhouse in the scene if it faces the wrong way.
+
 ### Flips
+- **What gets flipped:** standing in more than one flip zone (in the starting house next to the dollhouse, say), the flip goes to the thing you can flip right now, and the nearest of those. Before, whichever zone Unity reported first took the press: in Time Attack, with every house unlocked, the house around you took it ("Too heavy!") and the dollhouse never flipped.
 - A flip knocks the object away from the player and spins it so it goes over backwards and lands on its side (`CanFlip.Tumble`; tune `tumbleSpeed`, `rollSpeed` and `backKick` on the player). Big objects spin slower.
 - The flipped object passes through the player until it has landed and is clear of them, so the player can't stop it mid-air.
 - Flipped houses pass through the yard fences instead of catching on them.
@@ -241,3 +250,7 @@ Controls can be rebound under Options > Controls (Milestone 2).
 13. Open the project: the Console should say the Lilita One font asset was generated (or run House Flippin > Set Up Font and Title). Save the scene and commit `Assets/Resources/Fonts` and `Assets/Resources/Title`. Every menu, the HUD, the touch buttons and the flip prompt should be in Lilita One. On the title screen, the sky should be opaque (no game showing through). Niko and Koko should take turns flipping while the other idles, and the house should go over with each flip. Confetti should burst as it takes off, and dust and the logo punch should come on landing. Then run House Flippin > Capture Store Art and check the PNGs, the app icon especially.
 14. Open Leaderboards from the main menu: with no Steam or Game Center it should show your own bests.
 15. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.
+16. Time Attack: in the starting house, walk up to the dollhouse and flip it. It should flip, not show "Too heavy!" for the house around you.
+17. Open the project and check the backyard playhouse is a little house, not a cube (or run House Flippin > Build Backyard Playhouse). Turn it in the scene if its door faces away from the yard. Save the scene and the prefab.
+18. Run House Flippin > Build Districts, then save. Each district should have two roads with buildings either side, cross streets at both ends and in the middle, and every building two or three times. Walk into the Mansion's backyard. Clear a stage two different ways (for example two studios, or a studio and a family home).
+19. Walk to the edge of the map: there should be a beach and the sea. Walk into the water: you should splash and be put back on the grass. Flip a house into the sea: it should splash and sink.

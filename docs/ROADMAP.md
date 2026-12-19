@@ -83,6 +83,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 ## Milestone 3: Beta (all content, feature complete)
 
 - [x] **All 24 houses**, up to the SkyScraper, across Uptown, Downtown and City Center (made-up for now; built by House Flippin > Build Districts, see [MILESTONE3.md](MILESTONE3.md)). Still needs balancing in play.
+- [x] **A town to explore**: every building two or three times, two roads a district with cross streets (more than one way through each stage), shape-fitted colliders, and an island shore as the map edge (no invisible walls).
 - [x] Character select: 22 fed-up kids from the imported packs (Niko, Koko and Pink Niko free, 10 unlocked by achievements, 4 store-only, and the 5 Kung Fu kids sold alone or as a pack), shown one at a time with a 3D preview. Pick a pet from Animals FREE on its own screen in the same style. Run House Flippin > Set Up Characters and Pets once.
 - [ ] Turn on the store: the App Store products and Steam DLC listed in [STORES.md](STORES.md).
 - [x] Leaderboards (Steam and Game Center) with an in-game screen. Still needs the boards created in App Store Connect and Steamworks ([STORES.md](STORES.md)).

@@ -108,22 +108,29 @@ namespace HouseFlippin.Core
             }
         }
 
+        /// <summary>
+        /// How many of a building its district has. Every building is there more than once, on different
+        /// streets, so there's more than one way through a stage: a stage asks for a number of flips among
+        /// its buildings (any copies count), and the houses still unlock in order.
+        /// </summary>
+        public static int CopiesOf(BuildingTier tier) => tier.Landmark ? 2 : tier.Stage <= 2 ? 3 : 2;
+
         /// <summary>The stages that use the catalog buildings, in play order.</summary>
         public static LevelDefinition[] Stages()
         {
             return new[]
             {
-                Stage(0, "Moving Up", "Flip the studio, then a family home!", 120f),
-                Stage(1, "Room to Grow", "Flip the duplex and the two-story!", 120f),
-                Stage(2, "Going Up", "Flip the apartments and the big home!", 150f),
-                Stage(3, "Main Street", "Flip the corner store, the coffee shop and the bar!", 180f),
-                Stage(4, "The Mansion", "Flip the mansion!", 150f),
-                Stage(5, "Gas & Grub", "Flip the gas station and the diner!", 150f),
-                Stage(6, "Shopping Spree", "Flip the bookstore and the department store!", 150f),
-                Stage(7, "Factory Floor", "Flip the factory!", 150f),
-                Stage(8, "Office Hours", "Flip the office tower and the high rise!", 180f),
-                Stage(9, "Game Day", "Flip the stadium!", 150f),
-                Stage(10, "Top of the World", "Flip the SkyScraper!", 180f),
+                Stage(0, "Moving Up", "Flip any 2: studios or family homes!", 120f),
+                Stage(1, "Room to Grow", "Flip any 2: duplexes or two-stories!", 120f),
+                Stage(2, "Going Up", "Flip any 2: apartments or big homes!", 150f),
+                Stage(3, "Main Street", "Flip any 3: corner stores, coffee shops or bars!", 180f),
+                Stage(4, "The Mansion", "Flip a mansion!", 150f),
+                Stage(5, "Gas & Grub", "Flip any 2: gas stations or diners!", 150f),
+                Stage(6, "Shopping Spree", "Flip any 2: bookstores or department stores!", 150f),
+                Stage(7, "Factory Floor", "Flip a factory!", 150f),
+                Stage(8, "Office Hours", "Flip any 2: office towers or high rises!", 180f),
+                Stage(9, "Game Day", "Flip a stadium!", 150f),
+                Stage(10, "Top of the World", "Flip a SkyScraper!", 180f),
             };
         }
 

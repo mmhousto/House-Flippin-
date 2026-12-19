@@ -24,7 +24,7 @@ public static partial class SimplePolyNeighborhood
     private static readonly HashSet<string> NotObstacles = new HashSet<string>
     {
         "Grass", "Road", "Props", "Ground Extension", "Stages", "Junctions",
-        "==== UI ====", "==== CAMERAS ====", "==== CAMERA ZONES ====", "==== LIGHTS ====", "==== PLAYER ====",
+        "==== SHORE ====", "==== UI ====", "==== CAMERAS ====", "==== CAMERA ZONES ====", "==== LIGHTS ====", "==== PLAYER ====",
     };
 
     [MenuItem("House Flippin/Connect Roads")]
