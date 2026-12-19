@@ -136,19 +136,18 @@ public static partial class SimplePolyNeighborhood
         var placements = new List<Placement>();
         foreach (var tier in BuildingCatalog.Tiers.Where(t => t.District == district))
         {
-            var prefab = SaveBuildingPrefab(tier, pivotTemplate, layer);
+            var prefab = SaveBuildingPrefab(tier, pivotTemplate, layer, out var footprint);
             if (prefab == null)
             {
                 report.AppendLine($"• Skipped {tier.Name}: model {tier.Model} not found.");
                 continue;
             }
-            var box = prefab.GetComponent<BoxCollider>();
             placements.Add(new Placement
             {
                 Tier = tier,
                 Prefab = prefab,
-                Width = box.size.x,
-                Depth = box.size.z,
+                Width = footprint.size.x,
+                Depth = footprint.size.z,
                 NearRow = tier.NearSide,
             });
         }
@@ -346,8 +345,9 @@ public static partial class SimplePolyNeighborhood
     }
 
     /// <summary>Builds one building as a Flippable prefab asset and returns it.</summary>
-    private static GameObject SaveBuildingPrefab(BuildingTier tier, Transform pivotTemplate, int layer)
+    private static GameObject SaveBuildingPrefab(BuildingTier tier, Transform pivotTemplate, int layer, out Bounds footprint)
     {
+        footprint = new Bounds(Vector3.zero, Vector3.one);
         var model = Load(tier.Model);
         if (model == null) return null;
         EnsureFolder(BuildingPrefabFolder);
@@ -359,7 +359,8 @@ public static partial class SimplePolyNeighborhood
             var b = RendererBounds(visual.gameObject);
             if (b.size.x > 0.01f) visual.localScale *= tier.Width / b.size.x;
             Settle(go.transform, visual, Vector3.zero);
-            FitColliders(go);
+            FitShapeColliders(go); // boxes where it stands: yards stay walkable
+            footprint = LocalBounds(go.transform);
             PlacePivot(go.transform);
             go.layer = layer;
 

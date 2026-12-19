@@ -187,58 +187,111 @@ public class CanFlip : MonoBehaviour
         _playerController.JumpHeight += growth.JumpHeightStep;
     }
 
+    // ---------- What to flip ----------
+    // The player can be inside several flip zones at once: standing in the starting house next to the
+    // dollhouse, both triggers overlap. Each used to act on the press in turn, so whichever Unity
+    // reported first took it (often the house around the player, too heavy), and the dollhouse never
+    // flipped. Now every zone the player is in is tracked and one target is chosen for the prompt and
+    // the press: something that can be flipped right now beats something too heavy or cooling down,
+    // and among equals the one nearest the player wins.
+
+    private readonly HashSet<Collider> _inRange = new HashSet<Collider>();
+    private readonly List<Collider> _stale = new List<Collider>();
+    private Collider _target;
+
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Flippable")) return;
-        var flippable = other.GetComponent<Flippable>();
-        if (flippable != null && flippable.canFlip)
-        {
-            SetPrompt(true);
-            canFlip = true;
-            flippable.EnableDisableLookAt(true);
-            UpdatePromptText(other, flippable);
-        }
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        if (!other.CompareTag("Flippable")) return;
-        SetPrompt(false);
-        canFlip = false;
-        if (_inputs != null) _inputs.flip = false; // a press doesn't carry over to the next thing
-        if (_promptButton != null) _promptButton.SetOverride(null);
-        var flippable = other.GetComponent<Flippable>();
-        if (flippable != null) flippable.EnableDisableLookAt(false);
+        if (other.CompareTag("Flippable") && other.GetComponent<Flippable>() != null) _inRange.Add(other);
     }
 
     private void OnTriggerStay(Collider other)
     {
-        if (!other.CompareTag("Flippable")) return;
-        var flippable = other.GetComponent<Flippable>();
-        var houseBody = other.attachedRigidbody;
-        if (flippable == null || houseBody == null) return;
-        if (canFlip) UpdatePromptText(other, flippable);
-        if (!ConsumeFlipRequest()) return;
+        // Also catches zones the player was already in when they spawned.
+        if (other.CompareTag("Flippable") && other.GetComponent<Flippable>() != null) _inRange.Add(other);
+    }
 
-        if (flippable.canFlip && !flippable.IsReady)
+    private void OnTriggerExit(Collider other)
+    {
+        if (_inRange.Remove(other) && other == _target) SetTarget(null);
+    }
+
+    private void LateUpdate()
+    {
+        SetTarget(ChooseTarget());
+        if (_target == null)
         {
-            // Still settling from the last flip: ignore the press, the prompt shows the countdown.
-            _inputs.flip = false;
+            // Nothing in reach: a press doesn't wait for the next thing the player walks into.
+            if (_inputs != null && !SaveStore.Settings.HoldToFlip) _inputs.flip = false;
             return;
         }
+        var flippable = _target.GetComponent<Flippable>();
+        UpdatePromptText(_target, flippable);
+        if (_inputs == null || !ConsumeFlipRequest()) return;
+        _inputs.flip = false;
+
+        var houseBody = _target.attachedRigidbody;
+        if (!flippable.canFlip || houseBody == null) return;
+        if (!flippable.IsReady) return; // still settling from the last flip: the prompt shows the countdown
 
         if (FlipRules.CanFlip(_rb.mass, houseBody.mass, flippable.canFlip))
         {
-            _inputs.flip = false;
             if (!flippable.TryStartFlip()) return;
             _anim.SetTrigger("Flip");
-            StartCoroutine(Flip(other.gameObject));
+            StartCoroutine(Flip(_target.gameObject));
         }
-        else if (flippable.canFlip)
+        else
         {
-            _inputs.flip = false;
             _juice.OnTooHeavy();
         }
+    }
+
+    /// <summary>The zone to act on: ready and light enough first, then unlocked, then nearest.</summary>
+    private Collider ChooseTarget()
+    {
+        Collider best = null;
+        int bestRank = int.MaxValue;
+        float bestDistance = float.MaxValue;
+        Vector3 at = transform.position;
+        _stale.Clear();
+        foreach (var col in _inRange)
+        {
+            if (col == null || !col.enabled || !col.gameObject.activeInHierarchy) { _stale.Add(col); continue; }
+            var flippable = col.GetComponent<Flippable>();
+            if (flippable == null) { _stale.Add(col); continue; }
+            var body = col.attachedRigidbody;
+            int rank;
+            if (!flippable.canFlip) rank = 3;                                   // locked: shows nothing
+            else if (body == null || !FlipRules.CanFlip(_rb.mass, body.mass, true)) rank = 2; // too heavy
+            else if (!flippable.IsReady) rank = 1;                             // cooling down
+            else rank = 0;                                                     // flip it!
+            float distance = (col.ClosestPoint(at) - at).sqrMagnitude;
+            // Inside a zone, ClosestPoint is the player's own position: fall back to the object's centre,
+            // so the small thing beside the player wins over the big house around them.
+            if (distance < 0.0001f) distance = ((body != null ? body.worldCenterOfMass : col.bounds.center) - at).sqrMagnitude;
+            if (rank < bestRank || (rank == bestRank && distance < bestDistance))
+            {
+                best = col;
+                bestRank = rank;
+                bestDistance = distance;
+            }
+        }
+        foreach (var col in _stale) _inRange.Remove(col);
+        return bestRank <= 2 ? best : null;
+    }
+
+    private void SetTarget(Collider target)
+    {
+        if (target == _target) return;
+        if (_target != null)
+        {
+            var old = _target.GetComponent<Flippable>();
+            if (old != null) old.EnableDisableLookAt(false);
+        }
+        _target = target;
+        canFlip = target != null;
+        SetPrompt(canFlip);
+        if (_promptButton != null) _promptButton.SetOverride(null);
+        if (target != null) target.GetComponent<Flippable>().EnableDisableLookAt(true);
     }
 
     private void UpdatePromptText(Collider other, Flippable flippable)

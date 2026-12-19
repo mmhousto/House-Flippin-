@@ -282,7 +282,7 @@ public static partial class SimplePolyNeighborhood
         float fit = Mathf.Min(target.size.x / Mathf.Max(0.01f, b.size.x), target.size.z / Mathf.Max(0.01f, b.size.z)) * 0.95f;
         visual.localScale *= fit;
         Settle(go.transform, visual, new Vector3(target.center.x, groundY, target.center.z));
-        FitColliders(go);
+        FitShapeColliders(go);
         PlacePivot(go.transform);
 
         var flippable = go.GetComponent<Flippable>();
@@ -574,8 +574,8 @@ public static partial class SimplePolyNeighborhood
     private static void PlacePivot(Transform owner)
     {
         var pivot = owner.Find(PivotName);
-        var box = owner.GetComponent<BoxCollider>();
-        if (pivot == null || box == null) return;
+        if (pivot == null) return;
+        var box = LocalBounds(owner); // the whole model (its colliders may be several boxes)
         pivot.localPosition = new Vector3(box.center.x, box.center.y - box.size.y * 0.25f, box.center.z);
         pivot.localRotation = Quaternion.identity;
         pivot.localScale = Vector3.one;
