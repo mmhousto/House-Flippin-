@@ -173,6 +173,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &3047703
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28939,6 +28943,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &324957431
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32879,6 +32887,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &367010559
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39664,6 +39676,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &442192209
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -45169,6 +45185,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4546016898734328706, guid: fa2f4fffb2dfe694ba87389974893aae, type: 3}
+      propertyPath: backKick
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4546016898734328706, guid: fa2f4fffb2dfe694ba87389974893aae, type: 3}
       propertyPath: flipForce
       value: 500
       objectReference: {fileID: 0}
@@ -45180,6 +45200,10 @@ PrefabInstance:
       propertyPath: gameManager
       value: 
       objectReference: {fileID: 1789252179}
+    - target: {fileID: 4546016898734328706, guid: fa2f4fffb2dfe694ba87389974893aae, type: 3}
+      propertyPath: tumbleSpeed
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 4546016898734328706, guid: fa2f4fffb2dfe694ba87389974893aae, type: 3}
       propertyPath: contextPrompt
       value: 
@@ -50376,6 +50400,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &579829447
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -135122,6 +135150,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &1570008712
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -136405,6 +136437,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &1578595772
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -146307,6 +146343,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &1710462018
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -153474,6 +153514,9 @@ MonoBehaviour:
   resultSeconds: 2.5
   music: {fileID: 0}
   skipMenusInEditor: 0
+  followCameraFromStage: 3
+  timeAttackSeconds: 180
+  timeAttackSpawnStage: 3
   fallResetHeight: -25
 --- !u!1001 &1789566678
 PrefabInstance:
@@ -159253,6 +159296,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &1861050726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -160209,6 +160256,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &1872218031
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -178652,6 +178703,10 @@ MonoBehaviour:
   lookHeight: 0.6
   followSeconds: 0.25
   zoomSeconds: 0.8
+  orbit: 0
+  minPitch: 8
+  maxPitch: 65
+  lookSensitivity: 1
 --- !u!114 &2096335108
 MonoBehaviour:
   m_ObjectHideFlags: 0
