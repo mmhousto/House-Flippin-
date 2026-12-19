@@ -115,7 +115,7 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
 - **Store art:** **House Flippin > Capture Store Art** renders the icon and store graphics in the title's look, opaque on the sky, into `StoreArt/` next to `Assets`. That folder is git-ignored because the PNGs are large.
   - The house is caught halfway through flipping over backwards, with confetti popping from it.
   - The logo goes on top.
-  - Niko (mid-flip) and Koko (idle) stand either side where there's room.
+  - Niko and Koko both stand either side mid-flip (posed from the game's own Flip animation), in every shot with room for them. The house is tipped first and then sized to fit both the height and width it's given, so it isn't cropped.
 
   | File | For |
   | --- | --- |

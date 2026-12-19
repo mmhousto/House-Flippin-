@@ -37,7 +37,8 @@ public static class StoreArt
         public float LogoWidth;         // the words' width, as a fraction of the picture's width
         public bool House = true;
         public Vector2 HouseAt;
-        public float HouseHeight;       // fraction of the picture's height
+        public float HouseHeight;       // at most this fraction of the picture's height, as it lies
+        public float HouseWidth = 0.42f; // and at most this fraction of its width
         public bool Kids;
         public Vector2 NikoAt, KokoAt;
         public float KidHeight;
@@ -50,7 +51,7 @@ public static class StoreArt
         {
             Name = "AppIcon_1024", Use = "App Store / iOS app icon (opaque; iOS rounds the corners)",
             Width = 1024, Height = 1024, LogoAt = new Vector2(0.5f, 0.33f), LogoWidth = 0.86f,
-            HouseAt = new Vector2(0.5f, 0.6f), HouseHeight = 0.46f, Confetti = 130,
+            HouseAt = new Vector2(0.5f, 0.6f), HouseHeight = 0.46f, HouseWidth = 0.8f, Confetti = 130,
         },
         new Shot
         {
@@ -70,27 +71,27 @@ public static class StoreArt
         {
             Name = "Steam_SmallCapsule_924x348", Use = "Steam small capsule (462x174 at 2x): mostly logo, to read when tiny",
             Width = 924, Height = 348, LogoAt = new Vector2(0.5f, 0.47f), LogoWidth = 0.62f,
-            HouseAt = new Vector2(0.5f, 0.55f), HouseHeight = 0.7f, Confetti = 90,
+            HouseAt = new Vector2(0.5f, 0.55f), HouseHeight = 0.7f, HouseWidth = 0.5f, Confetti = 90,
         },
         new Shot
         {
             Name = "Steam_VerticalCapsule_1496x1792", Use = "Steam vertical capsule (748x896 at 2x)",
             Width = 1496, Height = 1792, LogoAt = new Vector2(0.5f, 0.7f), LogoWidth = 0.9f,
-            HouseAt = new Vector2(0.5f, 0.82f), HouseHeight = 0.3f,
+            HouseAt = new Vector2(0.5f, 0.82f), HouseHeight = 0.3f, HouseWidth = 0.75f,
             Kids = true, NikoAt = new Vector2(0.29f, 0.27f), KokoAt = new Vector2(0.71f, 0.27f), KidHeight = 0.46f,
         },
         new Shot
         {
             Name = "Steam_LibraryCapsule_1200x1800", Use = "Steam library capsule (600x900 at 2x)",
             Width = 1200, Height = 1800, LogoAt = new Vector2(0.5f, 0.7f), LogoWidth = 0.92f,
-            HouseAt = new Vector2(0.5f, 0.82f), HouseHeight = 0.28f,
+            HouseAt = new Vector2(0.5f, 0.82f), HouseHeight = 0.28f, HouseWidth = 0.75f,
             Kids = true, NikoAt = new Vector2(0.28f, 0.27f), KokoAt = new Vector2(0.72f, 0.27f), KidHeight = 0.44f,
         },
         new Shot
         {
             Name = "Steam_LibraryHero_3840x1240", Use = "Steam library hero (no logo or text on it, as Steam asks)",
             Width = 3840, Height = 1240, Logo = false,
-            HouseAt = new Vector2(0.5f, 0.56f), HouseHeight = 0.6f,
+            HouseAt = new Vector2(0.5f, 0.56f), HouseHeight = 0.6f, HouseWidth = 0.3f,
             Kids = true, NikoAt = new Vector2(0.3f, 0.42f), KokoAt = new Vector2(0.7f, 0.42f), KidHeight = 0.78f,
         },
         new Shot
@@ -102,7 +103,7 @@ public static class StoreArt
         {
             Name = "Poster_2160x3240", Use = "posters, social, press kit (2:3)",
             Width = 2160, Height = 3240, LogoAt = new Vector2(0.5f, 0.71f), LogoWidth = 0.9f,
-            HouseAt = new Vector2(0.5f, 0.83f), HouseHeight = 0.26f,
+            HouseAt = new Vector2(0.5f, 0.83f), HouseHeight = 0.26f, HouseWidth = 0.75f,
             Kids = true, NikoAt = new Vector2(0.28f, 0.27f), KokoAt = new Vector2(0.72f, 0.27f), KidHeight = 0.44f, Confetti = 200,
         },
         new Shot
@@ -125,8 +126,7 @@ public static class StoreArt
         }
         var kidPrefabs = MainCharacters.All.Select(id =>
             AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/{CharacterCatalog.ResourceFolder}/{id}.prefab")).ToArray();
-        var idle = LoadClip(AnimationFolder + "Stand--Idle.anim.fbx");
-        var flip = LoadClip(AnimationFolder + "Flip.anim");
+        var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimationFolder + "StarterAssetsThirdPerson.controller");
         var dustMaterial = TitleArt.DustMaterial(AssetDatabase.LoadAssetAtPath<Material>(DustMaterialPath));
         var confettiMaterial = TitleArt.ConfettiMaterial(dustMaterial);
 
@@ -157,8 +157,9 @@ public static class StoreArt
                     if (shot.House) built.AddRange(House(camera, shot, housePrefab, confettiMaterial));
                     if (shot.Kids && !kidsMissing)
                     {
-                        built.Add(Kid(camera, kidPrefabs[0], shot.NikoAt, shot.KidHeight, 25f, flip, 0.38f));
-                        built.Add(Kid(camera, kidPrefabs[1], shot.KokoAt, shot.KidHeight, -25f, idle, 0.3f));
+                        // Both mid-flip, a beat apart so they don't look copied.
+                        built.Add(Kid(camera, kidPrefabs[0], shot.NikoAt, shot.KidHeight, 25f, controller, 0.3f));
+                        built.Add(Kid(camera, kidPrefabs[1], shot.KokoAt, shot.KidHeight, -25f, controller, 0.22f));
                     }
                     if (shot.Logo) built.Add(Logo(camera, shot));
                     // Twice: the first sizes the canvases to the picture, the second lays them out at that size.
@@ -169,7 +170,6 @@ public static class StoreArt
                 }
                 finally
                 {
-                    if (AnimationMode.InAnimationMode()) AnimationMode.StopAnimationMode();
                     camera.targetTexture = null;
                     RenderTexture.ReleaseTemporary(rt);
                     foreach (var go in built) if (go != null) Object.DestroyImmediate(go);
@@ -216,64 +216,89 @@ public static class StoreArt
         return canvas.gameObject;
     }
 
-    /// <summary>The house, caught halfway through flipping over backwards, with confetti bursting from it.</summary>
+    /// <summary>
+    /// The house, caught halfway through flipping over backwards, with confetti bursting from it. It's
+    /// tipped first and then sized, so it fits <see cref="Shot.HouseHeight"/> of the picture's height and
+    /// <see cref="Shot.HouseWidth"/> of its width as it lies.
+    /// </summary>
     private static IEnumerable<GameObject> House(Camera camera, Shot shot, GameObject prefab, Material confettiMaterial)
     {
         var copy = Copy(prefab, camera.transform.parent);
-        var bounds = RendererBounds(copy);
-        float scale = shot.HouseHeight * VisibleHeight(camera, HouseDepth) / Mathf.Max(0.01f, bounds.size.y);
-        copy.transform.localScale *= scale;
-        bounds = RendererBounds(copy);
-
+        var bounds = VisibleBounds(copy);
         var pivot = new GameObject("House Pivot") { hideFlags = HideFlags.HideAndDontSave };
         pivot.transform.SetParent(camera.transform.parent, false);
         pivot.transform.position = bounds.center;
         copy.transform.SetParent(pivot.transform, true);
         // Face the camera three-quarters on, then tip over backwards (away from the camera) with a little roll.
         pivot.transform.rotation = Quaternion.Euler(0f, 180f + 32f, 0f) * Quaternion.Euler(-FlipAngle, 0f, 14f);
-        pivot.transform.position = camera.ViewportToWorldPoint(new Vector3(shot.HouseAt.x, shot.HouseAt.y, HouseDepth));
+
+        bounds = VisibleBounds(pivot);
+        float visibleHeight = VisibleHeight(camera, HouseDepth);
+        float visibleWidth = visibleHeight * camera.aspect;
+        float scale = Mathf.Min(shot.HouseHeight * visibleHeight / Mathf.Max(0.01f, bounds.size.y),
+                                shot.HouseWidth * visibleWidth / Mathf.Max(0.01f, bounds.size.x));
+        pivot.transform.localScale = Vector3.one * scale;
+        bounds = VisibleBounds(pivot);
+        var target = camera.ViewportToWorldPoint(new Vector3(shot.HouseAt.x, shot.HouseAt.y, HouseDepth));
+        pivot.transform.position += target - bounds.center;
         SetLayer(pivot);
 
         var made = new List<GameObject> { pivot };
         if (shot.Confetti > 0 && confettiMaterial != null)
         {
-            float size = shot.HouseHeight * VisibleHeight(camera, HouseDepth);
-            var confetti = TitleArt.Confetti(camera.transform.parent, Layer, size, confettiMaterial);
+            float size = Mathf.Max(bounds.size.x, bounds.size.y); // the house's size as it lies
+            var confetti = TitleArt.Confetti(camera.transform.parent, Layer, size * 0.8f, confettiMaterial);
             confetti.gameObject.hideFlags = HideFlags.HideAndDontSave;
             var main = confetti.main;
             main.useUnscaledTime = false;
-            TitleArt.Pop(confetti, pivot.transform.position, shot.Confetti);
+            TitleArt.Pop(confetti, target, shot.Confetti);
             confetti.Simulate(0.42f, true, false, true); // popped and flying out
             made.Add(confetti.gameObject);
         }
         return made;
     }
 
-    /// <summary>A kid at a point in the picture, the given height, turned toward the middle, posed from a clip.</summary>
-    private static GameObject Kid(Camera camera, GameObject prefab, Vector2 at, float height, float turn, AnimationClip clip, float time)
+    /// <summary>
+    /// A kid mid-flip at a point in the picture, the given height, turned toward the middle. Posed by
+    /// playing the game's own Animator controller (Flip trigger) with root motion off, so the kid stays
+    /// where it's put; then measured from the posed mesh, and sized and placed.
+    /// </summary>
+    private static GameObject Kid(Camera camera, GameObject prefab, Vector2 at, float height, float turn, RuntimeAnimatorController controller, float flipSeconds)
     {
         var kid = Copy(prefab, camera.transform.parent);
+        kid.transform.localPosition = Vector3.zero;
         kid.transform.rotation = Quaternion.Euler(0f, 180f + turn, 0f);
-        Pose(kid, clip, time);
-        var bounds = RendererBounds(kid);
+        Pose(kid, controller, flipSeconds);
+        var bounds = VisibleBounds(kid);
         float scale = height * VisibleHeight(camera, KidDepth) / Mathf.Max(0.01f, bounds.size.y);
         kid.transform.localScale *= scale;
-        bounds = RendererBounds(kid);
+        bounds = VisibleBounds(kid);
         var target = camera.ViewportToWorldPoint(new Vector3(at.x, at.y, KidDepth));
         kid.transform.position += target - bounds.center;
         return kid;
     }
 
-    private static void Pose(GameObject kid, AnimationClip clip, float normalizedTime)
+    private static readonly int GroundedId = Animator.StringToHash("Grounded");
+    private static readonly int FlipId = Animator.StringToHash("Flip");
+    private static readonly int MotionSpeedId = Animator.StringToHash("MotionSpeed");
+
+    private static void Pose(GameObject kid, RuntimeAnimatorController controller, float flipSeconds)
     {
-        if (clip == null) return;
-        var animator = kid.GetComponent<Animator>();
-        if (animator == null || animator.avatar == null || !animator.avatar.isHuman) return;
+        var animator = kid.GetComponentInChildren<Animator>(true);
+        if (controller == null || animator == null || animator.avatar == null || !animator.avatar.isHuman) return;
         animator.enabled = true;
-        if (!AnimationMode.InAnimationMode()) AnimationMode.StartAnimationMode();
-        AnimationMode.BeginSampling();
-        AnimationMode.SampleAnimationClip(kid, clip, clip.length * normalizedTime);
-        AnimationMode.EndSampling();
+        animator.runtimeAnimatorController = controller;
+        animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        animator.Rebind();
+        animator.SetBool(GroundedId, true);
+        animator.SetFloat(MotionSpeedId, 1f);
+        animator.Update(0.5f); // settle into idle
+        animator.SetTrigger(FlipId);
+        animator.Update(0f);
+        // Step through the flip in small steps (one big step can skip the transition).
+        for (float t = 0f; t < flipSeconds; t += 1f / 60f) animator.Update(1f / 60f);
+        // Left enabled: nothing ticks an Animator in edit mode, so the pose holds for the render.
     }
 
     // ---------- Helpers ----------
@@ -318,17 +343,45 @@ public static class StoreArt
 
     private static float VisibleHeight(Camera camera, float depth) => 2f * depth * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
 
-    private static Bounds RendererBounds(GameObject go)
+    /// <summary>
+    /// World bounds of what's actually showing: active, enabled renderers only (a hidden spare face would
+    /// otherwise count), with skinned meshes measured in their current pose (baked), not their stale bounds.
+    /// </summary>
+    private static Bounds VisibleBounds(GameObject go)
     {
-        var renderers = go.GetComponentsInChildren<Renderer>(true).Where(r => !(r is ParticleSystemRenderer)).ToArray();
-        if (renderers.Length == 0) return new Bounds(go.transform.position, Vector3.one);
-        var b = renderers[0].bounds;
-        foreach (var r in renderers.Skip(1)) b.Encapsulate(r.bounds);
+        bool any = false;
+        var b = new Bounds(go.transform.position, Vector3.zero);
+        void Add(Vector3 p)
+        {
+            if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
+            else b.Encapsulate(p);
+        }
+        foreach (var r in go.GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled || r is ParticleSystemRenderer) continue;
+            if (r is SkinnedMeshRenderer skinned && skinned.sharedMesh != null)
+            {
+                var mesh = new Mesh();
+                try
+                {
+                    skinned.BakeMesh(mesh, true);
+                    var t = skinned.transform;
+                    foreach (var v in mesh.vertices) Add(t.position + t.rotation * v);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(mesh);
+                }
+            }
+            else
+            {
+                var rb = r.bounds;
+                Add(rb.min);
+                Add(rb.max);
+            }
+        }
         return b;
     }
-
-    private static AnimationClip LoadClip(string path) =>
-        AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
 
     private static Camera MakeCamera(Transform rig)
     {
