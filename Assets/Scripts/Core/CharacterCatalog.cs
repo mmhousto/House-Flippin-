@@ -93,29 +93,29 @@ namespace HouseFlippin.Core
 
         public static readonly CharacterDef[] All =
         {
-            // Free
+            // Free: the two main characters (Niko and Koko, the faces of the game) and Pink Niko
             new CharacterDef(DefaultId, "Niko", "Told to tidy her room one time too many. Now the whole neighborhood gets flipped.",
                 Rgb.Hex(0xFF6B6B), Niko + "Niko", show: AngryFace, hide: CalmFace),
-            new CharacterDef("FOX", "Foxy", "Grounded for a week. Wears the fox suit out of pure spite.",
-                Rgb.Hex(0xF4A259), Teddy + "Fox"),
-            new CharacterDef("BALLOONFISH", "Bubbles", "Not allowed in the pool. Puffed up about it ever since.",
-                Rgb.Hex(0x5DADE2), Teddy + "BalloonFish"),
+            new CharacterDef("KOALA", "Koko", "Niko's best friend and partner in flipping. Woken up early on a Saturday. Unforgivable.",
+                Rgb.Hex(0x9AA5B1), Teddy + "Koala"),
+            new CharacterDef("NIKOPINK", "Pink Niko", "Her brother said pink was for babies. He was wrong.",
+                Rgb.Hex(0xF1948A), Niko + "NikoPinkDress", show: AngryFace, hide: CalmFace),
 
             // Earned with achievements
+            new CharacterDef("FOX", "Foxy", "Grounded for a week. Wears the fox suit out of pure spite.",
+                Rgb.Hex(0xF4A259), Teddy + "Fox", UnlockKind.Achievement, "LEVEL_5"),
+            new CharacterDef("BALLOONFISH", "Bubbles", "Not allowed in the pool. Puffed up about it ever since.",
+                Rgb.Hex(0x5DADE2), Teddy + "BalloonFish", UnlockKind.Achievement, "SPEEDY"),
             new CharacterDef("BADGER", "Badge", "Lost at board games, then lost his temper. The board was only the beginning.",
                 Rgb.Hex(0xB8B8B8), Teddy + "Badger", UnlockKind.Achievement, "COMBO_5"),
             new CharacterDef("PORKY", "Porky", "Was told dessert comes after dinner. Disagreed, loudly.",
                 Rgb.Hex(0xF7A1C4), Teddy + "Porky", UnlockKind.Achievement, "FLIPS_100"),
-            new CharacterDef("KOALA", "Koko", "Woken up early on a Saturday. Unforgivable.",
-                Rgb.Hex(0x9AA5B1), Teddy + "Koala", UnlockKind.Achievement, "LEVEL_5"),
             new CharacterDef("GREENBEAR", "Gummy", "Somebody ate the last gummy bear. The block will pay.",
                 Rgb.Hex(0x7BC67B), Teddy + "GreenBear", UnlockKind.Achievement, "WHOLE_BLOCK"),
             new CharacterDef("NIKOCAT", "Kitty Niko", "Wanted a kitten, got a cat costume. Still furious.",
                 Rgb.Hex(0xC9C9D6), Niko + "NikoCatDressGrey", UnlockKind.Achievement, "LEVEL_10", AngryFace, CalmFace),
             new CharacterDef("NIKOSUN", "Sunny Niko", "Dressed for a picnic. It rained.",
                 Rgb.Hex(0xF7DC6F), Niko + "NikoYellowDress", UnlockKind.Achievement, "MANSION", AngryFace, CalmFace),
-            new CharacterDef("NIKOPINK", "Pink Niko", "Her brother said pink was for babies. He was wrong.",
-                Rgb.Hex(0xF1948A), Niko + "NikoPinkDress", UnlockKind.Achievement, "FACTORY", AngryFace, CalmFace),
             new CharacterDef("NIKOGLOW", "Glow Niko", "Supposed to be asleep an hour ago.",
                 Rgb.Hex(0x58D68D), Niko + "NikoCatDressFlashGreen", UnlockKind.Achievement, "STADIUM", AngryFace, CalmFace),
             new CharacterDef("NIKOROSE", "Rosy Niko", "A thousand flips and still not tired.",

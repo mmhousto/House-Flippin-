@@ -83,7 +83,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 ## Milestone 3: Beta (all content, feature complete)
 
 - [x] **All 24 houses**, up to the SkyScraper, across Uptown, Downtown and City Center (made-up for now; built by House Flippin > Build Districts, see [MILESTONE3.md](MILESTONE3.md)). Still needs balancing in play.
-- [x] Character select: 22 fed-up kids from the imported packs (3 free, 10 unlocked by achievements, 4 store-only, and the 5 Kung Fu kids sold alone or as a pack), shown one at a time with a 3D preview. Pick a pet from Animals FREE on its own screen in the same style. Run House Flippin > Set Up Characters and Pets once.
+- [x] Character select: 22 fed-up kids from the imported packs (Niko, Koko and Pink Niko free, 10 unlocked by achievements, 4 store-only, and the 5 Kung Fu kids sold alone or as a pack), shown one at a time with a 3D preview. Pick a pet from Animals FREE on its own screen in the same style. Run House Flippin > Set Up Characters and Pets once.
 - [ ] Turn on the store: the App Store products and Steam DLC listed in [STORES.md](STORES.md).
 - [x] Leaderboards (Steam and Game Center) with an in-game screen. Still needs the boards created in App Store Connect and Steamworks ([STORES.md](STORES.md)).
 - [x] Touch controls, safe areas and controller-friendly menus for iOS.
@@ -100,7 +100,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [ ] iOS: set the bundle ID, turn on Game Center and In-App Purchase, add the achievements, leaderboards and products in App Store Connect (Apple ID 1636753802, all listed in [STORES.md](STORES.md)), test with a Sandbox account, then TestFlight.
 - [ ] iOS: an iOS build job in CI (GameCI builds the Xcode project; signing and upload need a Mac runner or Xcode Cloud).
 - [ ] iOS: App Store listing, screenshots for each iPhone and iPad size, the age rating questionnaire, and the App Privacy answers. With no analytics or accounts that is "Data Not Collected"; Game Center and purchases are handled by Apple.
-- [ ] Steam store page: capsule art, screenshots, a 30–60 s trailer built around the flip moment, and tags (Puzzle, Casual, Physics, Funny).
+- [ ] Steam store page: capsule art featuring Niko and Koko, screenshots, a 30–60 s trailer built around the flip moment, and tags (Puzzle, Casual, Physics, Funny).
 - [ ] A "Coming Soon" page live at least two to three months ahead, to collect wishlists.
 - [ ] Press kit and influencer keys.
 - [ ] A privacy policy only if the game collects data. If it has no accounts and no analytics, the GDD's "Account Deletion" option isn't needed for 1.0.

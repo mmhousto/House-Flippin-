@@ -58,10 +58,12 @@ The hero is a fed-up kid who has had enough and must flip something. The old rea
 
 | How you get them | Characters |
 | --- | --- |
-| Free | **Niko** (the default, with her angry face on), **Foxy**, **Bubbles** |
-| Achievements | **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Koko** (Growth Spurt), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Pink Niko** (Industrial Revolution), **Glow Niko** (Home Field Disadvantage), **Rosy Niko** (Flip Tycoon), **Space Badge** (Neighborhood Flipped) |
+| Free (you start with these) | **Niko** (the default, with her angry face on), **Koko**, **Pink Niko** |
+| Achievements | **Foxy** (Growth Spurt), **Bubbles** (In a Hurry), **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Glow Niko** (Home Field Disadvantage), **Rosy Niko** (Flip Tycoon), **Space Badge** (Neighborhood Flipped) |
 | Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Polka Niko** |
 | Store: Kung Fu Pack | **Xiao Mao**, **Xiong**, **Jiantou**, **Ci**, **Dashi**. Each one on its own, or all five in the pack. |
+
+**Niko and Koko are the game's two main characters.** Use them for the app icon, feature graphics, store capsules, posters and the trailer. Niko is the default kid, Koko is her best friend, and both are free from the start.
 
 Every ID to enter in App Store Connect and Steamworks (achievements, leaderboards, products) is in [STORES.md](STORES.md).
 
@@ -69,7 +71,7 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
   - `Resources/Characters/{ID}.prefab` and `Characters/Avatars/{ID}.asset` for each kid.
   - The packs' materials, which it converts from Built-in Standard (pink in URP) to URP Lit.
 
-  For each kid it copies the pack prefab, removes the pack's demo scripts (they use the old Input Manager and would throw errors), and sets the face or outfit. It renames the bones with a `Kid_` prefix, because the robot's skeleton under the player also has a "Head". Then it builds a humanoid avatar with the arms raised into a T-pose. If Unity refuses that, it tries again in the pack's own pose, then with only the required bones; the report says which worked. This is for T-Bot, which failed the first run. Bones are found by name for the Generic rigs, or taken from the model's own avatar for the Kung Fu Pack. The pack FBX import settings aren't changed. If a kid can't be set up, the report says why and the player shows as the robot.
+  For each kid it copies the pack prefab, removes the pack's demo scripts (they use the old Input Manager and would throw errors), and sets the face or outfit. It renames the bones with a `Kid_` prefix, because the robot's skeleton under the player also has a "Head". Then it builds a humanoid avatar with the arms raised into a T-pose. If Unity refuses that, it tries again in the pack's own pose, then with only the required bones; the report says which worked. T-Bot's old-format prefab names its head bone "Head 1" (its head mesh took "Head"), so that name is looked for too. Bones are found by name for the Generic rigs, or taken from the model's own avatar for the Kung Fu Pack. The pack FBX import settings aren't changed. If a kid can't be set up, the report says why and the player shows as the robot.
 - **How they look in game:** `PlayerLook` hides the robot, scales the kid to the robot's height and switches the player's Animator to the kid's avatar.
 - **Select screen:** one kid at a time, with the name on top and a turning 3D model below it (`CharacterPreview` renders it to a texture on its own layer, 31, with its own light).
   - Step with the arrows, left and right on the name, LB and RB, or a swipe across the model.
@@ -191,7 +193,7 @@ Controls can be rebound under Options > Controls (Milestone 2).
 3. Check the Stats screen layout with all the stages listed.
 4. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
 5. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
-6. Run Set Up Characters and Pets and read the report. Every kid should be set up, with materials converted. Start a New Game: Niko should be the default, with her angry face. Try Foxy and Xiao Mao: each should walk, run, jump and flip with their arms at their sides, and no pack script should log errors. Locked kids should show how to unlock them. Earn Chain Reaction (5-flip combo) and Badge should unlock. Step through the kids with the arrows, LB/RB and a mouse drag across the model: each should turn slowly below its name. Open Pet and do the same.
+6. Run Set Up Characters and Pets and read the report. Every kid should be set up, with materials converted. Start a New Game: Niko should be the default, with her angry face. Try Koko and Pink Niko: each should walk, run, jump and flip with their arms at their sides, and no pack script should log errors. Locked kids should show how to unlock them. Foxy and the others should be locked. Earn Chain Reaction (5-flip combo) and Badge should unlock. Step through the kids with the arrows, LB/RB and a mouse drag across the model: each should turn slowly below its name. Open Pet and do the same.
 7. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
 8. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
 9. Turn Screen flashes off and flip a house: there should be no white flash.

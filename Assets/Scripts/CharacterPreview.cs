@@ -117,7 +117,7 @@ public class CharacterPreview : MonoBehaviour
     {
         model = Instantiate(prefab, transform);
         model.transform.localPosition = Vector3.zero;
-        model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        model.transform.localRotation = Quaternion.identity; // the kids face +Z, toward the camera
         PlayerPet.StripToModel(model);
         foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = PreviewLayer;
 
@@ -153,7 +153,7 @@ public class CharacterPreview : MonoBehaviour
     {
         if (model == null) return;
         spin += Time.unscaledDeltaTime * 35f;
-        model.transform.localRotation = Quaternion.Euler(0f, 180f + Mathf.Sin(spin * Mathf.Deg2Rad) * 40f, 0f);
+        model.transform.localRotation = Quaternion.Euler(0f, Mathf.Sin(spin * Mathf.Deg2Rad) * 40f, 0f);
     }
 
     private void Clear()

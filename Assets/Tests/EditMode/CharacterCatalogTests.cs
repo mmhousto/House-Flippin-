@@ -123,12 +123,32 @@ namespace HouseFlippin.Core.Tests
         }
 
         [Test]
+        public void YouStartWithNikoKokoAndPinkNiko()
+        {
+            // Niko and Koko are the game's two main characters; everyone else is earned or bought.
+            var free = CharacterCatalog.All.Where(c => CharacterUnlocks.IsUnlocked(c, new SaveData(), NoEntitlements.Instance))
+                .Select(c => c.Id).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "NIKO", "KOALA", "NIKOPINK" }, free);
+            Assert.AreEqual("NIKO", CharacterCatalog.DefaultId);
+            Assert.AreEqual("Koko", CharacterCatalog.Get("KOALA").Name);
+        }
+
+        [Test]
+        public void EachAchievementUnlocksAtMostOneKid()
+        {
+            var ids = CharacterCatalog.All.Where(c => c.Unlock == UnlockKind.Achievement).Select(c => c.UnlockId).ToArray();
+            CollectionAssert.AllItemsAreUnique(ids);
+            foreach (var id in ids) Assert.IsNotNull(Achievements.All.FirstOrDefault(a => a.Id == id), id);
+        }
+
+        [Test]
         public void ALockedChoiceFallsBackToTheDefault()
         {
             // An edited settings file can name a locked character; it isn't used.
             Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("TBOT", new SaveData(), NoEntitlements.Instance).Id);
             Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("SPACEBADGE", new SaveData(), NoEntitlements.Instance).Id);
-            Assert.AreEqual("FOX", CharacterUnlocks.Playable("FOX", new SaveData(), NoEntitlements.Instance).Id);
+            Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("FOX", new SaveData(), NoEntitlements.Instance).Id);
+            Assert.AreEqual("KOALA", CharacterUnlocks.Playable("KOALA", new SaveData(), NoEntitlements.Instance).Id);
             Assert.AreEqual("Available in the store", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("TBOT")));
             StringAssert.StartsWith("Earn a secret", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("NIKOSUN")), "hidden achievements stay secret");
         }

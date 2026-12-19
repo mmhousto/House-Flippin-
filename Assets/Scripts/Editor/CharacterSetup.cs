@@ -40,7 +40,7 @@ public static class CharacterSetup
         ("Chest", false, new[] { "chest", "Chest", "spine.002" }),
         ("UpperChest", false, new[] { "spine.003", "UpperChest" }),
         ("Neck", false, new[] { "Neck", "neck", "spine.004", "chest.001" }),
-        ("Head", true, new[] { "Head", "head", "spine.006", "spine.005" }),
+        ("Head", true, new[] { "Head", "head", "Head 1", "spine.006", "spine.005" }),
         ("LeftShoulder", false, new[] { "shoulder.L", "chest.014", "LeftShoulder" }),
         ("LeftUpperArm", true, new[] { "upper_arm.L", "LeftUpperArm", "LeftArm" }),
         ("LeftLowerArm", true, new[] { "forearm.L", "LeftLowerArm", "LeftForeArm" }),

@@ -7,6 +7,9 @@ fails if a new achievement, leaderboard or product is added in code and not list
 - **Apple ID:** 1636753802
 - **Bundle ID:** set *Player Settings > Other Settings > Bundle Identifier* to the one registered for
   that Apple ID. It is still empty in `ProjectSettings.asset`. Receipt checks compare against it.
+- **Store art:** Niko and Koko are the main characters. Feature them on the app icon, the App Store
+  and Steam feature graphics, capsules and posters. You start with them (and Pink Niko); every
+  other kid is unlocked with an achievement or bought.
 - **Orientation:** landscape only. Portrait is turned off in Player Settings because the HUD,
   touch controls and menus are laid out for landscape.
 
@@ -38,13 +41,13 @@ Some achievements also unlock a kid in the game:
 
 | Achievement | Kid it unlocks |
 | --- | --- |
+| Growth Spurt | Foxy |
+| In a Hurry | Bubbles |
 | Chain Reaction | Badge |
 | Serial Flipper | Porky |
-| Growth Spurt | Koko |
 | Block Party | Gummy |
 | Big Deal | Kitty Niko |
 | Lifestyles of the Flipped | Sunny Niko |
-| Industrial Revolution | Pink Niko |
 | Home Field Disadvantage | Glow Niko |
 | Flip Tycoon | Rosy Niko |
 | Neighborhood Flipped | Space Badge |
