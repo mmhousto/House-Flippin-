@@ -65,19 +65,6 @@ The hero is a fed-up kid who has had enough and must flip something. The old rea
 
 **Niko and Koko are the game's two main characters.** Use them for the app icon, feature graphics, store capsules, posters and the trailer. Niko is the default kid, Koko is her best friend, and both are free from the start (`MainCharacters` in `CharacterCatalog.cs`).
 
-- **Title screen:** Niko stands left of the logo and Koko right, turned toward it, with their names below. They take turns doing a flip. Each is its own `CharacterPreview` slot. If a kid isn't set up, the title simply leaves them out.
-- **Key art:** **House Flippin > Capture Key Art (Niko and Koko)** renders them with the game's own idle and flip animations, the same height, with a key, fill and rim light. Each shot is saved with a clear background and again on sky blue (`_Sky`), in `KeyArt/` next to `Assets`. That folder is git-ignored because the PNGs are large.
-
-  | File | Size | For |
-  | --- | --- | --- |
-  | `Niko_Idle`, `Koko_Idle` | 2048 x 2048 | App icon, avatars, social |
-  | `Niko_Flip`, `Koko_Flip` | 2048 x 2048 | Stickers, posters, trailer end card |
-  | `NikoKoko_Wide`, `NikoKoko_Flip_Wide` | 3840 x 2160 | Feature graphics, Steam main capsule and header (crop), press kit |
-  | `NikoKoko_Poster` | 2160 x 3240 | Posters, Steam library capsule (600 x 900) and vertical capsule |
-  | `NikoKoko_Hero` | 3840 x 1240 | Steam library hero (Steam wants no logo or text on it) |
-
-  The iOS app icon must be opaque, so use a `_Sky` image or put a clear one over your own background. If the clear images come out opaque, the dialog says so: turn off HDR and post-processing in the URP asset's camera settings.
-
 Every ID to enter in App Store Connect and Steamworks (achievements, leaderboards, products) is in [STORES.md](STORES.md).
 
 - **Set up once:** run **House Flippin > Set Up Characters and Pets**, then commit what it makes and changes:
@@ -103,6 +90,25 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
   This code has not been compiled against Steamworks.NET here.
 - **App Store:** `Assets/Scripts/Store/AppStoreStore.cs` uses Unity IAP and validates every receipt against Apple's certificate for this app's bundle ID. It is compiled only with `HOUSEFLIPPIN_IAP`. The setup steps are in [STORES.md](STORES.md).
 - **Kung Fu Pack:** each Kung Fu kid is its own product, and `houseflippin.pack.kung_fu` unlocks all five. On Steam the pack is a Steam bundle of the five DLC.
+
+### Font and title logo
+- **One font everywhere:** [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano, under the SIL Open Font License 1.1.
+  - It's free to ship in a paid game, embed and modify. Its licence is next to it, in `Assets/Fonts/LilitaOne/OFL.txt`.
+  - The licence forbids selling the font file by itself, and a modified version may not be called "Lilita".
+  - Chunky, rounded and readable at small sizes, which suits a cartoon physics game.
+- **TextMesh Pro asset:** **House Flippin > Set Up Font and Title** generates `Assets/Resources/Fonts/LilitaOne SDF.asset`. It also runs by itself the first time the editor opens the project without it.
+  - **Atlas:** SDF, 90 pt sampling, 9 px padding, 1024 x 1024.
+  - **Baked characters:** printable ASCII and the punctuation the UI uses. It stays dynamic, and the baked characters are kept in builds.
+  - **Fallback:** Liberation Sans, for characters Lilita One lacks (for example, a player name in another alphabet).
+  - **Default font:** it becomes TextMesh Pro's default font.
+  - **Existing text:** every TextMesh Pro text in `Assets/Prefabs`, `Assets/Resources` and the open scene is switched to it, which includes the flip prompt.
+  - **Built in code:** the menus, HUD and touch buttons ask for it through `GameFont`.
+  - The ◀ ▶ arrows aren't in the font, so the steppers use ‹ ›.
+- **Title logo** (`TitleLogo.cs`): HOUSE over FLIPPIN', stacked and tilted. The letters have a yellow-to-orange gradient, a thick navy outline and a soft drop shadow.
+  - Behind the words, a house (the Single Family, which the setup copies to `Resources/Title/TitleHouse.prefab`) sits, crouches, hops, flips over backwards and slams down.
+  - Each landing throws out dust and confetti and punches the logo. It repeats every 3.4 seconds.
+  - The house and particles render through a `CharacterPreview` slot, on unscaled time.
+  - With no copied house, it borrows a house from the scene. With none at all, the words show alone.
 
 ### Leaderboards (Steam and Game Center)
 - Four boards (`Assets/Scripts/Core/Leaderboards.cs`):
@@ -213,6 +219,6 @@ Controls can be rebound under Options > Controls (Milestone 2).
 10. Flip a neighbor's house towards its fence: it should go through, not hang on it. Grow big and walk over props and fences: they shouldn't stop you.
 11. Flip a few props and houses: each should go over backwards, away from you, and roll onto its side. Stand where it lands: it shouldn't stop on you or trap you.
 12. Turn on *Edit > Project Settings > Editor > Simulator* or use the Device Simulator (an iPhone, landscape). Check the joystick, FLIP (and Hold to flip), JUMP and pause buttons, the RETRY / MENU buttons when time runs out, the notch, and that Quit is gone. Then pick up a controller and check that the touch controls hide and the prompts switch.
-13. On the title screen, Niko and Koko should stand either side of the logo, facing it, and take turns flipping. Run House Flippin > Capture Key Art and open the PNGs.
+13. Open the project: the Console should say the Lilita One font asset was generated (or run House Flippin > Set Up Font and Title). Save the scene and commit `Assets/Resources/Fonts` and `Assets/Resources/Title`. Every menu, the HUD, the touch buttons and the flip prompt should be in Lilita One. On the title screen, the house behind HOUSE FLIPPIN' should hop, flip over backwards and slam down with dust and confetti, and the logo should punch on each landing.
 14. Open Leaderboards from the main menu: with no Steam or Game Center it should show your own bests.
 15. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.

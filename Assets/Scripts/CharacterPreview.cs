@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// A 3D model shown in a menu: the turning kid or pet on the character screens, and Niko and Koko on
-/// the title screen. Each slot is a small camera far below the town that renders only the preview layer
+/// A 3D model shown in a menu: the turning kid or pet on the character screens, and the house the
+/// title logo flips. Each slot is a small camera far below the town that renders only the preview layer
 /// into its own texture with a clear background; the menu shows that texture.
 /// Uses unscaled time, so it keeps moving while the game is paused behind the menu.
 /// </summary>
@@ -13,8 +13,8 @@ public class CharacterPreview : MonoBehaviour
 {
     /// <summary>The character and pet screens.</summary>
     public const int Main = 0;
-    /// <summary>The title screen's two main characters.</summary>
-    public const int TitleLeft = 1, TitleRight = 2;
+    /// <summary>The house behind the title logo.</summary>
+    public const int Title = 1;
 
     /// <summary>An unnamed layer, used only by the previews (the town never uses it).</summary>
     public const int PreviewLayer = 31;
@@ -35,6 +35,12 @@ public class CharacterPreview : MonoBehaviour
     private float spin;
     private float yaw, sway = 40f;
     private float flipEvery, flipTimer;
+    private bool manual; // something else (the title logo) moves the model
+
+    /// <summary>The camera, for whoever moves the model by hand.</summary>
+    public Camera View => cam;
+    /// <summary>The model's pivot (its middle), or null.</summary>
+    public Transform Model => model != null ? model.transform : null;
 
     /// <summary>The preview in this slot (created on first use).</summary>
     public static CharacterPreview Slot(int slot)
@@ -172,11 +178,75 @@ public class CharacterPreview : MonoBehaviour
         cam.enabled = false;
     }
 
+    /// <summary>
+    /// Shows any object (a copy, with its scripts, colliders and bodies removed) turned by <paramref name="yawDegrees"/>,
+    /// pivoting on its middle, and leaves the moving to the caller. The camera leaves room above it for a
+    /// hop of <paramref name="hop"/> times its size and a full turn.
+    /// </summary>
+    public void ShowObject(GameObject source, float yawDegrees, float hop, float pitchDegrees)
+    {
+        string key = source == null ? null : "obj:" + source.name;
+        if (key == shown && cam.enabled) return;
+        Clear();
+        shown = key;
+        if (source == null) { cam.enabled = false; return; }
+
+        // Copied under an inactive holder, so none of its scripts (a Flippable registering itself) wake
+        // up before they're removed.
+        var holder = new GameObject("Holder");
+        holder.SetActive(false);
+        holder.transform.SetParent(transform, false);
+        var copy = Instantiate(source, holder.transform);
+        PlayerPet.StripToModel(copy);
+        copy.transform.SetParent(transform, false);
+        Destroy(holder);
+        copy.SetActive(true);
+        foreach (var t in copy.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = PreviewLayer;
+        foreach (var r in copy.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        copy.transform.localPosition = Vector3.zero;
+        copy.transform.localRotation = Quaternion.identity;
+        copy.transform.localScale = Vector3.one;
+
+        var bounds = RendererBounds(copy);
+        // A pivot at the middle, so it flips about its centre.
+        model = new GameObject("Pivot");
+        model.layer = PreviewLayer;
+        model.transform.SetParent(transform, false);
+        model.transform.position = bounds.center;
+        copy.transform.SetParent(model.transform, true);
+        model.transform.localRotation = Quaternion.Euler(0f, yawDegrees, 0f);
+        manual = true;
+        animator = null;
+
+        float radius = Mathf.Max(0.5f, bounds.extents.magnitude);
+        // Frame from the bottom of the object to the top of the hop, plus its turning radius.
+        float low = bounds.center.y - bounds.extents.y;
+        float high = bounds.center.y + hop * radius * 2f + radius;
+        var target = new Vector3(bounds.center.x, (low + high) * 0.5f, bounds.center.z);
+        float half = (high - low) * 0.5f * 1.08f;
+        float distance = half / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) + radius;
+        cam.transform.position = target + Quaternion.Euler(pitchDegrees, 0f, 0f) * new Vector3(0f, 0f, distance);
+        cam.transform.LookAt(target);
+        cam.farClipPlane = distance + radius * 4f;
+        cam.enabled = true;
+    }
+
+    private static Bounds RendererBounds(GameObject go)
+    {
+        var renderers = go.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return new Bounds(go.transform.position, Vector3.one);
+        var b = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+        return b;
+    }
+
     /// <summary>True when this slot shows a model (false when its prefab isn't set up yet).</summary>
     public bool HasModel => model != null;
 
     private void Spawn(GameObject prefab, RuntimeAnimatorController controller)
     {
+        manual = false;
+        cam.farClipPlane = 50f;
         model = Instantiate(prefab, transform);
         model.transform.localPosition = Vector3.zero;
         model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f); // the kids face +Z, toward the camera
@@ -214,7 +284,7 @@ public class CharacterPreview : MonoBehaviour
 
     private void Update()
     {
-        if (model == null) return;
+        if (model == null || manual) return;
         spin += Time.unscaledDeltaTime * 35f;
         model.transform.localRotation = Quaternion.Euler(0f, yaw + Mathf.Sin(spin * Mathf.Deg2Rad) * sway, 0f);
 

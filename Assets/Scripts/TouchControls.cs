@@ -202,6 +202,7 @@ public class TouchControls : MonoBehaviour
         image.type = Image.Type.Sliced;
         image.color = color;
         var text = NewRect("Label", rt).gameObject.AddComponent<TextMeshProUGUI>();
+        GameFont.Apply(text);
         Stretch(text.rectTransform);
         text.text = label;
         text.alignment = TextAlignmentOptions.Center;

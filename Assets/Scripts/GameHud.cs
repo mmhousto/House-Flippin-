@@ -425,6 +425,7 @@ public class GameHud : MonoBehaviour
     private static TextMeshProUGUI NewText(string name, Transform parent, float size, TextAlignmentOptions alignment)
     {
         var text = NewChild(name, parent).gameObject.AddComponent<TextMeshProUGUI>();
+        GameFont.Apply(text);
         text.fontSize = size;
         text.alignment = alignment;
         text.color = Color.white;
