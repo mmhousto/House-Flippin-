@@ -1,0 +1,106 @@
+using System;
+
+namespace HouseFlippin.Core
+{
+    /// <summary>How a leaderboard's score reads.</summary>
+    public enum ScoreFormat
+    {
+        /// <summary>A whole number (points, levels, flips).</summary>
+        Integer,
+        /// <summary>A time, stored in hundredths of a second (Game Center's "elapsed time, hundredths").</summary>
+        Centiseconds,
+    }
+
+    /// <summary>One leaderboard, with its IDs on each platform.</summary>
+    public sealed class LeaderboardDef
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string Description { get; }
+        /// <summary>True when a bigger score is better; false for times.</summary>
+        public bool HigherIsBetter { get; }
+        public ScoreFormat Format { get; }
+        /// <summary>Leaderboard ID in App Store Connect (Game Center).</summary>
+        public string GameCenterId => "houseflippin.leaderboard." + Id.ToLowerInvariant();
+        /// <summary>Leaderboard name in Steamworks.</summary>
+        public string SteamName { get; }
+
+        public LeaderboardDef(string id, string name, string description, bool higherIsBetter, ScoreFormat format, string steamName)
+        {
+            Id = id; Name = name; Description = description; HigherIsBetter = higherIsBetter; Format = format; SteamName = steamName;
+        }
+
+        /// <summary>A score as the player reads it.</summary>
+        public string FormatScore(long score)
+        {
+            if (Format == ScoreFormat.Centiseconds)
+            {
+                if (score < 0) score = 0;
+                long totalSeconds = score / 100;
+                return $"{totalSeconds / 60}:{totalSeconds % 60:00}.{score % 100:00}";
+            }
+            return score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
+    /// <summary>The game's leaderboards, and the scores the save holds for each.</summary>
+    public static class Leaderboards
+    {
+        public const string TimeAttack = "TIME_ATTACK";
+        public const string StoryTime = "STORY_TIME";
+        public const string HighestLevel = "HIGHEST_LEVEL";
+        public const string TotalFlips = "TOTAL_FLIPS";
+
+        public static readonly LeaderboardDef[] All =
+        {
+            new LeaderboardDef(TimeAttack, "Time Attack", "Most points in one 3-minute Time Attack run.", true, ScoreFormat.Integer, "TimeAttack"),
+            new LeaderboardDef(StoryTime, "Fastest Story", "Quickest time to finish Story Mode.", false, ScoreFormat.Centiseconds, "FastestStory"),
+            new LeaderboardDef(HighestLevel, "Biggest Kid", "Highest level reached.", true, ScoreFormat.Integer, "HighestLevel"),
+            new LeaderboardDef(TotalFlips, "Most Flips", "Things flipped, all time.", true, ScoreFormat.Integer, "TotalFlips"),
+        };
+
+        public static LeaderboardDef Find(string id)
+        {
+            foreach (var b in All) if (b.Id == id) return b;
+            return null;
+        }
+
+        /// <summary>The save's best score for a board, or null if there's nothing to post yet.</summary>
+        public static long? BestFromSave(LeaderboardDef board, SaveData save)
+        {
+            if (board == null || save == null) return null;
+            switch (board.Id)
+            {
+                case TimeAttack: return save.BestTimeAttack > 0 ? save.BestTimeAttack : (long?)null;
+                case StoryTime: return save.BestStoryTime > 0f ? ToCentiseconds(save.BestStoryTime) : (long?)null;
+                case HighestLevel: return save.PlayerLevel;
+                case TotalFlips: return save.TotalFlips > 0 ? save.TotalFlips : (long?)null;
+                default: return null;
+            }
+        }
+
+        public static long ToCentiseconds(float seconds) =>
+            float.IsNaN(seconds) || seconds <= 0f ? 0 : (long)Math.Round(Math.Min(seconds, 1e7f) * 100.0);
+    }
+
+    /// <summary>Achievement details for the platform stores (Game Center needs points; Steam uses the IDs as API names).</summary>
+    public static class AchievementPlatforms
+    {
+        /// <summary>Achievement ID in App Store Connect (Game Center).</summary>
+        public static string GameCenterId(string id) => "houseflippin.achievement." + (id ?? string.Empty).ToLowerInvariant();
+
+        /// <summary>Game Center points (each at most 100, at most 1,000 for the game).</summary>
+        public static int Points(string id)
+        {
+            switch (id)
+            {
+                case "FIRST_FLIP": return 10;
+                case "FLIPS_100": case "LEVEL_5": case "COMBO_5": return 25;
+                case "LEVEL_10": case "SPEEDY": case "WHOLE_BLOCK": case "MANSION": return 50;
+                case "FLIPS_1000": case "FACTORY": case "STADIUM": return 75;
+                case "SKYSCRAPER": case "FINISHED": return 100;
+                default: return 0;
+            }
+        }
+    }
+}

@@ -74,7 +74,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [x] **Houses up to Mansion:** built by House Flippin > Build Uptown (see [MILESTONE2.md](MILESTONE2.md)). Originally planned as: Studio, Single Family, Duplex, 2 Story, Apartment, Big Home, Corner Store, Coffee Shop, Bar, Mansion. SimplePoly City already has `Building_House_01–04`, `Building_Residential`, `Building_Coffee Shop`, `Building_Bar`, `Building_Super Market` and the `Building Sky` prefabs.
 - [x] Turn every building into a `Flippable` prefab with one box collider, not `EnableConvex` on detailed meshes. This keeps physics fast as buildings get bigger. They're saved as prefabs that nest the pack model (`Assets/Prefabs/Buildings`), not prefab variants.
 - [x] Camera framing that scales with the player's size (`ScaledFollowCamera`, used by the Uptown stages; stages 1–4 keep their still shots).
-- [x] **Front end:** title screen ("press any button"), main menu (Story Mode / Time Attack / Character / Options / Stats / Achievements / Quit) and pause menu.
+- [x] **Front end:** title screen ("press any button"), main menu (Story Mode / Time Attack / Character / Options / Stats / Achievements / Leaderboards / Quit, hidden on mobile) and pause menu.
 - [x] **Options:** master, music and SFX volume, brightness, screen shake, fullscreen and control rebinding (see [MILESTONE2.md](MILESTONE2.md)). The other accessibility items are in Milestone 3.
 - [x] **Save and load:** progress, best times, player level and XP, written as JSON to `Application.persistentDataPath`. Keep serialization in Core so it can be tested.
 - [x] **Input:** proper button glyphs per device (Keyboard, Xbox, PlayStation, Switch) and the GDD layout (shoulder buttons to flip).
@@ -83,8 +83,10 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 ## Milestone 3: Beta (all content, feature complete)
 
 - [x] **All 24 houses**, up to the SkyScraper, across Uptown, Downtown and City Center (made-up for now; built by House Flippin > Build Districts, see [MILESTONE3.md](MILESTONE3.md)). Still needs balancing in play.
-- [x] Character select: 16 fed-up kids from the imported packs (3 free, 9 unlocked by achievements, 4 store-only behind a store hook), and a pet from Animals FREE. Run House Flippin > Set Up Characters and Pets once.
-- [ ] Turn on the store: create the paid kids as Steam DLC and fill in `SteamStore`.
+- [x] Character select: 22 fed-up kids from the imported packs (3 free, 10 unlocked by achievements, 4 store-only, and the 5 Kung Fu kids sold alone or as a pack), shown one at a time with a 3D preview. Pick a pet from Animals FREE on its own screen in the same style. Run House Flippin > Set Up Characters and Pets once.
+- [ ] Turn on the store: the App Store products and Steam DLC listed in [STORES.md](STORES.md).
+- [x] Leaderboards (Steam and Game Center) with an in-game screen. Still needs the boards created in App Store Connect and Steamworks ([STORES.md](STORES.md)).
+- [x] Touch controls, safe areas and controller-friendly menus for iOS.
 - [x] All streets connected into one road network (House Flippin > Connect Roads).
 - [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
 - [ ] Steam achievements. The 13 achievements, the screen and the save are done, with a Steam hook ready (see [MILESTONE3.md](MILESTONE3.md)). Still needs a Steam App ID and Steamworks.NET.
@@ -93,8 +95,11 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [x] **Builds:** Windows and Linux build jobs in CI with GameCI `unity-builder`, attached to tagged releases (`.github/workflows/release.yml`).
 - [ ] **Wider playtest:** Steam Playtest or a closed beta through key distribution.
 
-## 1.0 Release (PC first)
+## 1.0 Release (Steam and iOS first)
 
+- [ ] iOS: set the bundle ID, turn on Game Center and In-App Purchase, add the achievements, leaderboards and products in App Store Connect (Apple ID 1636753802, all listed in [STORES.md](STORES.md)), test with a Sandbox account, then TestFlight.
+- [ ] iOS: an iOS build job in CI (GameCI builds the Xcode project; signing and upload need a Mac runner or Xcode Cloud).
+- [ ] iOS: App Store listing, screenshots for each iPhone and iPad size, the age rating questionnaire, and the App Privacy answers. With no analytics or accounts that is "Data Not Collected"; Game Center and purchases are handled by Apple.
 - [ ] Steam store page: capsule art, screenshots, a 30–60 s trailer built around the flip moment, and tags (Puzzle, Casual, Physics, Funny).
 - [ ] A "Coming Soon" page live at least two to three months ahead, to collect wishlists.
 - [ ] Press kit and influencer keys.

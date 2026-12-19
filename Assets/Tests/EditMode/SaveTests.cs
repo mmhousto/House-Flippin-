@@ -202,6 +202,10 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual("Esc", ButtonGlyphs.Back(DeviceFamily.Keyboard));
             Assert.AreEqual("Triangle", ButtonGlyphs.Retry(DeviceFamily.PlayStation));
             Assert.AreEqual("+", ButtonGlyphs.Pause(DeviceFamily.Switch));
+            // Touch players get on-screen RETRY and MENU buttons on the result cards.
+            Assert.AreEqual("RETRY", ButtonGlyphs.Retry(DeviceFamily.Touch));
+            Assert.AreEqual("MENU", ButtonGlyphs.Pause(DeviceFamily.Touch));
+            Assert.AreEqual("Tap FLIP!", ButtonGlyphs.FlipPrompt(DeviceFamily.Touch));
         }
     }
 }

@@ -12,6 +12,15 @@ public interface IStoreBackend : IEntitlements
     /// once the store confirms the purchase; the game never decides ownership itself.
     /// </summary>
     void Purchase(string productId);
+
+    /// <summary>The store's localized price for a product ("$1.99"), or null if it isn't known yet.</summary>
+    string PriceOf(string productId);
+
+    /// <summary>True where purchases must be restorable from a button (the App Store requires it).</summary>
+    bool CanRestore { get; }
+
+    /// <summary>Asks the store to re-send past purchases (a new device, a reinstall).</summary>
+    void Restore();
 }
 
 /// <summary>
@@ -46,6 +55,16 @@ public static class Store
         if (!IsAvailable || string.IsNullOrEmpty(productId)) return;
         backend.Purchase(productId);
     }
+
+    public static bool CanRestore => IsAvailable && backend.CanRestore;
+
+    public static void Restore()
+    {
+        if (CanRestore) backend.Restore();
+    }
+
+    /// <summary>Localized price, or null when there's no store or it hasn't loaded prices.</summary>
+    public static string PriceOf(string productId) => IsAvailable ? backend.PriceOf(productId) : null;
 
     public static void NotifyChanged() => Changed?.Invoke();
 }

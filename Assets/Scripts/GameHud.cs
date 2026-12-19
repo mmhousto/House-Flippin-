@@ -67,6 +67,11 @@ public class GameHud : MonoBehaviour
         Stretch(flash.rectTransform);
         flash.raycastTarget = false;
 
+        // Everything else stays clear of notches, rounded corners and the home bar.
+        rect = NewChild("Safe Area", rect);
+        Stretch(rect);
+        rect.gameObject.AddComponent<SafeArea>();
+
         timerText = NewText("Timer", rect, 64, TextAlignmentOptions.Top);
         Anchor(timerText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -45f), new Vector2(400f, 90f));
         timerText.text = string.Empty;

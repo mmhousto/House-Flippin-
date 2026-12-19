@@ -62,7 +62,8 @@ namespace HouseFlippin.Core.Tests
                 Assert.IsTrue(Achievements.IsKnown(c.UnlockId), c.Id + " needs a real achievement");
             var products = CharacterCatalog.All.Where(c => c.Unlock == UnlockKind.Purchase).Select(c => c.UnlockId).ToList();
             CollectionAssert.AllItemsAreUnique(products);
-            foreach (var id in products) StringAssert.IsMatch("^[a-z0-9_]{3,64}$", id);
+            foreach (var id in products) StringAssert.IsMatch("^[a-z0-9_.]{3,64}$", id);
+            foreach (var id in products) Assert.IsNotNull(StoreCatalog.Get(id), id + " must be in the store catalog");
         }
 
         [Test]
@@ -90,10 +91,35 @@ namespace HouseFlippin.Core.Tests
             Assert.IsFalse(CharacterUnlocks.IsUnlocked(tbot, save, NoEntitlements.Instance));
             Assert.IsFalse(CharacterUnlocks.IsUnlocked(tbot, save, null));
             var store = new FakeStore();
-            store.Owned.Add("character_astro_fox");
+            store.Owned.Add(StoreCatalog.AstroFox);
             Assert.IsFalse(CharacterUnlocks.IsUnlocked(tbot, save, store), "owning one product doesn't unlock another");
             store.Owned.Add(tbot.UnlockId);
             Assert.IsTrue(CharacterUnlocks.IsUnlocked(tbot, save, store));
+        }
+
+        [Test]
+        public void KungFuKidsAreSoldAloneOrAsABundle()
+        {
+            var kungFu = new[] { "XIAOMAO", "XIONG", "JIANTOU", "CI", "DASHI" };
+            var bundle = StoreCatalog.Get(StoreCatalog.KungFuPack);
+            Assert.IsTrue(bundle.IsBundle);
+            CollectionAssert.AreEquivalent(kungFu, bundle.CharacterIds);
+            CollectionAssert.AllItemsAreUnique(StoreCatalog.All.Select(p => p.Id));
+            foreach (var p in StoreCatalog.All)
+                foreach (var id in p.CharacterIds)
+                    Assert.AreEqual(id, CharacterCatalog.Get(id).Id, p.Id + " names an unknown kid " + id);
+
+            var save = new SaveData();
+            var store = new FakeStore();
+            store.Owned.Add(StoreCatalog.Ci);
+            Assert.IsTrue(CharacterUnlocks.IsUnlocked(CharacterCatalog.Get("CI"), save, store), "bought alone");
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(CharacterCatalog.Get("DASHI"), save, store));
+
+            store.Owned.Add(StoreCatalog.KungFuPack);
+            foreach (var id in kungFu)
+                Assert.IsTrue(CharacterUnlocks.IsUnlocked(CharacterCatalog.Get(id), save, store), id + " comes with the bundle");
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(CharacterCatalog.Get("TBOT"), save, store), "the bundle is only the Kung Fu kids");
+            StringAssert.Contains("Kung Fu Pack", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("XIONG")));
         }
 
         [Test]
@@ -101,10 +127,10 @@ namespace HouseFlippin.Core.Tests
         {
             // An edited settings file can name a locked character; it isn't used.
             Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("TBOT", new SaveData(), NoEntitlements.Instance).Id);
-            Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("DASHI", new SaveData(), NoEntitlements.Instance).Id);
+            Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("SPACEBADGE", new SaveData(), NoEntitlements.Instance).Id);
             Assert.AreEqual("FOX", CharacterUnlocks.Playable("FOX", new SaveData(), NoEntitlements.Instance).Id);
             Assert.AreEqual("Available in the store", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("TBOT")));
-            StringAssert.StartsWith("Earn a secret", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("XIONG")), "hidden achievements stay secret");
+            StringAssert.StartsWith("Earn a secret", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("NIKOSUN")), "hidden achievements stay secret");
         }
 
         [Test]

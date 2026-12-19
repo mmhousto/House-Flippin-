@@ -98,8 +98,8 @@ namespace HouseFlippin.Core
                 Rgb.Hex(0xFF6B6B), Niko + "Niko", show: AngryFace, hide: CalmFace),
             new CharacterDef("FOX", "Foxy", "Grounded for a week. Wears the fox suit out of pure spite.",
                 Rgb.Hex(0xF4A259), Teddy + "Fox"),
-            new CharacterDef("XIAOMAO", "Xiao Mao", "Skipped nap time. Every ounce of that crankiness goes into kung fu flips.",
-                Rgb.Hex(0xF2C14E), KungFu + "XiaoMao"),
+            new CharacterDef("BALLOONFISH", "Bubbles", "Not allowed in the pool. Puffed up about it ever since.",
+                Rgb.Hex(0x5DADE2), Teddy + "BalloonFish"),
 
             // Earned with achievements
             new CharacterDef("BADGER", "Badge", "Lost at board games, then lost his temper. The board was only the beginning.",
@@ -112,24 +112,38 @@ namespace HouseFlippin.Core
                 Rgb.Hex(0x7BC67B), Teddy + "GreenBear", UnlockKind.Achievement, "WHOLE_BLOCK"),
             new CharacterDef("NIKOCAT", "Kitty Niko", "Wanted a kitten, got a cat costume. Still furious.",
                 Rgb.Hex(0xC9C9D6), Niko + "NikoCatDressGrey", UnlockKind.Achievement, "LEVEL_10", AngryFace, CalmFace),
-            new CharacterDef("XIONG", "Xiong", "Big bear energy, tiny patience.",
-                Rgb.Hex(0xA47148), KungFu + "Xiong", UnlockKind.Achievement, "MANSION"),
-            new CharacterDef("JIANTOU", "Jiantou", "Practised one move for a month. It's a flip.",
-                Rgb.Hex(0x6FA8DC), KungFu + "Jiantou", UnlockKind.Achievement, "FACTORY"),
-            new CharacterDef("CI", "Ci", "Banned from the trampoline. Found something bigger to flip.",
-                Rgb.Hex(0xE06666), KungFu + "Ci", UnlockKind.Achievement, "STADIUM"),
-            new CharacterDef("DASHI", "Dashi", "The grumpiest kid in town. Has flipped it all, twice.",
-                Rgb.Hex(0xD4AF37), KungFu + "Dashi", UnlockKind.Achievement, "FINISHED"),
+            new CharacterDef("NIKOSUN", "Sunny Niko", "Dressed for a picnic. It rained.",
+                Rgb.Hex(0xF7DC6F), Niko + "NikoYellowDress", UnlockKind.Achievement, "MANSION", AngryFace, CalmFace),
+            new CharacterDef("NIKOPINK", "Pink Niko", "Her brother said pink was for babies. He was wrong.",
+                Rgb.Hex(0xF1948A), Niko + "NikoPinkDress", UnlockKind.Achievement, "FACTORY", AngryFace, CalmFace),
+            new CharacterDef("NIKOGLOW", "Glow Niko", "Supposed to be asleep an hour ago.",
+                Rgb.Hex(0x58D68D), Niko + "NikoCatDressFlashGreen", UnlockKind.Achievement, "STADIUM", AngryFace, CalmFace),
+            new CharacterDef("NIKOROSE", "Rosy Niko", "A thousand flips and still not tired.",
+                Rgb.Hex(0xEC7FA9), Niko + "NikoCatDressPink", UnlockKind.Achievement, "FLIPS_1000", AngryFace, CalmFace),
+            new CharacterDef("SPACEBADGE", "Space Badge", "Flipped the whole town. Now eyeing the moon.",
+                Rgb.Hex(0xAAB7B8), Teddy2099 + "BadgerKid", UnlockKind.Achievement, "FINISHED"),
 
-            // Store only (see IEntitlements)
+            // Store only (see IEntitlements and StoreCatalog)
             new CharacterDef("SPACEKID", "Space Cadet", "Couldn't go to space camp, so space came to the suburbs.",
-                Rgb.Hex(0x8E7CC3), Teddy2099 + "TeddySuitKid2099", UnlockKind.Purchase, "character_space_cadet"),
+                Rgb.Hex(0x8E7CC3), Teddy2099 + "TeddySuitKid2099", UnlockKind.Purchase, StoreCatalog.SpaceCadet),
             new CharacterDef("ASTROFOX", "Astro Fox", "Grounded on Earth. Literally.",
-                Rgb.Hex(0xFF9F43), Teddy2099 + "FoxKid", UnlockKind.Purchase, "character_astro_fox"),
+                Rgb.Hex(0xFF9F43), Teddy2099 + "FoxKid", UnlockKind.Purchase, StoreCatalog.AstroFox),
             new CharacterDef("TBOT", "T-Bot", "A robot teddy with a single setting: flip.",
-                Rgb.Hex(0x4FC3F7), Teddy2099 + "TBot", UnlockKind.Purchase, "character_tbot"),
+                Rgb.Hex(0x4FC3F7), Teddy2099 + "TBot", UnlockKind.Purchase, StoreCatalog.TBot),
             new CharacterDef("NIKOPOLKA", "Polka Niko", "Dressed up for a party nobody invited her to.",
-                Rgb.Hex(0xFF8FB1), Niko + "NikoCatDressPolkaDots", UnlockKind.Purchase, "character_polka_niko", AngryFace, CalmFace),
+                Rgb.Hex(0xFF8FB1), Niko + "NikoCatDressPolkaDots", UnlockKind.Purchase, StoreCatalog.PolkaNiko, AngryFace, CalmFace),
+
+            // The Kung Fu Pack: each kid on their own, or all five in the bundle
+            new CharacterDef("XIAOMAO", "Xiao Mao", "Skipped nap time. Every ounce of that crankiness goes into kung fu flips.",
+                Rgb.Hex(0xF2C14E), KungFu + "XiaoMao", UnlockKind.Purchase, StoreCatalog.XiaoMao),
+            new CharacterDef("XIONG", "Xiong", "Big bear energy, tiny patience.",
+                Rgb.Hex(0xA47148), KungFu + "Xiong", UnlockKind.Purchase, StoreCatalog.Xiong),
+            new CharacterDef("JIANTOU", "Jiantou", "Practised one move for a month. It's a flip.",
+                Rgb.Hex(0x6FA8DC), KungFu + "Jiantou", UnlockKind.Purchase, StoreCatalog.Jiantou),
+            new CharacterDef("CI", "Ci", "Banned from the trampoline. Found something bigger to flip.",
+                Rgb.Hex(0xE06666), KungFu + "Ci", UnlockKind.Purchase, StoreCatalog.Ci),
+            new CharacterDef("DASHI", "Dashi", "The grumpiest kid in town. Has flipped it all, twice.",
+                Rgb.Hex(0xD4AF37), KungFu + "Dashi", UnlockKind.Purchase, StoreCatalog.Dashi),
         };
 
         /// <summary>The character with this ID, or the default for an unknown, empty or edited ID.</summary>
@@ -165,7 +179,10 @@ namespace HouseFlippin.Core
                     var achievement = Achievements.Find(character.UnlockId);
                     return achievement != null && achievement.IsEarned(save);
                 case UnlockKind.Purchase:
-                    return store != null && !string.IsNullOrEmpty(character.UnlockId) && store.Owns(character.UnlockId);
+                    if (store == null || string.IsNullOrEmpty(character.UnlockId)) return false;
+                    foreach (var product in StoreCatalog.ProductsFor(character))
+                        if (store.Owns(product.Id)) return true;
+                    return false;
                 default:
                     return false;
             }
@@ -189,7 +206,8 @@ namespace HouseFlippin.Core
                     return achievement == null ? "Locked"
                         : achievement.Hidden ? "Earn a secret achievement" : $"Earn \"{achievement.Name}\": {achievement.Description}";
                 case UnlockKind.Purchase:
-                    return "Available in the store";
+                    var bundle = StoreCatalog.BundleFor(character);
+                    return bundle != null ? $"Buy on its own, or in the {bundle.Name}" : "Available in the store";
                 default:
                     return string.Empty;
             }
@@ -201,6 +219,79 @@ namespace HouseFlippin.Core
             int count = 0;
             foreach (var c in CharacterCatalog.All) if (IsUnlocked(c, save, store)) count++;
             return count;
+        }
+    }
+
+    /// <summary>Something sold in the store: one kid, or a bundle of kids.</summary>
+    public sealed class StoreProduct
+    {
+        /// <summary>The product ID, the same in App Store Connect and in the Steam DLC table.</summary>
+        public string Id { get; }
+        public string Name { get; }
+        public string Description { get; }
+        /// <summary>The kids it unlocks.</summary>
+        public string[] CharacterIds { get; }
+        public bool IsBundle => CharacterIds.Length > 1;
+
+        public StoreProduct(string id, string name, string description, params string[] characterIds)
+        {
+            Id = id; Name = name; Description = description; CharacterIds = characterIds ?? Array.Empty<string>();
+        }
+    }
+
+    /// <summary>
+    /// Every product in the store. All are non-consumable (bought once, owned for good). The store backend
+    /// is the only judge of ownership; see <see cref="IEntitlements"/>.
+    /// </summary>
+    public static class StoreCatalog
+    {
+        public const string SpaceCadet = "houseflippin.kid.space_cadet";
+        public const string AstroFox = "houseflippin.kid.astro_fox";
+        public const string TBot = "houseflippin.kid.tbot";
+        public const string PolkaNiko = "houseflippin.kid.polka_niko";
+        public const string XiaoMao = "houseflippin.kid.xiao_mao";
+        public const string Xiong = "houseflippin.kid.xiong";
+        public const string Jiantou = "houseflippin.kid.jiantou";
+        public const string Ci = "houseflippin.kid.ci";
+        public const string Dashi = "houseflippin.kid.dashi";
+        public const string KungFuPack = "houseflippin.pack.kung_fu";
+
+        public static readonly StoreProduct[] All =
+        {
+            new StoreProduct(SpaceCadet, "Space Cadet", "Play as Space Cadet, the kid who brought space camp to the suburbs.", "SPACEKID"),
+            new StoreProduct(AstroFox, "Astro Fox", "Play as Astro Fox, grounded on Earth. Literally.", "ASTROFOX"),
+            new StoreProduct(TBot, "T-Bot", "Play as T-Bot, a robot teddy with a single setting: flip.", "TBOT"),
+            new StoreProduct(PolkaNiko, "Polka Niko", "Play as Niko in her polka-dot party outfit.", "NIKOPOLKA"),
+            new StoreProduct(XiaoMao, "Xiao Mao", "Play as Xiao Mao from the Kung Fu Pack.", "XIAOMAO"),
+            new StoreProduct(Xiong, "Xiong", "Play as Xiong from the Kung Fu Pack.", "XIONG"),
+            new StoreProduct(Jiantou, "Jiantou", "Play as Jiantou from the Kung Fu Pack.", "JIANTOU"),
+            new StoreProduct(Ci, "Ci", "Play as Ci from the Kung Fu Pack.", "CI"),
+            new StoreProduct(Dashi, "Dashi", "Play as Dashi from the Kung Fu Pack.", "DASHI"),
+            new StoreProduct(KungFuPack, "Kung Fu Pack", "All five Kung Fu kids: Xiao Mao, Xiong, Jiantou, Ci and Dashi.",
+                "XIAOMAO", "XIONG", "JIANTOU", "CI", "DASHI"),
+        };
+
+        public static StoreProduct Get(string id)
+        {
+            foreach (var p in All) if (p.Id == id) return p;
+            return null;
+        }
+
+        /// <summary>Every product that unlocks this kid: their own, then any bundle they're in.</summary>
+        public static System.Collections.Generic.IEnumerable<StoreProduct> ProductsFor(CharacterDef character)
+        {
+            if (character == null) yield break;
+            foreach (var p in All)
+                if (!p.IsBundle && p.Id == character.UnlockId) yield return p;
+            foreach (var p in All)
+                if (p.IsBundle && Array.IndexOf(p.CharacterIds, character.Id) >= 0) yield return p;
+        }
+
+        /// <summary>The bundle this kid is in, if any.</summary>
+        public static StoreProduct BundleFor(CharacterDef character)
+        {
+            foreach (var p in ProductsFor(character)) if (p.IsBundle) return p;
+            return null;
         }
     }
 }

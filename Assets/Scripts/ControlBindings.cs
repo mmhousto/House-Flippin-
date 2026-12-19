@@ -121,14 +121,18 @@ public static class ControlBindings
     /// <summary>The flip button for the device in use, following any rebind.</summary>
     public static string FlipName(DeviceFamily device)
     {
+        if (device == DeviceFamily.Touch) return "FLIP";
         bool gamepad = device != DeviceFamily.Keyboard;
         foreach (var slot in Slots)
             if (slot.Action == "Flip" && slot.Gamepad == gamepad) return CurrentName(slot, device);
         return ButtonGlyphs.Flip(device);
     }
 
-    public static string FlipPrompt(DeviceFamily device) =>
-        SaveStore.Settings.HoldToFlip ? $"Hold {FlipName(device)} to FLIP!" : $"Press {FlipName(device)} to FLIP!";
+    public static string FlipPrompt(DeviceFamily device)
+    {
+        if (device == DeviceFamily.Touch) return SaveStore.Settings.HoldToFlip ? "Hold FLIP!" : "Tap FLIP!";
+        return SaveStore.Settings.HoldToFlip ? $"Hold {FlipName(device)} to FLIP!" : $"Press {FlipName(device)} to FLIP!";
+    }
 
     /// <summary>
     /// Waits for the player to press a button and binds it to the slot. Esc or Start cancels.

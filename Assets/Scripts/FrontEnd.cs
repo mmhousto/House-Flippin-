@@ -47,6 +47,8 @@ public class FrontEnd : MonoBehaviour
         if (current != null && current == characterScreen) reopenCharacters?.Invoke();
     }
     private Action onBack;
+    /// <summary>LB / RB on a one-at-a-time screen (kids, pets, leaderboards).</summary>
+    private Action<int> pageStep;
     private int openedFrame;
     private TextMeshProUGUI footer;
     private DeviceFamily footerFamily = (DeviceFamily)(-1);
@@ -111,7 +113,7 @@ public class FrontEnd : MonoBehaviour
         tagline.color = new Color(1f, 1f, 1f, 0.85f);
         Anchor(tagline.rectTransform, new Vector2(0.5f, 0.4f), Vector2.zero, new Vector2(1400f, 70f));
         var press = NewText("Press", panel, 44, TextAlignmentOptions.Center);
-        press.text = "Press any button";
+        press.text = TouchControls.LastInputWasTouch ? "Tap to start" : "Press any button";
         Anchor(press.rectTransform, new Vector2(0.5f, 0.25f), Vector2.zero, new Vector2(1200f, 80f));
         press.gameObject.AddComponent<Blink>();
         Open(panel, null);
@@ -131,7 +133,9 @@ public class FrontEnd : MonoBehaviour
         AddButton(column, "Options", () => ShowOptions(() => ShowMain(game)));
         AddButton(column, "Stats", () => ShowStats(() => ShowMain(game)));
         AddButton(column, "Achievements", () => ShowAchievements(() => ShowMain(game)));
-        AddButton(column, "Quit", GameFlow.Quit);
+        AddButton(column, "Leaderboards", () => ShowLeaderboards(() => ShowMain(game)));
+        // Apple's guidelines: iOS apps don't quit themselves (and phones have no use for it).
+        if (!Application.isMobilePlatform) AddButton(column, "Quit", GameFlow.Quit);
         Open(panel, null, story);
     }
 
@@ -193,7 +197,7 @@ public class FrontEnd : MonoBehaviour
         AddButton(column, "Restart Stage", restartStage);
         AddButton(column, "Options", () => ShowOptions(() => ShowPause(restartStage, mainMenu)));
         AddButton(column, "Main Menu", mainMenu);
-        AddButton(column, "Quit", GameFlow.Quit);
+        if (!Application.isMobilePlatform) AddButton(column, "Quit", GameFlow.Quit);
         Open(panel, Resume, resume);
     }
 
@@ -206,6 +210,8 @@ public class FrontEnd : MonoBehaviour
         if (current != null) Destroy(current.gameObject);
         current = null;
         onBack = null;
+        pageStep = null;
+        CharacterPreview.Hide();
         SetVisible(false);
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
@@ -300,7 +306,7 @@ public class FrontEnd : MonoBehaviour
         var panel = NewScreen("Controls", true);
         var column = Column(panel, "CONTROLS");
         var family = InputGlyphs.Current;
-        var pad = family == DeviceFamily.Keyboard ? DeviceFamily.Xbox : family;
+        var pad = family == DeviceFamily.Keyboard || family == DeviceFamily.Touch ? DeviceFamily.Xbox : family;
 
         var status = NewText("Status", column, 30, TextAlignmentOptions.Center);
         status.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
@@ -414,112 +420,333 @@ public class FrontEnd : MonoBehaviour
     }
 
     /// <summary>
-    /// Character select, with the pet below. Picking an unlocked kid saves it and dresses the player
-    /// straight away; picking a locked one shows how to unlock it (or the store, for paid ones).
+    /// Character select: one kid at a time, name on top and the turning 3D model below it.
+    /// Step with the arrows, left / right on the name, LB / RB, or a swipe across the model.
+    /// An unlocked kid can be chosen; a locked one says how to unlock it, or offers the store.
     /// With <paramref name="next"/> (New Game) the bottom row is Start and Back; without it, just Back.
     /// </summary>
-    private void ShowCharacters(Action back, Action next, bool focusPet = false, string previewId = null)
+    private void ShowCharacters(Action back, Action next, string viewId = null, bool focusPet = false)
     {
         var s = SaveStore.Settings;
         var save = SaveStore.Save;
         var store = Store.Entitlements;
-        var panel = NewScreen("Character", true);
-        var column = Column(panel, next != null ? "PICK YOUR KID" : "CHARACTER");
         // The settings can name a locked character (an edited file); the default is used instead.
-        var current = CharacterUnlocks.Playable(s.Character, save, store);
-        var preview = previewId != null ? CharacterCatalog.Get(previewId) : current;
+        var chosen = CharacterUnlocks.Playable(s.Character, save, store);
+        var view = viewId != null ? CharacterCatalog.Get(viewId) : chosen;
+        int index = CharacterCatalog.IndexOf(view.Id);
+        int count = CharacterCatalog.All.Length;
+        bool unlocked = CharacterUnlocks.IsUnlocked(view, save, store);
+        bool isChosen = view == chosen;
 
-        var counter = NewText("Unlocked", column, 26, TextAlignmentOptions.Center);
-        counter.text = $"{CharacterUnlocks.CountUnlocked(save, store)} of {CharacterCatalog.All.Length} unlocked";
-        counter.color = new Color(1f, 1f, 1f, 0.7f);
-        Size(counter, 760f, 34f);
+        var panel = NewScreen("Character", true);
+        var column = CompactColumn(panel, next != null ? "PICK YOUR KID" : "CHARACTER");
+        Action<int> step = d => ShowCharacters(back, next, CharacterCatalog.All[(index + d + count) % count].Id);
 
-        var grid = NewChild("Characters", column);
-        var gridLayout = grid.gameObject.AddComponent<GridLayoutGroup>();
-        gridLayout.cellSize = new Vector2(300f, 64f);
-        gridLayout.spacing = new Vector2(12f, 12f);
-        gridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        gridLayout.constraintCount = 4;
-        gridLayout.childAlignment = TextAnchor.MiddleCenter;
-        int rows = (CharacterCatalog.All.Length + 3) / 4;
-        var gridElement = grid.gameObject.AddComponent<LayoutElement>();
-        gridElement.preferredWidth = 4 * 300f + 3 * 12f;
-        gridElement.preferredHeight = rows * 64f + (rows - 1) * 12f;
+        string color = ColorUtility.ToHtmlStringRGB(new Color(view.Body.R, view.Body.G, view.Body.B));
+        string name = unlocked ? $"<color=#{color}>{view.Name}</color>" : $"<color=#9A9A9A>{view.Name}</color>";
+        var stepper = Stepper(column, name, $"{index + 1} / {count}", step);
 
-        Button focus = null;
-        foreach (var c in CharacterCatalog.All)
+        Preview(column, step, unlocked ? null : "LOCKED");
+        CharacterPreview.ShowCharacter(view);
+
+        // State in words as well as colour, so it doesn't rely on colour alone.
+        string status;
+        if (isChosen) status = "<color=#FFD133><b>SELECTED</b></color>";
+        else if (unlocked) status = "<b>UNLOCKED</b>";
+        else status = $"<color=#FFD133>{CharacterUnlocks.HowToUnlock(view)}</color>"
+            + (view.Unlock == UnlockKind.Purchase && !Store.IsAvailable ? "  <size=80%>(the store isn't open yet)</size>" : string.Empty);
+        var info = NewText("Info", column, 26, TextAlignmentOptions.Center);
+        info.text = $"{status}\n<size=90%>{view.Blurb}</size>";
+        info.color = new Color(1f, 1f, 1f, 0.85f);
+        Size(info, 800f, 96f);
+        info.textWrappingMode = TextWrappingModes.Normal;
+
+        // The action row: Choose, or Buy (alone, or the pack it comes in), and Restore on iOS.
+        var actions = ButtonRow(column);
+        if (unlocked)
         {
-            var character = c;
-            bool unlocked = CharacterUnlocks.IsUnlocked(character, save, store);
-            bool selected = character == current;
-            string color = ColorUtility.ToHtmlStringRGB(new Color(c.Body.R, c.Body.G, c.Body.B));
-            // State in words as well as colour, so it doesn't rely on colour alone.
-            string state = selected ? "SELECTED" : !unlocked ? (character.Unlock == UnlockKind.Purchase ? "STORE" : "LOCKED") : null;
-            string name = unlocked ? $"<color=#{color}>{c.Name}</color>" : $"<color=#8A8A8A>{c.Name}</color>";
-            string label = state == null ? name : $"{name}\n<size=60%><b>{state}</b></size>";
-            var button = AddButton(grid, label, () =>
+            var choose = AddButton(actions, isChosen ? "Chosen" : $"Choose {view.Name}", () =>
             {
-                if (CharacterUnlocks.IsUnlocked(character, SaveStore.Save, Store.Entitlements))
-                {
-                    s.Character = character.Id;
-                    SaveStore.ApplySettings();
-                    SaveStore.WriteSettings();
-                    ShowCharacters(back, next);
-                }
-                else ShowCharacters(back, next, false, character.Id);
+                if (!CharacterUnlocks.IsUnlocked(view, SaveStore.Save, Store.Entitlements)) return;
+                s.Character = view.Id;
+                SaveStore.ApplySettings();
+                SaveStore.WriteSettings();
+                ShowCharacters(back, next, view.Id);
             });
-            var text = button.GetComponentInChildren<TextMeshProUGUI>();
-            text.fontSize = 28f;
-            text.lineSpacing = -20f;
-            if (character == preview) focus = button;
+            choose.interactable = !isChosen;
         }
-
-        var blurb = NewText("Blurb", column, 26, TextAlignmentOptions.Center);
-        bool previewUnlocked = CharacterUnlocks.IsUnlocked(preview, save, store);
-        blurb.text = previewUnlocked
-            ? $"<b>{preview.Name}</b>: {preview.Blurb}"
-            : $"<b>{preview.Name}</b>: {preview.Blurb}\n<color=#FFD133>{CharacterUnlocks.HowToUnlock(preview)}</color>"
-              + (preview.Unlock == UnlockKind.Purchase && !Store.IsAvailable ? "  <size=80%>(the store isn't open yet)</size>" : string.Empty);
-        blurb.color = new Color(1f, 1f, 1f, 0.85f);
-        var blurbLayout = blurb.gameObject.AddComponent<LayoutElement>();
-        blurbLayout.preferredHeight = 90f;
-        blurbLayout.preferredWidth = 1100f;
-
-        if (!previewUnlocked && preview.Unlock == UnlockKind.Purchase && Store.IsAvailable)
+        else if (view.Unlock == UnlockKind.Purchase && Store.IsAvailable)
         {
-            var product = preview.UnlockId;
-            focus = AddButton(column, "Get it in the store", () => Store.Purchase(product));
+            string single = view.UnlockId;
+            var bundle = StoreCatalog.BundleFor(view);
+            AddButton(actions, PriceLabel("Buy", single), () => Store.Purchase(single));
+            if (bundle != null) AddButton(actions, PriceLabel("Pack", bundle.Id), () => Store.Purchase(bundle.Id));
+            if (Store.CanRestore) AddButton(actions, "<size=80%>Restore</size>", Store.Restore);
         }
+        else
+        {
+            var none = AddButton(actions, "Locked", null);
+            none.interactable = false;
+        }
+        FitRow(actions);
 
         var pet = PetCatalog.Get(s.Pet);
-        var petButton = AddButton(column, $"<size=85%>Pet: {pet.Label}</size>  <size=55%>(change)</size>", () =>
+        var petButton = AddButton(column, $"<size=85%>Pet: {pet.Label}</size>",
+            () => ShowPets(() => ShowCharacters(back, next, view.Id, true)));
+
+        BackRow(column, back, next);
+        characterScreen = panel;
+        reopenCharacters = () => ShowCharacters(back, next, view.Id);
+        pageStep = step;
+        Open(panel, back, focusPet ? petButton : stepper);
+    }
+
+    /// <summary>The pet screen, in the same style as the kids. Every pet is free.</summary>
+    private void ShowPets(Action back, string viewId = null)
+    {
+        var s = SaveStore.Settings;
+        var chosen = PetCatalog.Get(s.Pet);
+        var view = viewId != null ? PetCatalog.Get(viewId) : chosen;
+        int count = PetCatalog.All.Length;
+        int index = Array.IndexOf(PetCatalog.All, view);
+        bool isChosen = view == chosen;
+
+        var panel = NewScreen("Pet", true);
+        var column = CompactColumn(panel, "PET");
+        Action<int> step = d => ShowPets(back, PetCatalog.All[(index + d + count) % count].Id);
+        var stepper = Stepper(column, view.IsNone ? "No pet" : $"<color=#FFD133>{view.Name}</color>", $"{index + 1} / {count}", step);
+
+        Preview(column, step, view.IsNone ? "Just you" : null);
+        CharacterPreview.ShowPet(view);
+
+        var info = NewText("Info", column, 26, TextAlignmentOptions.Center);
+        info.text = (isChosen ? "<color=#FFD133><b>SELECTED</b></color>\n" : "\n")
+            + (view.IsNone ? "<size=90%>No one tags along.</size>" : $"<size=90%>{view.Name} the {view.Kind} follows you everywhere. Just for fun.</size>");
+        info.color = new Color(1f, 1f, 1f, 0.85f);
+        Size(info, 800f, 96f);
+
+        var choose = AddButton(column, isChosen ? "Chosen" : $"Choose {(view.IsNone ? "no pet" : view.Name)}", () =>
         {
-            s.Pet = PetCatalog.Next(s.Pet).Id;
+            s.Pet = view.Id;
             SaveStore.ApplySettings();
             SaveStore.WriteSettings();
-            ShowCharacters(back, next, true);
+            ShowPets(back, view.Id);
         });
+        choose.interactable = !isChosen;
+        AddButton(column, "Back", back);
+        pageStep = step;
+        Open(panel, back, stepper);
+    }
 
-        Button last;
-        if (next != null)
+    /// <summary>
+    /// Leaderboards from Steam or Game Center. Pick the board (LB / RB, or left / right on its name)
+    /// and who to compare with. Offline, or with no platform, it shows the player's own bests.
+    /// </summary>
+    private void ShowLeaderboards(Action back, int boardIndex = 0, LeaderboardScope scope = LeaderboardScope.Global)
+    {
+        var boards = Leaderboards.All;
+        int count = boards.Length;
+        boardIndex = (boardIndex % count + count) % count;
+        var board = boards[boardIndex];
+        var panel = NewScreen("Leaderboards", true);
+        var column = CompactColumn(panel, "LEADERBOARDS");
+        Action<int> step = d => ShowLeaderboards(back, boardIndex + d, scope);
+        var stepper = Stepper(column, $"<color=#FFD133>{board.Name}</color>", board.Description, step);
+
+        bool online = LeaderboardService.IsAvailable;
+        Button scopeButton = null;
+        if (online)
         {
-            var row = NewChild("Start and Back", column);
-            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 16f;
-            layout.childControlWidth = layout.childControlHeight = true;
-            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
-            var rowElement = row.gameObject.AddComponent<LayoutElement>();
-            rowElement.preferredWidth = 640f;
-            rowElement.preferredHeight = 84f;
-            last = AddButton(row, "Start", next);
-            var backButton = AddButton(row, "Back", back);
-            last.GetComponent<LayoutElement>().preferredWidth = 312f;
-            backButton.GetComponent<LayoutElement>().preferredWidth = 312f;
+            var nextScope = (LeaderboardScope)(((int)scope + 1) % 3);
+            scopeButton = AddButton(column, $"<size=85%>Showing: {ScopeName(scope)}</size>  <size=60%>(change)</size>",
+                () => ShowLeaderboards(back, boardIndex, nextScope));
         }
-        else last = AddButton(column, "Back", back);
-        characterScreen = panel;
-        reopenCharacters = () => ShowCharacters(back, next, false, previewId);
-        Open(panel, back, focusPet ? petButton : focus ?? last);
+
+        var rows = NewText("Rows", column, 30, TextAlignmentOptions.TopLeft);
+        Size(rows, 760f, 470f);
+        rows.textWrappingMode = TextWrappingModes.NoWrap;
+        long? best = Leaderboards.BestFromSave(board, SaveStore.Save);
+        string mine = $"Your best<pos=62%><color=#FFD133>{(best.HasValue && best.Value > 0 ? board.FormatScore(best.Value) : "-")}</color>";
+        if (!online)
+        {
+            rows.text = $"{mine}\n\n<size=80%><color=#FFFFFFAA>Sign in to {PlatformHint()} to see how you rank.</color></size>";
+        }
+        else
+        {
+            rows.text = $"{mine}\n\n<color=#FFFFFFAA>Loading...</color>";
+            var screen = panel;
+            LeaderboardService.Load(board, scope, 10, entries =>
+            {
+                // The answer can arrive after the player left this screen.
+                if (rows == null || current != screen) return;
+                var text = new System.Text.StringBuilder(mine).Append("\n\n");
+                if (entries == null || entries.Count == 0) text.Append("<color=#FFFFFFAA>No scores yet. Be the first!</color>");
+                else
+                    foreach (var e in entries)
+                    {
+                        string line = $"#{e.Rank}<pos=14%>{SafeName(e.Name)}<pos=62%>{board.FormatScore(e.Score)}";
+                        text.AppendLine(e.IsPlayer ? $"<color=#FFD133>{line}</color>" : line);
+                    }
+                rows.text = text.ToString().TrimEnd();
+            });
+        }
+
+        var backend = LeaderboardService.Backend;
+        if (backend != null && backend.HasNativeUI && online)
+            AddButton(column, $"Open {backend.PlatformName}", backend.ShowNativeLeaderboards);
+        AddButton(column, "Back", back);
+        pageStep = step;
+        Open(panel, back, stepper);
+
+        static string ScopeName(LeaderboardScope s) => s == LeaderboardScope.Friends ? "Friends" : s == LeaderboardScope.AroundPlayer ? "Near you" : "Top 10";
+    }
+
+    private static string PlatformHint() => Application.platform == RuntimePlatform.IPhonePlayer ? "Game Center" : "Steam";
+
+    /// <summary>
+    /// Player names come from other people: shown as plain text (no rich-text tags), one line, kept short.
+    /// </summary>
+    private static string SafeName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return "Player";
+        var b = new System.Text.StringBuilder(Math.Min(name.Length, 20));
+        foreach (char c in name)
+        {
+            if (b.Length >= 20) { b.Append('\u2026'); break; }
+            if (char.IsControl(c)) continue;
+            b.Append(c == '<' ? '\u2039' : c == '>' ? '\u203A' : c);
+        }
+        return b.Length == 0 ? "Player" : b.ToString();
+    }
+
+    private static string PriceLabel(string action, string productId)
+    {
+        string price = Store.PriceOf(productId);
+        return string.IsNullOrEmpty(price) ? action : $"{action} <size=75%>{SafeName(price)}</size>";
+    }
+
+    /// <summary>A column with a smaller heading and tighter spacing, for the busier screens.</summary>
+    private static RectTransform CompactColumn(RectTransform panel, string heading)
+    {
+        var column = Column(panel, heading);
+        column.GetComponent<VerticalLayoutGroup>().spacing = 10f;
+        var title = column.Find("Heading");
+        if (title != null)
+        {
+            title.GetComponent<TextMeshProUGUI>().fontSize = 60f;
+            title.GetComponent<LayoutElement>().preferredHeight = 84f;
+        }
+        return column;
+    }
+
+    /// <summary>
+    /// The name with arrows either side. The name is the selectable: left / right on it steps,
+    /// and the arrows are for touch and mouse (skipped by gamepad navigation).
+    /// </summary>
+    private static Selectable Stepper(RectTransform column, string label, string sub, Action<int> step)
+    {
+        var row = NewChild("Stepper", column);
+        var element = row.gameObject.AddComponent<LayoutElement>();
+        element.preferredWidth = 800f;
+        element.preferredHeight = 100f;
+
+        var image = NewImage("Name", row, Color.white);
+        image.sprite = ProceduralSprites.RoundedRect;
+        image.type = Image.Type.Sliced;
+        image.raycastTarget = true;
+        Anchor(image.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 100f));
+        var stepper = image.gameObject.AddComponent<StepperButton>();
+        stepper.targetGraphic = image;
+        stepper.colors = Colors();
+        stepper.Step = step;
+        var text = NewText("Label", image.rectTransform, 42, TextAlignmentOptions.Center);
+        Stretch(text.rectTransform);
+        text.text = $"{label}\n<size=50%><color=#FFFFFFAA>{sub}</color></size>";
+        text.lineSpacing = -18f;
+
+        Arrow(row, "\u25C0", -330f, () => step(-1));
+        Arrow(row, "\u25B6", 330f, () => step(1));
+        return stepper;
+    }
+
+    private static void Arrow(RectTransform row, string glyph, float x, Action onClick)
+    {
+        var image = NewImage(glyph, row, Color.white);
+        image.sprite = ProceduralSprites.RoundedRect;
+        image.type = Image.Type.Sliced;
+        image.raycastTarget = true;
+        Anchor(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, 0f), new Vector2(96f, 96f));
+        var button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.colors = Colors();
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        button.onClick.AddListener(() => onClick());
+        var text = NewText("Glyph", image.rectTransform, 40, TextAlignmentOptions.Center);
+        Stretch(text.rectTransform);
+        text.text = glyph;
+    }
+
+    /// <summary>The model preview; a swipe across it steps too. Shows <paramref name="caption"/> over it.</summary>
+    private static void Preview(RectTransform column, Action<int> step, string caption)
+    {
+        var holder = NewChild("Preview", column);
+        var element = holder.gameObject.AddComponent<LayoutElement>();
+        element.preferredWidth = 360f;
+        element.preferredHeight = 360f;
+        var raw = holder.gameObject.AddComponent<RawImage>();
+        raw.texture = CharacterPreview.Texture;
+        raw.raycastTarget = true;
+        holder.gameObject.AddComponent<SwipeArea>().Step = step;
+        if (!string.IsNullOrEmpty(caption))
+        {
+            var text = NewText("Caption", holder, 34, TextAlignmentOptions.Bottom);
+            Stretch(text.rectTransform);
+            text.text = $"<b>{caption}</b>";
+            text.color = new Color(1f, 1f, 1f, 0.8f);
+        }
+    }
+
+    private static RectTransform ButtonRow(RectTransform column)
+    {
+        var row = NewChild("Actions", column);
+        var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = 16f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+        var rowElement = row.gameObject.AddComponent<LayoutElement>();
+        rowElement.preferredWidth = 640f;
+        rowElement.preferredHeight = 84f;
+        return row;
+    }
+
+    /// <summary>Shares the row's 640 width between its buttons.</summary>
+    private static void FitRow(RectTransform row)
+    {
+        int n = row.childCount;
+        if (n == 0) return;
+        float width = (640f - 16f * (n - 1)) / n;
+        foreach (Transform child in row)
+        {
+            var e = child.GetComponent<LayoutElement>();
+            if (e != null) e.preferredWidth = width;
+            var t = child.GetComponentInChildren<TextMeshProUGUI>();
+            if (t != null && n > 1) t.fontSize = 34f;
+        }
+    }
+
+    /// <summary>Start and Back side by side (New Game), or just Back.</summary>
+    private static void BackRow(RectTransform column, Action back, Action next)
+    {
+        if (next == null)
+        {
+            AddButton(column, "Back", back);
+            return;
+        }
+        var row = ButtonRow(column);
+        AddButton(row, "Start", next);
+        AddButton(row, "Back", back);
+        FitRow(row);
     }
 
     private void ShowStats(Action back)
@@ -607,6 +834,9 @@ public class FrontEnd : MonoBehaviour
         text.text = lines.ToString();
         text.gameObject.AddComponent<LayoutElement>().preferredHeight = 620f;
         text.rectTransform.sizeDelta = new Vector2(780f, 620f);
+        var backend = LeaderboardService.Backend;
+        if (backend != null && backend.HasNativeUI && backend.IsAvailable)
+            AddButton(column, $"Open {backend.PlatformName}", backend.ShowNativeAchievements);
         var backButton = AddButton(column, "Back", back);
         Open(panel, back, backButton);
     }
@@ -655,6 +885,12 @@ public class FrontEnd : MonoBehaviour
             return;
         }
 
+        if (pageStep != null && Time.frameCount != openedFrame && Gamepad.current != null)
+        {
+            if (Gamepad.current.leftShoulder.wasPressedThisFrame) { pageStep(-1); return; }
+            if (Gamepad.current.rightShoulder.wasPressedThisFrame) { pageStep(1); return; }
+        }
+
         // Keep something selected so a gamepad always works, even after a mouse click on empty space.
         var system = EventSystem.current;
         if (system != null && (system.currentSelectedGameObject == null || !system.currentSelectedGameObject.activeInHierarchy) && Gamepad.current != null)
@@ -669,7 +905,7 @@ public class FrontEnd : MonoBehaviour
         var family = InputGlyphs.Current;
         if (family == footerFamily) return;
         footerFamily = family;
-        footer.text = titleContinue != null || onBack == null
+        footer.text = titleContinue != null || onBack == null || family == DeviceFamily.Touch
             ? string.Empty
             : $"{ButtonGlyphs.Confirm(family)}: select      {ButtonGlyphs.Back(family)}: back";
     }
@@ -684,6 +920,7 @@ public class FrontEnd : MonoBehaviour
     {
         if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) return true;
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
+        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame) return true;
         foreach (var pad in Gamepad.all)
             foreach (var control in pad.allControls)
                 if (control is ButtonControl button && !button.synthetic && button.wasPressedThisFrame) return true;
@@ -695,8 +932,11 @@ public class FrontEnd : MonoBehaviour
     private RectTransform NewScreen(string name, bool panelBackground)
     {
         if (current != null) Destroy(current.gameObject);
+        pageStep = null;
+        CharacterPreview.Hide();
         var screen = NewChild(name, root);
         Stretch(screen);
+        screen.gameObject.AddComponent<SafeArea>();
         if (panelBackground)
         {
             var card = NewImage("Panel", screen, Panel);
@@ -892,6 +1132,37 @@ public class FrontEnd : MonoBehaviour
         rt.anchorMax = Vector2.one;
         rt.offsetMin = Vector2.zero;
         rt.offsetMax = Vector2.zero;
+    }
+
+    /// <summary>A button that steps on left / right instead of moving the selection away.</summary>
+    private sealed class StepperButton : Button
+    {
+        public Action<int> Step;
+
+        public override void OnMove(AxisEventData eventData)
+        {
+            if (Step != null && eventData.moveDir == MoveDirection.Left) { Step(-1); eventData.Use(); return; }
+            if (Step != null && eventData.moveDir == MoveDirection.Right) { Step(1); eventData.Use(); return; }
+            base.OnMove(eventData);
+        }
+    }
+
+    /// <summary>A swipe left or right across it steps (touch, or a mouse drag).</summary>
+    private sealed class SwipeArea : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    {
+        public Action<int> Step;
+        private Vector2 start;
+
+        public void OnBeginDrag(PointerEventData e) => start = e.position;
+        public void OnDrag(PointerEventData e) { }
+
+        public void OnEndDrag(PointerEventData e)
+        {
+            var delta = e.position - start;
+            // At least a tenth of the screen, and more sideways than up or down.
+            if (Mathf.Abs(delta.x) < Screen.width * 0.1f || Mathf.Abs(delta.x) < Mathf.Abs(delta.y)) return;
+            Step?.Invoke(delta.x < 0f ? 1 : -1);
+        }
     }
 
     /// <summary>Gently pulses a text's alpha (unscaled time).</summary>

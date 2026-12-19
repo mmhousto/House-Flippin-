@@ -93,6 +93,8 @@ public class GameManager : MonoBehaviour
         session = new GameSession(definitions);
 
         Hud = GameHud.Create();
+        TouchControls.Create();
+        HideStarterAssetsJoysticks();
         cameraDirector = GetComponent<CameraDirector>();
         if (cameraDirector == null) cameraDirector = gameObject.AddComponent<CameraDirector>();
         foreach (var cam in levelCameras) cameraDirector.Manage(cam);
@@ -238,6 +240,8 @@ public class GameManager : MonoBehaviour
         bool newBest = timeAttack.RecordBest(save);
         NoteLevel();
         SaveStore.WriteSave();
+        LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.TimeAttack, timeAttack.Score);
+        LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.TotalFlips, save.TotalFlips);
         TimeController.Instance.Paused = true;
         Juice?.PlaySuccess();
         var device = InputGlyphs.Current;
@@ -413,7 +417,15 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        if (frontEnd != null && frontEnd.IsOpen) return;
+        TouchControls.CardButtons = IsTimeAttack ? timeAttack.IsOver
+            : session.State == SessionState.TimeUp || session.State == SessionState.Finished;
+        if (frontEnd != null && frontEnd.IsOpen)
+        {
+            // A tap that landed as a menu opened isn't meant for the game.
+            TouchControls.ConsumePause();
+            TouchControls.ConsumeRetry();
+            return;
+        }
         bool playing = IsTimeAttack ? timeAttack.IsRunning : session.State == SessionState.Playing;
         if (Time.frameCount != resumedFrame && playing && PausePressed())
         {
@@ -548,6 +560,11 @@ public class GameManager : MonoBehaviour
         if (session.State == SessionState.Finished)
         {
             SaveStore.Save.Finished = true;
+            var finishedSave = SaveStore.Save;
+            if (finishedSave.BestStoryTime <= 0f || session.TotalSeconds < finishedSave.BestStoryTime)
+                finishedSave.BestStoryTime = session.TotalSeconds;
+            LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.StoryTime, HouseFlippin.Core.Leaderboards.ToCentiseconds(session.TotalSeconds));
+            LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.TotalFlips, finishedSave.TotalFlips);
             AchievementService.Check();
             SaveStore.WriteSave();
             var device = InputGlyphs.Current;
@@ -573,7 +590,11 @@ public class GameManager : MonoBehaviour
     private void NoteLevel()
     {
         var save = SaveStore.Save;
-        if (progression.Level > save.PlayerLevel) save.PlayerLevel = progression.Level;
+        if (progression.Level > save.PlayerLevel)
+        {
+            save.PlayerLevel = progression.Level;
+            LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.HighestLevel, save.PlayerLevel);
+        }
         AchievementService.Check();
     }
 
@@ -616,7 +637,8 @@ public class GameManager : MonoBehaviour
     {
         var keyboard = Keyboard.current;
         var gamepad = Gamepad.current;
-        bool retry = (keyboard != null && keyboard.rKey.wasPressedThisFrame) || (gamepad != null && gamepad.buttonNorth.wasPressedThisFrame);
+        bool retry = (keyboard != null && keyboard.rKey.wasPressedThisFrame) || (gamepad != null && gamepad.buttonNorth.wasPressedThisFrame) ||
+                     TouchControls.ConsumeRetry();
         bool menu = PausePressed();
 
         if (IsTimeAttack)
@@ -651,7 +673,17 @@ public class GameManager : MonoBehaviour
     private static bool PausePressed()
     {
         return (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
-               (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
+               (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame) ||
+               TouchControls.ConsumePause();
+    }
+
+    /// <summary>The Starter Assets sample joysticks are replaced by TouchControls.</summary>
+    private static void HideStarterAssetsJoysticks()
+    {
+        foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
+        {
+            if (canvas.name.StartsWith("UI_Canvas_StarterAssetsInputs")) canvas.gameObject.SetActive(false);
+        }
     }
 
     private void CheckFall()

@@ -1,0 +1,190 @@
+# Store setup: App Store, Game Center and Steam
+
+Everything to enter in App Store Connect and Steamworks, plus what to switch on in the project.
+The IDs below are the ones the game sends. A test (`LeaderboardTests.TheStoreDocListsEveryIdToSetUp`)
+fails if a new achievement, leaderboard or product is added in code and not listed here.
+
+- **Apple ID:** 1636753802
+- **Bundle ID:** set *Player Settings > Other Settings > Bundle Identifier* to the one registered for
+  that Apple ID. It is still empty in `ProjectSettings.asset`. Receipt checks compare against it.
+- **Orientation:** landscape only. Portrait is turned off in Player Settings because the HUD,
+  touch controls and menus are laid out for landscape.
+
+## Game Center achievements
+
+Add these under *App Store Connect > your app > Services (Game Center) > Achievements*.
+
+- *Achievable more than once:* **No** for all of them.
+- **Image:** 512x512 or 1024x1024 PNG (needed for each one).
+- **Points:** they total **710**, under Apple's 1,000 limit.
+
+| Achievement ID | Reference name / title | Points | Hidden | Pre-earned description | Earned description |
+| --- | --- | ---: | --- | --- | --- |
+| `houseflippin.achievement.first_flip` | Do a Flip! | 10 | No | Flip anything. | You flipped your first thing. |
+| `houseflippin.achievement.flips_100` | Serial Flipper | 25 | No | Flip 100 things. | You flipped 100 things. |
+| `houseflippin.achievement.flips_1000` | Flip Tycoon | 75 | No | Flip 1,000 things. | You flipped 1,000 things. |
+| `houseflippin.achievement.level_5` | Growth Spurt | 25 | No | Reach level 5. | You reached level 5. |
+| `houseflippin.achievement.level_10` | Big Deal | 50 | No | Reach level 10. | You reached level 10. |
+| `houseflippin.achievement.combo_5` | Chain Reaction | 25 | No | Flip 5 things in one combo. | You flipped 5 things in one combo. |
+| `houseflippin.achievement.speedy` | In a Hurry | 50 | No | Clear a stage with half its time left. | You cleared a stage with half its time left. |
+| `houseflippin.achievement.whole_block` | Block Party | 50 | No | Flip every house on the block. | You flipped every house on the block. |
+| `houseflippin.achievement.mansion` | Lifestyles of the Flipped | 50 | **Yes** | Flip the Mansion. | You flipped the Mansion. |
+| `houseflippin.achievement.factory` | Industrial Revolution | 75 | No | Flip the Factory. | You flipped the Factory. |
+| `houseflippin.achievement.stadium` | Home Field Disadvantage | 75 | **Yes** | Flip the Stadium. | You flipped the Stadium. |
+| `houseflippin.achievement.skyscraper` | Top of the World | 100 | No | Flip the SkyScraper. | You flipped the SkyScraper. |
+| `houseflippin.achievement.finished` | Neighborhood Flipped | 100 | No | Finish the game. | You flipped the whole neighborhood! |
+
+Some achievements also unlock a kid in the game:
+
+| Achievement | Kid it unlocks |
+| --- | --- |
+| Chain Reaction | Badge |
+| Serial Flipper | Porky |
+| Growth Spurt | Koko |
+| Block Party | Gummy |
+| Big Deal | Kitty Niko |
+| Lifestyles of the Flipped | Sunny Niko |
+| Industrial Revolution | Pink Niko |
+| Home Field Disadvantage | Glow Niko |
+| Flip Tycoon | Rosy Niko |
+| Neighborhood Flipped | Space Badge |
+
+The same IDs in upper case (`FIRST_FLIP`, `FLIPS_100`, ...) are the **Steam** achievement API names.
+
+## Game Center leaderboards
+
+Add these under *Leaderboards*.
+
+- Type: **Classic**.
+- Score submission type: **Best score**.
+- Localization: English, with the name below.
+
+| Leaderboard ID | Reference name / display name | Score format type | Sort order | Score range | Steam name |
+| --- | --- | --- | --- | --- | --- |
+| `houseflippin.leaderboard.time_attack` | Time Attack | Integer | High to low | 1 to 10,000,000 | `TimeAttack` |
+| `houseflippin.leaderboard.story_time` | Fastest Story | Elapsed time, to the hundredth of a second | Low to high | 1,000 to 1,000,000,000 | `FastestStory` |
+| `houseflippin.leaderboard.highest_level` | Biggest Kid | Integer | High to low | 1 to 1,000 | `HighestLevel` |
+| `houseflippin.leaderboard.total_flips` | Most Flips | Integer | High to low | 1 to 100,000,000 | `TotalFlips` |
+
+What each board measures:
+
+- **Time Attack:** most points in one Time Attack run.
+- **Fastest Story:** quickest time to finish Story Mode. It is sent in hundredths of a second, which is the Game Center elapsed-time format.
+- **Biggest Kid:** highest level reached.
+- **Most Flips:** things flipped, all time.
+
+The score range is optional. It makes Game Center drop impossible scores, so set it.
+
+## In-app purchases (App Store)
+
+Every product is **Non-Consumable**, so it is bought once and restored on a new device.
+
+- *Display name:* 30 characters at most.
+- *Description:* 45 characters at most, so these are shorter than the in-game text.
+- *Prices:* only a suggestion.
+
+| Product ID | Reference name | Display name | Description (≤ 45 chars) | Suggested price |
+| --- | --- | --- | --- | --- |
+| `houseflippin.kid.space_cadet` | Kid - Space Cadet | Space Cadet | Play as Space Cadet. | $0.99 |
+| `houseflippin.kid.astro_fox` | Kid - Astro Fox | Astro Fox | Play as Astro Fox. | $0.99 |
+| `houseflippin.kid.tbot` | Kid - T-Bot | T-Bot | Play as T-Bot, the robot teddy. | $0.99 |
+| `houseflippin.kid.polka_niko` | Kid - Polka Niko | Polka Niko | Play as Niko in a polka-dot outfit. | $0.99 |
+| `houseflippin.kid.xiao_mao` | Kung Fu - Xiao Mao | Xiao Mao | Play as Xiao Mao from the Kung Fu Pack. | $0.99 |
+| `houseflippin.kid.xiong` | Kung Fu - Xiong | Xiong | Play as Xiong from the Kung Fu Pack. | $0.99 |
+| `houseflippin.kid.jiantou` | Kung Fu - Jiantou | Jiantou | Play as Jiantou from the Kung Fu Pack. | $0.99 |
+| `houseflippin.kid.ci` | Kung Fu - Ci | Ci | Play as Ci from the Kung Fu Pack. | $0.99 |
+| `houseflippin.kid.dashi` | Kung Fu - Dashi | Dashi | Play as Dashi from the Kung Fu Pack. | $0.99 |
+| `houseflippin.pack.kung_fu` | Kung Fu Pack | Kung Fu Pack | All five Kung Fu kids, for less. | $2.99 |
+
+**How the pack works.** The App Store has no bundles of in-app purchases. The **Kung Fu Pack** is
+its own non-consumable: owning it unlocks all five Kung Fu kids, and each kid can also be bought on
+its own. If a player already owns some of the five, the pack still costs the same. Say so in the
+pack's App Store review notes and its promotional text.
+
+Each product also needs:
+
+- A review screenshot. The character screen with that kid showing works.
+- The **Paid Apps** agreement, signed in App Store Connect.
+
+### Turning on purchases in the project (iOS)
+
+1. Install **In-App Purchasing** (`com.unity.purchasing`) with the Package Manager.
+2. Run *Services > In-App Purchasing > Receipt Validation Obfuscator*. Tick **Apple** and generate.
+   This creates `AppleTangle`, which holds Apple's root certificate.
+   - It contains no secret, so it can be committed.
+   - Never paste App Store Connect API keys or shared secrets into the project.
+3. Add `HOUSEFLIPPIN_IAP` to *Player Settings > iOS > Scripting Define Symbols*.
+   This compiles `Assets/Scripts/Store/AppStoreStore.cs`.
+4. In Xcode (or the generated project), make sure the **In-App Purchase** capability is on.
+5. Test with a **Sandbox** tester (*Users and Access > Sandbox*) on a device, then with TestFlight.
+
+**How ownership is decided:**
+
+- Ownership comes only from receipts that pass Unity IAP's Apple validator for this bundle ID.
+- It is never written to the save or settings file, so editing those can't unlock a paid kid.
+- The character screen shows **Restore** on iOS, which Apple requires for non-consumables.
+
+## Game Center in the project (iOS)
+
+`Assets/Scripts/Online/GameCenter.cs` uses Unity's built-in Social API, so no plugin is needed.
+
+1. Turn on **Game Center** for the app in App Store Connect, and add the achievements and leaderboards above.
+2. In Xcode, add the **Game Center** capability.
+3. Run on a device signed into Game Center (a Sandbox account works).
+
+When it is running:
+
+- The game signs in at launch.
+- Achievements already earned in the save are sent once sign-in works.
+- *Leaderboards* and *Achievements* each get an **Open Game Center** button for Apple's own screens.
+
+Unity marks the Social API as obsolete. It still works in this Unity version. Apple's
+**GameKit plugin for Unity** (github.com/apple/unityplugins) is the long-term replacement.
+`GameCenter.cs` is the only file to change if you switch to it.
+
+## Steam
+
+### Achievements and stats
+
+In *Steamworks > Stats & Achievements*, add one achievement per row in the Game Center table.
+
+- **API name:** the upper-case ID (`FIRST_FLIP`, ...).
+- **Display name and description:** the same as Game Center.
+- **Hidden:** set for `MANSION` and `STADIUM`.
+
+### Leaderboards
+
+The game creates them on first use with the right sort order. You can also make them in
+*Stats & Achievements > Leaderboards*:
+
+| Name | Sort method | Display type |
+| --- | --- | --- |
+| `TimeAttack` | Descending | Numeric |
+| `FastestStory` | Ascending | Time (milliseconds) |
+| `HighestLevel` | Descending | Numeric |
+| `TotalFlips` | Descending | Numeric |
+
+Fastest Story is uploaded in milliseconds on Steam. The game converts it.
+
+### Paid kids (DLC)
+
+1. Create one **DLC** app per paid kid. That is nine: Space Cadet, Astro Fox, T-Bot, Polka Niko,
+   and the five Kung Fu kids. Use the names and descriptions from the App Store table.
+2. Create a **Steam bundle** called *Kung Fu Pack* holding the five Kung Fu DLC. Steam prices a bundle
+   for what the player doesn't own yet, so owners of some kids pay less.
+3. Put the DLC app IDs in `DlcAppIds` in `Assets/Scripts/Steam/SteamStore.cs`, keyed by the product IDs above.
+   - The Kung Fu Pack's bundle ID goes in `BundleIds`.
+   - Buying the pack opens its store page in the overlay.
+   - Owning it means owning its five DLC.
+4. Add `HOUSEFLIPPIN_STEAM` to the Windows/Mac scripting defines once Steamworks.NET is in (see MILESTONE3.md).
+
+Ownership on Steam is `SteamApps.BIsDlcInstalled`, checked live and never saved.
+
+## What the leaderboards are, and are not
+
+Scores are worked out on the player's device and sent from there. That is how Game Center and
+Steam leaderboards work without a game server. A determined cheater can post a fake score.
+
+- The score ranges above, Game Center's own checks, and removing entries by hand from App Store
+  Connect / Steamworks are the tools for that.
+- Treat the boards as for fun. Never tie a prize to them.

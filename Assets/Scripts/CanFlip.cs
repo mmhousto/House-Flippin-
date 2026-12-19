@@ -80,7 +80,7 @@ public class CanFlip : MonoBehaviour
             var playerInput = GetComponent<PlayerInput>();
             _flipAction = playerInput != null && playerInput.actions != null ? playerInput.actions.FindAction("Flip") : null;
         }
-        if (_flipAction == null || !_flipAction.IsPressed())
+        if (!TouchControls.FlipHeld && (_flipAction == null || !_flipAction.IsPressed()))
         {
             // Let go: the next hold can flip again.
             _holdTime = 0f;

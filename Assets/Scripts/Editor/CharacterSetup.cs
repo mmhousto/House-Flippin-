@@ -122,14 +122,9 @@ public static class CharacterSetup
             if (bones == null) return problem + " Skipped.";
             RenameBones(instance.transform, bones);
 
-            // Build the avatar from a T-pose, then put the pack's pose back.
-            var pose = instance.GetComponentsInChildren<Transform>(true).ToDictionary(t => t, t => t.localRotation);
-            StraightenArms(bones);
-            var description = Describe(instance, bones);
-            var avatar = AvatarBuilder.BuildHumanAvatar(instance, description);
-            foreach (var kv in pose) kv.Key.localRotation = kv.Value;
-            if (avatar == null || !avatar.isValid || !avatar.isHuman)
-                return "Unity couldn't make a humanoid avatar (see the Console). Skipped (the robot is used instead).";
+            var avatar = BuildAvatar(instance, bones, out string how);
+            if (avatar == null)
+                return "Unity couldn't make a humanoid avatar, even with only the required bones (see the Console). Skipped (the robot is used instead).";
             avatar.name = c.Id;
             string avatarPath = $"{AvatarFolder}/{c.Id}.asset";
             AssetDatabase.DeleteAsset(avatarPath);
@@ -148,12 +143,44 @@ public static class CharacterSetup
 
             string target = $"{ResourcesRoot}/{CharacterCatalog.ResourceFolder}/{c.Id}.prefab";
             PrefabUtility.SaveAsPrefabAsset(instance, target);
-            return $"set up from {Path.GetFileName(path)}{(converted > 0 ? $", {converted} materials converted to URP" : string.Empty)}, saved {target}.";
+            return $"set up from {Path.GetFileName(path)}{how}{(converted > 0 ? $", {converted} materials converted to URP" : string.Empty)}, saved {target}.";
         }
         finally
         {
             Object.DestroyImmediate(instance);
         }
+    }
+
+    /// <summary>
+    /// Builds the humanoid avatar, trying gentler set-ups when Unity refuses one (T-Bot's short robot rig):
+    /// first from a T-pose, then in the pack's own pose, then with only the required bones.
+    /// The pack's pose is put back after every try. Returns null if none worked.
+    /// </summary>
+    private static Avatar BuildAvatar(GameObject instance, Dictionary<string, Transform> bones, out string how)
+    {
+        var pose = instance.GetComponentsInChildren<Transform>(true).ToDictionary(t => t, t => t.localRotation);
+        var required = bones.Where(kv => BoneNames.Any(b => b.required && b.human == kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+        var tries = new (string how, bool straighten, Dictionary<string, Transform> map)[]
+        {
+            (string.Empty, true, bones),
+            (" (in its own pose)", false, bones),
+            (" (required bones only)", true, required),
+            (" (required bones only, in its own pose)", false, required),
+        };
+        foreach (var attempt in tries)
+        {
+            if (attempt.straighten) StraightenArms(attempt.map);
+            var avatar = AvatarBuilder.BuildHumanAvatar(instance, Describe(instance, attempt.map));
+            foreach (var kv in pose) kv.Key.localRotation = kv.Value;
+            if (avatar != null && avatar.isValid && avatar.isHuman)
+            {
+                how = attempt.how;
+                return avatar;
+            }
+            if (avatar != null) Object.DestroyImmediate(avatar);
+        }
+        how = null;
+        return null;
     }
 
     /// <summary>

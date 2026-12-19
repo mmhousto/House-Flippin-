@@ -85,6 +85,7 @@ namespace HouseFlippin.Core.Tests
         {
             foreach (DeviceFamily family in System.Enum.GetValues(typeof(DeviceFamily)))
             {
+                if (family == DeviceFamily.Touch) continue; // the on-screen FLIP button isn't rebound
                 string path = family == DeviceFamily.Keyboard ? "<Keyboard>/e" : "<Gamepad>/rightShoulder";
                 Assert.AreEqual(ButtonGlyphs.Flip(family), BindingOverrides.ControlName(path, family), family.ToString());
             }

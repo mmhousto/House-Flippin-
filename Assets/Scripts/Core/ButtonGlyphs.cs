@@ -8,6 +8,8 @@ namespace HouseFlippin.Core
         PlayStation,
         Switch,
         GenericGamepad,
+        /// <summary>A touch screen (phones, tablets): prompts name the on-screen buttons.</summary>
+        Touch,
     }
 
     /// <summary>
@@ -33,6 +35,7 @@ namespace HouseFlippin.Core
             switch (device)
             {
                 case DeviceFamily.Keyboard: return "E";
+                case DeviceFamily.Touch: return "FLIP";
                 case DeviceFamily.Xbox: return "RB";
                 case DeviceFamily.PlayStation: return "R1";
                 case DeviceFamily.Switch: return "R";
@@ -45,6 +48,7 @@ namespace HouseFlippin.Core
             switch (device)
             {
                 case DeviceFamily.Keyboard: return "Esc";
+                case DeviceFamily.Touch: return "MENU"; // the on-screen button on result cards
                 case DeviceFamily.Xbox: return "Menu";
                 case DeviceFamily.PlayStation: return "Options";
                 case DeviceFamily.Switch: return "+";
@@ -58,6 +62,7 @@ namespace HouseFlippin.Core
             switch (device)
             {
                 case DeviceFamily.Keyboard: return "R";
+                case DeviceFamily.Touch: return "RETRY"; // the on-screen button on result cards
                 case DeviceFamily.Xbox: return "Y";
                 case DeviceFamily.PlayStation: return "Triangle";
                 case DeviceFamily.Switch: return "X";
@@ -65,7 +70,8 @@ namespace HouseFlippin.Core
             }
         }
 
-        public static string FlipPrompt(DeviceFamily device) => $"Press {Flip(device)} to FLIP!";
+        public static string FlipPrompt(DeviceFamily device) =>
+            device == DeviceFamily.Touch ? "Tap FLIP!" : $"Press {Flip(device)} to FLIP!";
 
         /// <summary>Menu "select": Unity's UI submit is the bottom face button.</summary>
         public static string Confirm(DeviceFamily device)
@@ -73,6 +79,7 @@ namespace HouseFlippin.Core
             switch (device)
             {
                 case DeviceFamily.Keyboard: return "Enter";
+                case DeviceFamily.Touch: return "Tap";
                 case DeviceFamily.Xbox: return "A";
                 case DeviceFamily.PlayStation: return "Cross";
                 case DeviceFamily.Switch: return "B";
@@ -86,6 +93,7 @@ namespace HouseFlippin.Core
             switch (device)
             {
                 case DeviceFamily.Keyboard: return "Esc";
+                case DeviceFamily.Touch: return "Back";
                 case DeviceFamily.Xbox: return "B";
                 case DeviceFamily.PlayStation: return "Circle";
                 case DeviceFamily.Switch: return "A";

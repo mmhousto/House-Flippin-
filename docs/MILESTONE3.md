@@ -54,21 +54,28 @@ The main menu's Level Select is replaced by two modes:
 - If a street can't be reached without going through something, the report says which.
 
 ### Characters: fed-up kids
-The hero is a fed-up kid who has had enough and must flip something. The old realtors and tinted robots are gone. There are 16 kids from the imported packs (Niko & Capyta, TeddySuitKid, TeddySuitKid2099 and the Kung Fu Pack), listed in `Assets/Scripts/Core/CharacterCatalog.cs`. The names and blurbs are made up, so change them freely. They're all purely cosmetic.
+The hero is a fed-up kid who has had enough and must flip something. The old realtors and tinted robots are gone. There are 22 kids from the imported packs (Niko & Capyta, TeddySuitKid, TeddySuitKid2099 and the Kung Fu Pack), listed in `Assets/Scripts/Core/CharacterCatalog.cs`. The names and blurbs are made up, so change them freely. They're all purely cosmetic.
 
 | How you get them | Characters |
 | --- | --- |
-| Free | **Niko** (the default, with her angry face on), **Foxy**, **Xiao Mao** |
-| Achievements | **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Koko** (Growth Spurt), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Xiong** (Lifestyles of the Flipped), **Jiantou** (Industrial Revolution), **Ci** (Home Field Disadvantage), **Dashi** (Neighborhood Flipped) |
+| Free | **Niko** (the default, with her angry face on), **Foxy**, **Bubbles** |
+| Achievements | **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Koko** (Growth Spurt), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Pink Niko** (Industrial Revolution), **Glow Niko** (Home Field Disadvantage), **Rosy Niko** (Flip Tycoon), **Space Badge** (Neighborhood Flipped) |
 | Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Polka Niko** |
+| Store: Kung Fu Pack | **Xiao Mao**, **Xiong**, **Jiantou**, **Ci**, **Dashi**. Each one on its own, or all five in the pack. |
+
+Every ID to enter in App Store Connect and Steamworks (achievements, leaderboards, products) is in [STORES.md](STORES.md).
 
 - **Set up once:** run **House Flippin > Set Up Characters and Pets**, then commit what it makes and changes:
   - `Resources/Characters/{ID}.prefab` and `Characters/Avatars/{ID}.asset` for each kid.
   - The packs' materials, which it converts from Built-in Standard (pink in URP) to URP Lit.
 
-  For each kid it copies the pack prefab, removes the pack's demo scripts (they use the old Input Manager and would throw errors), and sets the face or outfit. It renames the bones with a `Kid_` prefix, because the robot's skeleton under the player also has a "Head". Then it builds a humanoid avatar with the arms raised into a T-pose. Bones are found by name for the Generic rigs, or taken from the model's own avatar for the Kung Fu Pack. The pack FBX import settings aren't changed. If a kid can't be set up, the report says why and the player shows as the robot.
+  For each kid it copies the pack prefab, removes the pack's demo scripts (they use the old Input Manager and would throw errors), and sets the face or outfit. It renames the bones with a `Kid_` prefix, because the robot's skeleton under the player also has a "Head". Then it builds a humanoid avatar with the arms raised into a T-pose. If Unity refuses that, it tries again in the pack's own pose, then with only the required bones; the report says which worked. This is for T-Bot, which failed the first run. Bones are found by name for the Generic rigs, or taken from the model's own avatar for the Kung Fu Pack. The pack FBX import settings aren't changed. If a kid can't be set up, the report says why and the player shows as the robot.
 - **How they look in game:** `PlayerLook` hides the robot, scales the kid to the robot's height and switches the player's Animator to the kid's avatar.
-- **Select screen:** a 4-column grid. Each button says SELECTED, LOCKED or STORE in words, not just colour. Picking a locked kid shows how to unlock it: the achievement, a "secret achievement" for hidden ones, or the store.
+- **Select screen:** one kid at a time, with the name on top and a turning 3D model below it (`CharacterPreview` renders it to a texture on its own layer, 31, with its own light).
+  - Step with the arrows, left and right on the name, LB and RB, or a swipe across the model.
+  - The status line says SELECTED, UNLOCKED or how to unlock, in words and not just colour. Hidden achievements read "Earn a secret achievement".
+  - Paid kids show **Buy** (with the store's price) and, for the Kung Fu kids, **Pack**. On iOS they also show **Restore**.
+  - **Pet** opens a pet screen in the same style.
 - **Locks are enforced in game:** if the settings name a locked kid (an edited file, or a refunded purchase), the default is worn instead.
 
 ### Store (in-app purchases, not live yet)
@@ -79,12 +86,43 @@ The hero is a fed-up kid who has had enough and must flip something. The old rea
   2. Fill in the product ID to DLC App ID table at the top of the file.
 
   This code has not been compiled against Steamworks.NET here.
+- **App Store:** `Assets/Scripts/Store/AppStoreStore.cs` uses Unity IAP and validates every receipt against Apple's certificate for this app's bundle ID. It is compiled only with `HOUSEFLIPPIN_IAP`. The setup steps are in [STORES.md](STORES.md).
+- **Kung Fu Pack:** each Kung Fu kid is its own product, and `houseflippin.pack.kung_fu` unlocks all five. On Steam the pack is a Steam bundle of the five DLC.
+
+### Leaderboards (Steam and Game Center)
+- Four boards (`Assets/Scripts/Core/Leaderboards.cs`):
+  - Time Attack (best score)
+  - Fastest Story (story finish time)
+  - Biggest Kid (highest level)
+  - Most Flips (all time)
+- Scores are sent when a run, a level-up or the story ends. Bests already in the save are sent once the player signs in.
+- **In-game screen:** *Leaderboards* on the main menu.
+  - Change board with the arrows, LB / RB or a swipe.
+  - The board can show the top 10, friends, or players near you.
+  - With no platform signed in, it shows your own bests.
+  - Player names from the platform are shown as plain text: rich-text tags are neutralised and names are cut to 20 characters.
+- **iOS:** `GameCenter.cs` signs in at launch, sends achievements and scores, and adds **Open Game Center** to the Leaderboards and Achievements screens.
+- **Steam:** `SteamLeaderboards.cs` (with `HOUSEFLIPPIN_STEAM`).
+- Scores are sent from the player's device, so the boards are for fun (see [STORES.md](STORES.md)).
+
+### Touch and controller
+- **Touch controls** (`TouchControls.cs`) appear on phones and tablets, and on any device once the screen is touched. They hide in menus.
+  - A floating joystick on the left half. Push it all the way to run.
+  - **FLIP** and **JUMP** buttons on the right. FLIP works with Hold to flip.
+  - A pause button under the XP bar.
+  - **RETRY** and **MENU** buttons on the time-up and result cards.
+- The Starter Assets sample joysticks in the scene are switched off at runtime.
+- Prompts say "Tap FLIP!" and the footer hides on touch. The title says "Tap to start" and accepts a tap.
+- The HUD, menus and touch controls stay inside the screen's safe area (notches and the home bar). The game is landscape only.
+- **Quit** is hidden on phones and tablets: Apple doesn't allow it.
+- Every screen works with a controller. The one-at-a-time screens step with left and right on the name, or LB / RB.
 - Achievement kids follow the achievements, which come from the save's stats like the achievements themselves.
 
 ### Pets (Animals FREE)
 - On the character screen, **Pet** cycles through: no pet, Biscuit the dog, Mittens the cat, Nugget the chicken, Waddles the penguin and Stripes the tiger (`Assets/Scripts/Core/PetCatalog.cs`).
 - The setup tool copies each animal to `Resources/Pets/{ID}.prefab` with only its model and Animator. The pack's movement, input and camera scripts are left out.
 - `PlayerPet` keeps the pet just behind the player: it walks, runs to catch up, snaps back if it falls far behind, and grows with the player. It has no collider, so it never blocks a flip.
+- **Pet screen:** one pet at a time with the same 3D preview, arrows, swipe and LB / RB.
 - **Where to pick:** New Game now opens "Pick your kid" before starting, and the main menu has a Character button. The choice is saved in settings, so it survives New Game. The selected character is labelled "SELECTED", not only by colour.
 - **Security:** only an ID from the catalog is ever read from or written to the settings file. Anything else falls back to Flip.
 - **Security:** characters and pets are loaded from Resources only by catalog ID, never by a name read from the settings file. The setup tool strips the animal pack's scripts from the prefabs the game uses.
@@ -153,10 +191,12 @@ Controls can be rebound under Options > Controls (Milestone 2).
 3. Check the Stats screen layout with all the stages listed.
 4. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
 5. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
-6. Run Set Up Characters and Pets and read the report. Every kid should be set up, with materials converted. Start a New Game: Niko should be the default, with her angry face. Try Foxy and Xiao Mao: each should walk, run, jump and flip with their arms at their sides, and no pack script should log errors. Locked kids should show how to unlock them. Earn Chain Reaction (5-flip combo) and Badge should unlock. Try each pet.
+6. Run Set Up Characters and Pets and read the report. Every kid should be set up, with materials converted. Start a New Game: Niko should be the default, with her angry face. Try Foxy and Xiao Mao: each should walk, run, jump and flip with their arms at their sides, and no pack script should log errors. Locked kids should show how to unlock them. Earn Chain Reaction (5-flip combo) and Badge should unlock. Step through the kids with the arrows, LB/RB and a mouse drag across the model: each should turn slowly below its name. Open Pet and do the same.
 7. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
 8. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
 9. Turn Screen flashes off and flip a house: there should be no white flash.
 10. Flip a neighbor's house towards its fence: it should go through, not hang on it. Grow big and walk over props and fences: they shouldn't stop you.
 11. Flip a few props and houses: each should go over backwards, away from you, and roll onto its side. Stand where it lands: it shouldn't stop on you or trap you.
-12. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.
+12. Turn on *Edit > Project Settings > Editor > Simulator* or use the Device Simulator (an iPhone, landscape). Check the joystick, FLIP (and Hold to flip), JUMP and pause buttons, the RETRY / MENU buttons when time runs out, the notch, and that Quit is gone. Then pick up a controller and check that the touch controls hide and the prompts switch.
+13. Open Leaderboards from the main menu: with no Steam or Game Center it should show your own bests.
+14. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.

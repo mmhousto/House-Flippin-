@@ -34,6 +34,8 @@ namespace HouseFlippin.Core
         public int BestCombo;
         /// <summary>Highest Time Attack score.</summary>
         public long BestTimeAttack;
+        /// <summary>Fastest whole Story Mode run, in seconds (0 = not finished yet).</summary>
+        public float BestStoryTime;
         /// <summary>A stage was cleared with at least half its time left.</summary>
         public bool FastClear;
         /// <summary>One bit per house number (0-52) that has ever been flipped.</summary>
@@ -133,6 +135,7 @@ namespace HouseFlippin.Core
                 .Field("finished", save.Finished)
                 .Field("bestCombo", save.BestCombo)
                 .Field("bestTimeAttack", save.BestTimeAttack)
+                .Field("bestStoryTime", save.BestStoryTime)
                 .Field("fastClear", save.FastClear)
                 .Field("flippedHouses", save.FlippedHouses)
                 .BeginArray("achievements");
@@ -190,6 +193,7 @@ namespace HouseFlippin.Core
             save.Finished = MiniJson.Bool(obj, "finished", false);
             save.BestCombo = (int)Clamp(MiniJson.Number(obj, "bestCombo", 0), 0, 100000);
             save.BestTimeAttack = (long)Clamp(MiniJson.Number(obj, "bestTimeAttack", 0), 0, 1e12);
+            save.BestStoryTime = (float)Clamp(MiniJson.Number(obj, "bestStoryTime", 0), 0, 1e7);
             save.FastClear = MiniJson.Bool(obj, "fastClear", false);
             save.FlippedHouses = (long)Clamp(MiniJson.Number(obj, "flippedHouses", 0), 0, (double)(1L << 53));
             // Only achievements this game knows, each once; anything else in the file is dropped.

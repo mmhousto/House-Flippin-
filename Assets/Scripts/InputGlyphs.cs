@@ -8,6 +8,8 @@ public static class InputGlyphs
     {
         get
         {
+            // A touch screen counts while it is the last thing touched (a phone, or a tablet with a pad paired).
+            if (TouchControls.LastInputWasTouch) return DeviceFamily.Touch;
             // PlayerInput switches to whichever device was used last.
             if (PlayerInput.all.Count > 0)
             {
