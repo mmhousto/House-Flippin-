@@ -131,6 +131,13 @@ namespace HouseFlippin.Core.Tests
             CollectionAssert.AreEquivalent(new[] { "NIKO", "KOALA", "NIKOPINK" }, free);
             Assert.AreEqual("NIKO", CharacterCatalog.DefaultId);
             Assert.AreEqual("Koko", CharacterCatalog.Get("KOALA").Name);
+            // The main characters (title screen, key art) are both free and set up from a model.
+            CollectionAssert.AreEqual(new[] { "NIKO", "KOALA" }, MainCharacters.All);
+            foreach (var id in MainCharacters.All)
+            {
+                Assert.AreEqual(UnlockKind.Free, CharacterCatalog.Get(id).Unlock, id);
+                Assert.IsTrue(CharacterCatalog.Get(id).HasModel, id);
+            }
         }
 
         [Test]

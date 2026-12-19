@@ -9,7 +9,8 @@ fails if a new achievement, leaderboard or product is added in code and not list
   that Apple ID. It is still empty in `ProjectSettings.asset`. Receipt checks compare against it.
 - **Store art:** Niko and Koko are the main characters. Feature them on the app icon, the App Store
   and Steam feature graphics, capsules and posters. You start with them (and Pink Niko); every
-  other kid is unlocked with an achievement or bought.
+  other kid is unlocked with an achievement or bought. **House Flippin > Capture Key Art** renders them at
+  store sizes (see MILESTONE3.md).
 - **Orientation:** landscape only. Portrait is turned off in Player Settings because the HUD,
   touch controls and menus are laid out for landscape.
 

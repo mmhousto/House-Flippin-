@@ -77,3 +77,6 @@ crashlytics-build.properties
 !/CI/**/*.csproj
 /CI/**/bin/
 /CI/**/obj/
+
+# Renders from House Flippin > Capture Key Art (large PNGs; keep finished art elsewhere)
+/[Kk]ey[Aa]rt/

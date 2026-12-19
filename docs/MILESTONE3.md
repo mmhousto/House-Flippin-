@@ -63,7 +63,20 @@ The hero is a fed-up kid who has had enough and must flip something. The old rea
 | Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Polka Niko** |
 | Store: Kung Fu Pack | **Xiao Mao**, **Xiong**, **Jiantou**, **Ci**, **Dashi**. Each one on its own, or all five in the pack. |
 
-**Niko and Koko are the game's two main characters.** Use them for the app icon, feature graphics, store capsules, posters and the trailer. Niko is the default kid, Koko is her best friend, and both are free from the start.
+**Niko and Koko are the game's two main characters.** Use them for the app icon, feature graphics, store capsules, posters and the trailer. Niko is the default kid, Koko is her best friend, and both are free from the start (`MainCharacters` in `CharacterCatalog.cs`).
+
+- **Title screen:** Niko stands left of the logo and Koko right, turned toward it, with their names below. They take turns doing a flip. Each is its own `CharacterPreview` slot. If a kid isn't set up, the title simply leaves them out.
+- **Key art:** **House Flippin > Capture Key Art (Niko and Koko)** renders them with the game's own idle and flip animations, the same height, with a key, fill and rim light. Each shot is saved with a clear background and again on sky blue (`_Sky`), in `KeyArt/` next to `Assets`. That folder is git-ignored because the PNGs are large.
+
+  | File | Size | For |
+  | --- | --- | --- |
+  | `Niko_Idle`, `Koko_Idle` | 2048 x 2048 | App icon, avatars, social |
+  | `Niko_Flip`, `Koko_Flip` | 2048 x 2048 | Stickers, posters, trailer end card |
+  | `NikoKoko_Wide`, `NikoKoko_Flip_Wide` | 3840 x 2160 | Feature graphics, Steam main capsule and header (crop), press kit |
+  | `NikoKoko_Poster` | 2160 x 3240 | Posters, Steam library capsule (600 x 900) and vertical capsule |
+  | `NikoKoko_Hero` | 3840 x 1240 | Steam library hero (Steam wants no logo or text on it) |
+
+  The iOS app icon must be opaque, so use a `_Sky` image or put a clear one over your own background. If the clear images come out opaque, the dialog says so: turn off HDR and post-processing in the URP asset's camera settings.
 
 Every ID to enter in App Store Connect and Steamworks (achievements, leaderboards, products) is in [STORES.md](STORES.md).
 
@@ -200,5 +213,6 @@ Controls can be rebound under Options > Controls (Milestone 2).
 10. Flip a neighbor's house towards its fence: it should go through, not hang on it. Grow big and walk over props and fences: they shouldn't stop you.
 11. Flip a few props and houses: each should go over backwards, away from you, and roll onto its side. Stand where it lands: it shouldn't stop on you or trap you.
 12. Turn on *Edit > Project Settings > Editor > Simulator* or use the Device Simulator (an iPhone, landscape). Check the joystick, FLIP (and Hold to flip), JUMP and pause buttons, the RETRY / MENU buttons when time runs out, the notch, and that Quit is gone. Then pick up a controller and check that the touch controls hide and the prompts switch.
-13. Open Leaderboards from the main menu: with no Steam or Game Center it should show your own bests.
-14. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.
+13. On the title screen, Niko and Koko should stand either side of the logo, facing it, and take turns flipping. Run House Flippin > Capture Key Art and open the PNGs.
+14. Open Leaderboards from the main menu: with no Steam or Game Center it should show your own bests.
+15. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.

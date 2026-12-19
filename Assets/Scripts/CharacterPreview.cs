@@ -1,44 +1,62 @@
+using System.Collections.Generic;
 using HouseFlippin.Core;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// The turning 3D model on the character and pet screens. A small camera far below the town renders
-/// only the preview layer into a texture with a clear background, and the menu shows that texture.
+/// A 3D model shown in a menu: the turning kid or pet on the character screens, and Niko and Koko on
+/// the title screen. Each slot is a small camera far below the town that renders only the preview layer
+/// into its own texture with a clear background; the menu shows that texture.
 /// Uses unscaled time, so it keeps moving while the game is paused behind the menu.
 /// </summary>
 public class CharacterPreview : MonoBehaviour
 {
-    /// <summary>An unnamed layer, used only by the preview (the town never uses it).</summary>
-    private const int PreviewLayer = 31;
+    /// <summary>The character and pet screens.</summary>
+    public const int Main = 0;
+    /// <summary>The title screen's two main characters.</summary>
+    public const int TitleLeft = 1, TitleRight = 2;
+
+    /// <summary>An unnamed layer, used only by the previews (the town never uses it).</summary>
+    public const int PreviewLayer = 31;
     private static readonly Vector3 Stage = new Vector3(0f, -4000f, 0f);
     private static readonly int Grounded = Animator.StringToHash("Grounded");
     private static readonly int Speed = Animator.StringToHash("Speed");
     private static readonly int MotionSpeed = Animator.StringToHash("MotionSpeed");
+    private static readonly int Flip = Animator.StringToHash("Flip");
 
-    private static CharacterPreview instance;
+    private static readonly Dictionary<int, CharacterPreview> slots = new Dictionary<int, CharacterPreview>();
+    private static Light sharedLight;
 
     private Camera cam;
     private RenderTexture texture;
     private GameObject model;
+    private Animator animator;
     private string shown;
     private float spin;
+    private float yaw, sway = 40f;
+    private float flipEvery, flipTimer;
 
-    /// <summary>The texture the menu draws (created on first use).</summary>
-    public static RenderTexture Texture => Get().texture;
-
-    private static CharacterPreview Get()
+    /// <summary>The preview in this slot (created on first use).</summary>
+    public static CharacterPreview Slot(int slot)
     {
-        if (instance != null) return instance;
-        var go = new GameObject("Character Preview");
-        go.transform.position = Stage;
-        instance = go.AddComponent<CharacterPreview>();
-        return instance;
+        if (slots.TryGetValue(slot, out var p) && p != null) return p;
+        var go = new GameObject("Character Preview " + slot);
+        // Slots stand 100 m apart, beyond each other's cameras.
+        go.transform.position = Stage + new Vector3(slot * 100f, 0f, 0f);
+        p = go.AddComponent<CharacterPreview>();
+        slots[slot] = p;
+        return p;
     }
+
+    /// <summary>The character and pet screens' texture.</summary>
+    public static RenderTexture Texture => Slot(Main).texture;
+
+    /// <summary>This slot's texture, for a RawImage.</summary>
+    public RenderTexture Output => texture;
 
     private void Awake()
     {
-        texture = new RenderTexture(768, 768, 24, RenderTextureFormat.ARGB32) { name = "Character Preview", antiAliasing = 2 };
+        texture = new RenderTexture(768, 768, 24, RenderTextureFormat.ARGB32) { name = name, antiAliasing = 2 };
 
         var camGo = new GameObject("Preview Camera");
         camGo.transform.SetParent(transform, false);
@@ -56,75 +74,120 @@ public class CharacterPreview : MonoBehaviour
         var data = cam.GetUniversalAdditionalCameraData();
         data.renderPostProcessing = false;
 
-        // Its own light, so the model is lit the same in every scene (the town's lighting is baked).
-        var key = new GameObject("Preview Light").AddComponent<Light>();
-        key.transform.SetParent(transform, false);
-        key.transform.localRotation = Quaternion.Euler(30f, -30f, 0f);
-        key.type = LightType.Directional;
-        key.intensity = 1.3f;
-        key.cullingMask = 1 << PreviewLayer;
-        key.shadows = LightShadows.None;
+        // One light for every slot, so the models are lit the same in every scene (the town's lighting
+        // is baked). Directional lights reach every slot, so a second one would double the brightness.
+        if (sharedLight == null)
+        {
+            sharedLight = new GameObject("Preview Light").AddComponent<Light>();
+            sharedLight.transform.SetParent(transform, false);
+            sharedLight.transform.rotation = Quaternion.Euler(30f, 210f, 0f); // from the front, above and to the viewer's left
+            sharedLight.type = LightType.Directional;
+            sharedLight.intensity = 1.3f;
+            sharedLight.cullingMask = 1 << PreviewLayer;
+            sharedLight.shadows = LightShadows.None;
+        }
     }
 
     private void OnDestroy()
     {
-        if (instance == this) instance = null;
+        foreach (var kv in slots)
+            if (kv.Value == this) { slots.Remove(kv.Key); break; }
         if (texture != null) texture.Release();
     }
 
-    /// <summary>Shows a kid (on the player's animations), or hides the preview with null.</summary>
+    /// <summary>
+    /// How the model stands: <paramref name="yawDegrees"/> turns it (positive to its left), it sways by
+    /// <paramref name="swayDegrees"/> either side, and every <paramref name="flipSeconds"/> it does the flip
+    /// animation (0 for never).
+    /// </summary>
+    public void Pose(float yawDegrees, float swayDegrees, float flipSeconds = 0f, float firstFlipAfter = 0f)
+    {
+        yaw = yawDegrees;
+        sway = swayDegrees;
+        flipEvery = flipSeconds;
+        flipTimer = firstFlipAfter > 0f ? firstFlipAfter : flipSeconds;
+    }
+
+    /// <summary>Shows a kid on the character screen (on the player's animations), or hides it with null.</summary>
     public static void ShowCharacter(CharacterDef character)
     {
-        var p = Get();
-        string key = character == null ? null : "kid:" + character.Id;
-        if (key == p.shown && p.cam.enabled) return;
-        p.Clear();
-        p.shown = key;
-        if (character == null || !character.HasModel) { p.cam.enabled = false; return; }
-        // The ID comes from the catalog, never straight from a file, so only shipped prefabs load.
-        var prefab = Resources.Load<GameObject>(CharacterCatalog.ResourceFolder + "/" + character.Id);
-        if (prefab == null) { p.cam.enabled = false; return; }
-        p.Spawn(prefab, PlayerController());
+        var p = Slot(Main);
+        p.Pose(0f, 40f);
+        p.Show(character);
     }
 
-    /// <summary>Shows a pet, or hides the preview for "No pet".</summary>
+    /// <summary>Shows a pet on the pet screen, or hides it for "No pet".</summary>
     public static void ShowPet(PetDef pet)
     {
-        var p = Get();
-        string key = pet == null ? null : "pet:" + pet.Id;
-        if (key == p.shown && p.cam.enabled) return;
-        p.Clear();
-        p.shown = key;
-        if (pet == null || pet.IsNone) { p.cam.enabled = false; return; }
-        var prefab = Resources.Load<GameObject>(PetCatalog.ResourceFolder + "/" + pet.Id);
-        if (prefab == null) { p.cam.enabled = false; return; }
-        p.Spawn(prefab, null);
+        var p = Slot(Main);
+        p.Pose(0f, 40f);
+        p.Show(pet);
     }
 
-    /// <summary>Stops rendering (the menu screen closed).</summary>
-    public static void Hide()
+    /// <summary>Shows a kid in this slot (on the player's animations), or hides it with null.</summary>
+    public void Show(CharacterDef character)
     {
-        if (instance == null) return;
-        instance.Clear();
-        instance.shown = null;
-        instance.cam.enabled = false;
+        string key = character == null ? null : "kid:" + character.Id;
+        if (key == shown && cam.enabled) return;
+        Clear();
+        shown = key;
+        if (character == null || !character.HasModel) { cam.enabled = false; return; }
+        // The ID comes from the catalog, never straight from a file, so only shipped prefabs load.
+        var prefab = Resources.Load<GameObject>(CharacterCatalog.ResourceFolder + "/" + character.Id);
+        if (prefab == null) { cam.enabled = false; return; }
+        Spawn(prefab, PlayerController());
     }
 
-    /// <summary>True when a model is showing (false when its prefab isn't set up yet).</summary>
-    public static bool HasModel => instance != null && instance.model != null;
+    /// <summary>Shows a pet in this slot, or hides it for "No pet".</summary>
+    public void Show(PetDef pet)
+    {
+        string key = pet == null ? null : "pet:" + pet.Id;
+        if (key == shown && cam.enabled) return;
+        Clear();
+        shown = key;
+        if (pet == null || pet.IsNone) { cam.enabled = false; return; }
+        var prefab = Resources.Load<GameObject>(PetCatalog.ResourceFolder + "/" + pet.Id);
+        if (prefab == null) { cam.enabled = false; return; }
+        Spawn(prefab, null);
+    }
+
+    /// <summary>Stops the character screen's preview (the screen closed).</summary>
+    public static void Hide() => HideSlot(Main);
+
+    /// <summary>Stops every preview (the title screen closed, or a menu closed).</summary>
+    public static void HideAll()
+    {
+        foreach (var p in slots.Values) if (p != null) p.Stop();
+    }
+
+    public static void HideSlot(int slot)
+    {
+        if (slots.TryGetValue(slot, out var p) && p != null) p.Stop();
+    }
+
+    public void Stop()
+    {
+        Clear();
+        shown = null;
+        cam.enabled = false;
+    }
+
+    /// <summary>True when this slot shows a model (false when its prefab isn't set up yet).</summary>
+    public bool HasModel => model != null;
 
     private void Spawn(GameObject prefab, RuntimeAnimatorController controller)
     {
         model = Instantiate(prefab, transform);
         model.transform.localPosition = Vector3.zero;
-        model.transform.localRotation = Quaternion.identity; // the kids face +Z, toward the camera
+        model.transform.localRotation = Quaternion.Euler(0f, yaw, 0f); // the kids face +Z, toward the camera
         PlayerPet.StripToModel(model);
         foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = PreviewLayer;
 
-        var animator = model.GetComponentInChildren<Animator>();
+        animator = model.GetComponentInChildren<Animator>();
         if (animator != null)
         {
             if (controller != null) animator.runtimeAnimatorController = controller;
+            animator.enabled = true;
             animator.updateMode = AnimatorUpdateMode.UnscaledTime;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.applyRootMotion = false;
@@ -153,29 +216,43 @@ public class CharacterPreview : MonoBehaviour
     {
         if (model == null) return;
         spin += Time.unscaledDeltaTime * 35f;
-        model.transform.localRotation = Quaternion.Euler(0f, Mathf.Sin(spin * Mathf.Deg2Rad) * 40f, 0f);
+        model.transform.localRotation = Quaternion.Euler(0f, yaw + Mathf.Sin(spin * Mathf.Deg2Rad) * sway, 0f);
+
+        if (flipEvery > 0f && animator != null)
+        {
+            flipTimer -= Time.unscaledDeltaTime;
+            if (flipTimer <= 0f)
+            {
+                flipTimer = flipEvery;
+                SetIfPresent(animator, Flip, null);
+            }
+        }
     }
 
     private void Clear()
     {
         if (model != null) Destroy(model);
         model = null;
+        animator = null;
     }
 
     private static RuntimeAnimatorController PlayerController()
     {
         var player = GameObject.FindGameObjectWithTag("Player");
-        var animator = player != null ? player.GetComponent<Animator>() : null;
-        return animator != null ? animator.runtimeAnimatorController : null;
+        var playerAnimator = player != null ? player.GetComponent<Animator>() : null;
+        return playerAnimator != null ? playerAnimator.runtimeAnimatorController : null;
     }
 
+    /// <summary>Sets a parameter only if the controller has it (null fires a trigger).</summary>
     private static void SetIfPresent(Animator animator, int hash, object value)
     {
+        if (animator.runtimeAnimatorController == null) return;
         foreach (var p in animator.parameters)
         {
             if (p.nameHash != hash) continue;
             if (value is bool b && p.type == AnimatorControllerParameterType.Bool) animator.SetBool(hash, b);
             else if (value is float f && p.type == AnimatorControllerParameterType.Float) animator.SetFloat(hash, f);
+            else if (value == null && p.type == AnimatorControllerParameterType.Trigger) animator.SetTrigger(hash);
             return;
         }
     }

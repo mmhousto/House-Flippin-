@@ -78,6 +78,17 @@ namespace HouseFlippin.Core
     /// Some are unlocked by achievements and some are sold in the store. A character can change model
     /// without changing its saved ID.
     /// </summary>
+    /// <summary>
+    /// The game's two main characters: the faces on the title screen, the app icon, store art and posters.
+    /// Both are free from the start.
+    /// </summary>
+    public static class MainCharacters
+    {
+        public const string Niko = CharacterCatalog.DefaultId;
+        public const string Koko = "KOALA";
+        public static readonly string[] All = { Niko, Koko };
+    }
+
     public static class CharacterCatalog
     {
         public const string DefaultId = "NIKO";

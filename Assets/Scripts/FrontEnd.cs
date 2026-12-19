@@ -102,6 +102,10 @@ public class FrontEnd : MonoBehaviour
     public void ShowTitle(Action onContinue)
     {
         var panel = NewScreen("Title", false);
+        // Niko and Koko, the two main characters, either side of the logo, turned toward it. They take
+        // turns doing a flip.
+        TitleKid(panel, CharacterPreview.TitleLeft, CharacterCatalog.DefaultId, new Vector2(0.17f, 0.47f), 25f, 0.6f);
+        TitleKid(panel, CharacterPreview.TitleRight, MainCharacters.Koko, new Vector2(0.83f, 0.47f), -25f, 3.6f);
         var title = NewText("Logo", panel, 150, TextAlignmentOptions.Center);
         title.text = "HOUSE\nFLIPPIN'";
         title.color = Gold;
@@ -121,6 +125,25 @@ public class FrontEnd : MonoBehaviour
     }
 
     private Action titleContinue;
+
+    private static void TitleKid(RectTransform panel, int slot, string id, Vector2 anchor, float yaw, float firstFlip)
+    {
+        var character = CharacterCatalog.Get(id);
+        var preview = CharacterPreview.Slot(slot);
+        preview.Pose(yaw, 8f, 6f, firstFlip);
+        preview.Show(character);
+        if (!preview.HasModel) return; // not set up yet: the title still works without them
+
+        var holder = NewChild(character.Name, panel);
+        Anchor(holder, anchor, Vector2.zero, new Vector2(620f, 620f));
+        var raw = holder.gameObject.AddComponent<RawImage>();
+        raw.texture = preview.Output;
+        raw.raycastTarget = false;
+        var label = NewText("Name", holder, 40, TextAlignmentOptions.Bottom);
+        Anchor(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -10f), new Vector2(500f, 60f), new Vector2(0.5f, 1f));
+        string color = ColorUtility.ToHtmlStringRGB(new Color(character.Body.R, character.Body.G, character.Body.B));
+        label.text = $"<b><color=#{color}>{character.Name.ToUpperInvariant()}</color></b>";
+    }
 
     public void ShowMain(GameManager game)
     {
@@ -211,7 +234,7 @@ public class FrontEnd : MonoBehaviour
         current = null;
         onBack = null;
         pageStep = null;
-        CharacterPreview.Hide();
+        CharacterPreview.HideAll();
         SetVisible(false);
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
@@ -933,7 +956,7 @@ public class FrontEnd : MonoBehaviour
     {
         if (current != null) Destroy(current.gameObject);
         pageStep = null;
-        CharacterPreview.Hide();
+        CharacterPreview.HideAll();
         var screen = NewChild(name, root);
         Stretch(screen);
         screen.gameObject.AddComponent<SafeArea>();
