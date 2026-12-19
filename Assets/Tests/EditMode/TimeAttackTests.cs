@@ -53,5 +53,36 @@ namespace HouseFlippin.Core.Tests
             Assert.IsTrue(SaveCodec.TryRead(SaveCodec.Write(new SaveData()).Replace("\"bestTimeAttack\":0", "\"bestTimeAttack\":-9"), out var edited));
             Assert.AreEqual(0, edited.BestTimeAttack, "clamped");
         }
+
+        [Test]
+        public void StagesMoveOnAsTheirGoalsAreFlipped()
+        {
+            var stages = new[]
+            {
+                new LevelDefinition("Home", "", new[] { 0 }, 1, 60f),
+                new LevelDefinition("Backyard", "", new[] { 1, 2 }, 2, 60f),
+                new LevelDefinition("Block", "", new[] { 4 }, 2, 60f),
+                new LevelDefinition("Finale", "", new int[0], 0, 0f),
+            };
+            var run = new TimeAttackRun();
+            run.Start(60f);
+            Assert.AreEqual(0, run.RegisterHouse(-1, 10, stages), "props never count");
+            Assert.AreEqual(0, run.RegisterHouse(1, 11, stages), "a later goal doesn't skip the house");
+            Assert.AreEqual(0, run.Stage);
+
+            Assert.AreEqual(1, run.RegisterHouse(0, 12, stages), "the house is cleared; the backyard needs two");
+            Assert.AreEqual(1, run.Stage);
+            Assert.AreEqual(1, run.RegisterHouse(2, 13, stages));
+            Assert.AreEqual(2, run.Stage);
+
+            Assert.AreEqual(0, run.RegisterHouse(4, 20, stages));
+            Assert.AreEqual(0, run.RegisterHouse(4, 20, stages), "the same object twice counts once");
+            Assert.AreEqual(1, run.RegisterHouse(4, 21, stages));
+            Assert.AreEqual(3, run.Stage);
+            Assert.AreEqual(0, run.RegisterHouse(4, 22, stages), "the finale is never cleared");
+
+            run.Start(60f);
+            Assert.AreEqual(0, run.Stage, "a new run starts in the house");
+        }
     }
 }

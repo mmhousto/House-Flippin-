@@ -46,8 +46,8 @@ public class GameManager : MonoBehaviour
     [Tooltip("Length of a Time Attack run, in seconds.")]
     public float timeAttackSeconds = TimeAttackRun.DefaultSeconds;
 
-    [Tooltip("Story stage whose spawn point Time Attack starts from (0 = the first).")]
-    public int timeAttackSpawnStage = 3;
+    [Tooltip("In Time Attack, flip XP counts this many times over towards growing (the score is unchanged), since there are no stage-clear level-ups between goals.")]
+    [Min(1f)] public float timeAttackGrowthXp = 2f;
 
     [Tooltip("If the player falls below this height they go back to the level's spawn point.")]
     public float fallResetHeight = -25f;
@@ -186,24 +186,43 @@ public class GameManager : MonoBehaviour
         if (housesFlipped != null)
             for (int i = 0; i < housesFlipped.Length; i++) housesFlipped[i] = true;
 
-        int spawnStage = Mathf.Clamp(timeAttackSpawnStage, 0, Mathf.Max(0, spawnPoints.Length - 1));
-        timeAttackSpawn = spawnPoints.Length > 0 && spawnPoints[spawnStage] != null
-            ? spawnPoints[spawnStage].position + Vector3.up * 0.5f
-            : player != null ? player.position : Vector3.zero;
-        MovePlayer(timeAttackSpawn);
-        if (player != null && spawnPoints.Length > 0 && spawnPoints[spawnStage] != null)
-            player.rotation = Quaternion.Euler(0f, spawnPoints[spawnStage].eulerAngles.y, 0f);
+        // Start in the house like Story Mode: the player stays where the scene puts them.
+        timeAttackSpawn = player != null ? player.position : Vector3.zero;
         levelStartPosition = timeAttackSpawn;
-        level = spawnStage + 1; // room cameras behave as in that stage
 
         CloseMenu();
-        var camera = FollowCamera();
-        if (player != null) camera.GetComponent<ScaledFollowCamera>().yaw = player.eulerAngles.y; // start behind the player
-        cameraDirector.SetLevelCamera(camera, true);
         Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, true);
         timeAttack.Start(timeAttackSeconds);
+        SetTimeAttackStage(true);
         Hud.SetObjective(TimeAttackObjective(), 0, 0);
         Hud.ShowLevelBanner("Time Attack", $"Flip as much as you can in {LevelTimer.Format(timeAttack.Timer.TimeLimit)}!");
+    }
+
+    /// <summary>Points the camera, room cameras and fall-reset spot at the stage the run has reached.</summary>
+    private void SetTimeAttackStage(bool first)
+    {
+        int stage = timeAttack.Stage;
+        level = stage + 1; // room cameras behave as in that stage
+        SetStageCamera(stage, first);
+        if (stage > 0 && stage < spawnPoints.Length && spawnPoints[stage] != null)
+            timeAttackSpawn = spawnPoints[stage].position;
+    }
+
+    /// <summary>Called for every Time Attack flip: clearing a stage's goal moves on and levels up, as in Story Mode.</summary>
+    private void TimeAttackHouseFlipped(Flippable flippable, int id)
+    {
+        var stages = new LevelDefinition[session.LevelCount];
+        for (int i = 0; i < stages.Length; i++) stages[i] = session.LevelAt(i);
+        int cleared = timeAttack.RegisterHouse(flippable.houseNumber, id, stages);
+        if (cleared <= 0) return;
+
+        int fromLevel = progression.Level;
+        for (int i = 0; i < cleared; i++) progression.FillToNextLevel();
+        Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, false);
+        if (progression.Level > fromLevel) OnLevelUp(progression.Level - fromLevel);
+        SetTimeAttackStage(false);
+        var reached = session.LevelAt(timeAttack.Stage);
+        if (reached != null) Hud.ShowHint($"On to <color=#FFD133>{reached.Name}</color>!", 2f);
     }
 
     private string TimeAttackObjective()
@@ -431,7 +450,7 @@ public class GameManager : MonoBehaviour
             string label = "+" + xp + " XP";
             if (combo.Count > 1) label += $"  <size=70%>COMBO x{multiplier:0.#}</size>";
             Hud.PopText(BoundsCenter(flippable), label, timesFlippedBefore == 0);
-            GainXp(xp);
+            GainXp(IsTimeAttack ? Mathf.Max(xp, Mathf.RoundToInt(xp * timeAttackGrowthXp)) : xp);
             if (IsTimeAttack)
             {
                 timeAttack.AddFlip(xp);
@@ -441,6 +460,7 @@ public class GameManager : MonoBehaviour
 
         if (IsTimeAttack)
         {
+            if (timeAttack.IsRunning) TimeAttackHouseFlipped(flippable, id);
             AchievementService.Check();
             return;
         }
@@ -520,10 +540,7 @@ public class GameManager : MonoBehaviour
         level = index + 1;
         var definition = session.CurrentLevel;
 
-        if (index >= followCameraFromStage)
-            cameraDirector.SetLevelCamera(FollowCamera(), first);
-        else if (index < levelCameras.Length && levelCameras[index] != null)
-            cameraDirector.SetLevelCamera(levelCameras[index], first);
+        SetStageCamera(index, first);
 
         if (player != null) levelStartPosition = player.position;
         SaveCheckpoint(index);
@@ -542,6 +559,15 @@ public class GameManager : MonoBehaviour
 
         Hud.ShowLevelBanner($"Level {level}: {definition.Name}", definition.Objective);
         RefreshObjective();
+    }
+
+    /// <summary>The stage's fixed camera, or the follow camera from <see cref="followCameraFromStage"/> on.</summary>
+    private void SetStageCamera(int index, bool first)
+    {
+        if (index >= followCameraFromStage)
+            cameraDirector.SetLevelCamera(FollowCamera(), first);
+        else if (index < levelCameras.Length && levelCameras[index] != null)
+            cameraDirector.SetLevelCamera(levelCameras[index], first);
     }
 
     private void NoteLevel()

@@ -49,8 +49,19 @@ public class CanFlip : MonoBehaviour
     private float _flipPressedAt = -10f;
     private bool _flipWasDown;
 
+    private readonly Collider[] _nearby = new Collider[64];
+    private readonly HashSet<Collider> _walkedThrough = new HashSet<Collider>();
+    private CharacterController _controller;
+    private float _nextWalkCheck;
+
     private void Update()
     {
+        if (Time.time >= _nextWalkCheck)
+        {
+            _nextWalkCheck = Time.time + 0.2f;
+            IgnoreSmallThings();
+        }
+
         if (_inputs != null)
         {
             if (_inputs.flip && !_flipWasDown) _flipPressedAt = Time.unscaledTime;
@@ -101,6 +112,16 @@ public class CanFlip : MonoBehaviour
     [Tooltip("Speed, in meters a second, the object is knocked away from the player.")]
     [SerializeField]
     private float backKick = 2.5f;
+
+    [Header("Getting around when big")]
+    [Tooltip("Once the player is at least this tall (meters), things smaller than Walk Through Fraction of their height stop blocking them.")]
+    [SerializeField]
+    private float walkThroughFromHeight = 3f;
+
+    [Tooltip("Objects smaller than this fraction of the player's height are walked through instead of snagging the player.")]
+    [SerializeField]
+    [Range(0f, 1f)]
+    private float walkThroughFraction = 0.35f;
 
     [SerializeField]
     private float flipForce = 500f;
@@ -259,6 +280,8 @@ public class CanFlip : MonoBehaviour
         EnableConvex.Apply(house.transform);
         // The player's controller is an immovable wall to physics: a flipped object that clipped it stopped dead.
         StartCoroutine(IgnorePlayerWhileFlying(house, rb));
+        // Houses used to catch on the yard fences and hang there: they go straight through them instead.
+        if (big) IgnoreFences(house);
         rb.isKinematic = false;
         rb.AddExplosionForce(flipForce * flippable.launchScale, flippable.explosionPoint.position, flipRadius);
         Tumble(house, rb);
@@ -315,6 +338,71 @@ public class CanFlip : MonoBehaviour
     }
 
     private readonly Collider[] _overlaps = new Collider[32];
+
+    /// <summary>
+    /// Once the player is big, small things on the ground (props, fences, kerb clutter) snag the
+    /// character controller and can trap it. Anything much smaller than the player stops blocking them.
+    /// Size only goes up during a run, so nothing is switched back.
+    /// </summary>
+    private void IgnoreSmallThings()
+    {
+        if (_controller == null) _controller = GetComponent<CharacterController>();
+        if (_controller == null) return;
+        float scale = Mathf.Abs(transform.lossyScale.y);
+        float height = _controller.height * scale;
+        if (height < walkThroughFromHeight) return;
+
+        float limit = height * walkThroughFraction;
+        Vector3 center = transform.TransformPoint(_controller.center);
+        float radius = _controller.radius * scale * 1.5f + 0.5f + height * 0.25f;
+        int count = Physics.OverlapSphereNonAlloc(center, radius, _nearby, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            var col = _nearby[i];
+            if (col == null || col == _controller || col is TerrainCollider || _walkedThrough.Contains(col)) continue;
+            if (col.transform.IsChildOf(transform)) continue;
+            Vector3 size = col.bounds.size;
+            // Wide things (the ground, roads, pavements) never qualify, however flat.
+            if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) >= limit) continue;
+            Physics.IgnoreCollision(_controller, col, true);
+            _walkedThrough.Add(col);
+        }
+    }
+
+    private static readonly Collider[] FenceHits = new Collider[256];
+
+    /// <summary>Lets a flipped house pass through the fences around it for good.</summary>
+    private static void IgnoreFences(GameObject house)
+    {
+        var houseColliders = Solid(house.GetComponentsInChildren<Collider>());
+        if (houseColliders.Count == 0) return;
+        var bounds = houseColliders[0].bounds;
+        foreach (var c in houseColliders) bounds.Encapsulate(c.bounds);
+        float radius = bounds.extents.magnitude * 3f + 5f;
+        int count = Physics.OverlapSphereNonAlloc(bounds.center, radius, FenceHits, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            var col = FenceHits[i];
+            if (col == null || col.attachedRigidbody != null || !IsFence(col.transform)) continue;
+            foreach (var h in houseColliders)
+                if (h != null) Physics.IgnoreCollision(h, col, true);
+        }
+    }
+
+    /// <summary>
+    /// True for fence pieces: a "Props_Fence" model, or something in a "... fence" group (how the
+    /// neighborhood builder names them). "Fenced House" groups hold whole houses, so they don't count.
+    /// </summary>
+    private static bool IsFence(Transform t)
+    {
+        for (int depth = 0; t != null && depth < 2; depth++, t = t.parent)
+        {
+            string name = t.name;
+            if (name.StartsWith("Props_Fence", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (name.EndsWith("fence", System.StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
 
     private static List<Collider> Solid(Collider[] colliders)
     {

@@ -23,11 +23,13 @@ The GDD doesn't list the houses past the Mansion, so these are placeholders buil
 ### Game modes
 The main menu's Level Select is replaced by two modes:
 - **Story Mode:** Continue (from the start of the furthest stage you reached, at the size you were) or New Game (character select first). Every stage start is saved.
-- **Time Attack:** the whole town, starting at Lv 1 with every house unlocked, from The Whole Block's spawn point. Flip as much as you can in 3:00. Each flip scores the XP it earns, combos included, and you still grow as you level up.
+- **Time Attack:** starts in the house at Lv 1, like Story Mode, with every house unlocked. Flip as much as you can in 3:00. Each flip scores the XP it earns, combos included.
+  - The run moves through the story stages as you flip each stage's goal, so the fixed cameras (and the follow camera from The Whole Block) work as in Story Mode. Clearing a goal levels you up, as a stage clear does.
+  - Flip XP counts double towards growing (`timeAttackGrowthXp`); the score is unchanged.
   - The best score is saved, shown on the Time Attack screen, the HUD and Stats, and kept through New Game.
   - A run doesn't touch story checkpoints or best times. Lifetime stats and achievements still count.
   - R (or Y / Triangle) plays again, and Esc (or Start) goes to the main menu.
-  - The length and spawn are set on the GameManager (`timeAttackSeconds`, `timeAttackSpawnStage`). The rules are in `Core/TimeAttackRun.cs`, with tests.
+  - The length and spawn are set on the GameManager (`timeAttackSeconds`, `timeAttackGrowthXp`). The rules are in `Core/TimeAttackRun.cs`, with tests.
 
 ### Follow camera
 - From The Whole Block (`followCameraFromStage` = 3 on the GameManager) and in Time Attack, one camera follows the player at a fixed angle (30° down, facing the way the last stage camera faced). It can't be turned, and it pulls back as you grow.
@@ -37,6 +39,8 @@ The main menu's Level Select is replaced by two modes:
 ### Flips
 - A flip knocks the object away from the player and spins it so it goes over backwards and lands on its side (`CanFlip.Tumble`; tune `tumbleSpeed`, `rollSpeed` and `backKick` on the player). Big objects spin slower.
 - The flipped object passes through the player until it has landed and is clear of them, so the player can't stop it mid-air.
+- Flipped houses pass through the yard fences instead of catching on them.
+- Once the player is 3 m tall (`walkThroughFromHeight` on CanFlip), anything smaller than 35% of their height (`walkThroughFraction`) stops blocking them, so ground clutter can't trap a giant. The ground, roads and pavements never count.
 - Trees stand on a trunk-sized collider (`TrunkCollider`), so you can walk under the canopy and get close enough to flip them. The full-size box comes back when the tree is flipped. Trees in scenes built earlier get one when the level loads.
 - The flip prompt now sits low in the middle of the screen, clear of the timer.
 
@@ -128,7 +132,7 @@ Controls can be rebound under Options > Controls (Milestone 2).
 
 ## To test in the editor
 1. Story Mode: play through The Backyard and Over the Fence (still shots), then The Whole Block. The camera should switch to the follow camera, stay at a fixed angle (the mouse shouldn't turn it), and pull back each time you grow. Walk behind a building: it should disappear while it's in the way.
-2. Time Attack: start a run, flip things, and check the score, combo points, the 3:00 clock and the result card (new best, play again, menu).
+2. Time Attack: start a run. You should start in the house with its fixed camera. Flip the house goal, then the backyard (including the toy play house): the camera should move on with each stage, you should grow, and the follow camera should take over at The Whole Block. Check the score, combo points, the 3:00 clock and the result card (new best, play again, menu).
 3. Check the Stats screen layout with all the stages listed.
 4. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
 5. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
@@ -136,5 +140,6 @@ Controls can be rebound under Options > Controls (Milestone 2).
 7. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
 8. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
 9. Turn Screen flashes off and flip a house: there should be no white flash.
-10. Flip a few props and houses: each should go over backwards, away from you, and roll onto its side. Stand where it lands: it shouldn't stop on you or trap you.
-11. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.
+10. Flip a neighbor's house towards its fence: it should go through, not hang on it. Grow big and walk over props and fences: they shouldn't stop you.
+11. Flip a few props and houses: each should go over backwards, away from you, and roll onto its side. Stand where it lands: it shouldn't stop on you or trap you.
+12. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.
