@@ -460,7 +460,8 @@ public static partial class SimplePolyNeighborhood
         {
             var (path, mass) = Trees[rng.Next(Trees.Length)];
             float offset = far + street.Toward * (SidewalkWidth + 2f + (float)rng.NextDouble() * 4f);
-            Prop(Load(path).name, props, Load(path), Point(a, offset), (float)rng.NextDouble() * 360f, k, mass, player, pivotTemplate);
+            var tree = Prop(Load(path).name, props, Load(path), Point(a, offset), (float)rng.NextDouble() * 360f, k, mass, player, pivotTemplate);
+            tree.AddComponent<TrunkCollider>(); // a canopy-sized box made trees hard to walk round or reach
             count++;
         }
 
@@ -506,11 +507,12 @@ public static partial class SimplePolyNeighborhood
 
     // ---------- Flippable props ----------
 
-    private static void Prop(string name, Transform parent, GameObject prefab, Vector3 groundPoint, float yaw, float k, float mass,
+    private static GameObject Prop(string name, Transform parent, GameObject prefab, Vector3 groundPoint, float yaw, float k, float mass,
         Transform player, Transform pivotTemplate)
     {
         var go = NewFlippable(name, parent, prefab, groundPoint, yaw, k, mass, Flippable.PropNumber, player, pivotTemplate);
         go.GetComponent<Flippable>().flipCooldownSeconds = 3f;
+        return go;
     }
 
     /// <summary>A flippable object: a Simple Poly model with a box collider, a reach trigger, a kinematic body and an explosion pivot.</summary>

@@ -89,6 +89,19 @@ public class CanFlip : MonoBehaviour
         return true;
     }
 
+    [Header("Flip motion")]
+    [Tooltip("Spin, in radians a second, that tips the object over backwards (away from the player).")]
+    [SerializeField]
+    private float tumbleSpeed = 4f;
+
+    [Tooltip("Spin, in radians a second, that rolls the object onto its side.")]
+    [SerializeField]
+    private float rollSpeed = 1.8f;
+
+    [Tooltip("Speed, in meters a second, the object is knocked away from the player.")]
+    [SerializeField]
+    private float backKick = 2.5f;
+
     [SerializeField]
     private float flipForce = 500f;
     [SerializeField]
@@ -239,10 +252,16 @@ public class CanFlip : MonoBehaviour
         _juice.OnFlipStarted(big);
         yield return new WaitForSeconds(windUpSeconds);
 
+        // Trees stand on a trunk-sized collider; they fly and land as a whole tree.
+        var trunk = house.GetComponent<TrunkCollider>();
+        if (trunk != null) trunk.UseFull();
         // Dynamic bodies need convex colliders; houses keep exact ones (open doorways) until now.
         EnableConvex.Apply(house.transform);
+        // The player's controller is an immovable wall to physics: a flipped object that clipped it stopped dead.
+        StartCoroutine(IgnorePlayerWhileFlying(house, rb));
         rb.isKinematic = false;
         rb.AddExplosionForce(flipForce * flippable.launchScale, flippable.explosionPoint.position, flipRadius);
+        Tumble(house, rb);
         flippable.EnableDisableLookAt(false);
         _juice.OnHouseLaunched(house, big);
 
@@ -250,6 +269,82 @@ public class CanFlip : MonoBehaviour
         if (timesBefore == 0 && gameManager != null)
             HouseProgress.MarkFlipped(flippable.houseNumber, gameManager.housesFlipped);
         if (gameManager != null) gameManager.RegisterFlip(flippable, timesBefore);
+    }
+
+    /// <summary>
+    /// Knocks the object away from the player and spins it so it goes over backwards and lands on its side,
+    /// whatever its mass: the explosion lifts it, this decides how it turns. Big objects turn slower.
+    /// </summary>
+    private void Tumble(GameObject house, Rigidbody rb)
+    {
+        Vector3 away = house.transform.position - transform.position;
+        away.y = 0f;
+        if (away.sqrMagnitude < 0.0001f) away = transform.forward;
+        away.Normalize();
+
+        float size = 1f;
+        foreach (var col in house.GetComponents<Collider>())
+            if (!col.isTrigger) size = Mathf.Max(size, col.bounds.size.magnitude);
+        float slow = 1f / Mathf.Sqrt(size);
+
+        // Spinning about up x away tips the top away from the player; spinning about away rolls it sideways.
+        Vector3 backwards = Vector3.Cross(Vector3.up, away);
+        float side = Random.value < 0.5f ? -1f : 1f;
+        Vector3 spin = (backwards * tumbleSpeed + away * side * rollSpeed * Random.Range(0.8f, 1.2f)) * Mathf.Clamp(slow * 1.6f, 0.25f, 1f);
+        rb.maxAngularVelocity = Mathf.Max(rb.maxAngularVelocity, 20f);
+        rb.angularVelocity += spin;
+        rb.linearVelocity += away * Mathf.Min(backKick + size * 0.1f, backKick * 2.5f);
+    }
+
+    /// <summary>
+    /// Stops the flipped object hitting the player until it has landed and is clear of them,
+    /// so the player can't stop it mid-air or end up stuck inside it.
+    /// </summary>
+    private IEnumerator IgnorePlayerWhileFlying(GameObject house, Rigidbody rb)
+    {
+        var houseColliders = Solid(house.GetComponentsInChildren<Collider>());
+        var playerColliders = Solid(GetComponentsInChildren<Collider>());
+        SetIgnored(houseColliders, playerColliders, true);
+
+        float start = Time.time;
+        var wait = new WaitForSeconds(0.25f);
+        yield return new WaitForSeconds(1f);
+        while (house != null && rb != null && Time.time - start < 6f && rb.linearVelocity.sqrMagnitude > 1f) yield return wait;
+        while (house != null && Touching(houseColliders)) yield return wait;
+        SetIgnored(houseColliders, playerColliders, false);
+    }
+
+    private readonly Collider[] _overlaps = new Collider[32];
+
+    private static List<Collider> Solid(Collider[] colliders)
+    {
+        var list = new List<Collider>(colliders.Length);
+        foreach (var c in colliders)
+            if (c != null && !c.isTrigger) list.Add(c);
+        return list;
+    }
+
+    private static void SetIgnored(List<Collider> a, List<Collider> b, bool ignore)
+    {
+        foreach (var x in a)
+            foreach (var y in b)
+                if (x != null && y != null) Physics.IgnoreCollision(x, y, ignore);
+    }
+
+    /// <summary>True while any of these colliders overlaps the player's capsule.</summary>
+    private bool Touching(List<Collider> colliders)
+    {
+        var controller = GetComponent<CharacterController>();
+        if (controller == null) return false;
+        float scale = Mathf.Abs(transform.lossyScale.y);
+        float radius = controller.radius * scale;
+        float half = Mathf.Max(0f, controller.height * scale * 0.5f - radius);
+        Vector3 center = transform.TransformPoint(controller.center);
+        int count = Physics.OverlapCapsuleNonAlloc(center + Vector3.up * half, center - Vector3.up * half, radius,
+            _overlaps, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (colliders.Contains(_overlaps[i])) return true;
+        return false;
     }
 
     /// <summary>Grows the player once per level gained. Called by the GameManager on level-up.</summary>

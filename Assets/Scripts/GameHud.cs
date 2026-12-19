@@ -86,7 +86,7 @@ public class GameHud : MonoBehaviour
         Anchor(bannerSubtitle.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(1400f, 80f), new Vector2(0.5f, 0f));
 
         hintText = NewText("Hint", rect, 38, TextAlignmentOptions.Center);
-        Anchor(hintText.rectTransform, new Vector2(0.5f, 0.2f), Vector2.zero, new Vector2(1400f, 80f));
+        Anchor(hintText.rectTransform, new Vector2(0.5f, 0.25f), Vector2.zero, new Vector2(1400f, 80f));
         hintGroup = hintText.gameObject.AddComponent<CanvasGroup>();
         hintGroup.alpha = 0f;
 

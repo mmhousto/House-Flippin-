@@ -97,6 +97,8 @@ public class GameManager : MonoBehaviour
         if (cameraDirector == null) cameraDirector = gameObject.AddComponent<CameraDirector>();
         foreach (var cam in levelCameras) cameraDirector.Manage(cam);
         _ = TimeController.Instance;
+        // Trees get a trunk-sized collider so the player can get under the canopy (scenes built before it existed).
+        TrunkCollider.ApplyToTrees();
     }
 
     private void OnDestroy()
@@ -239,13 +241,14 @@ public class GameManager : MonoBehaviour
         followCamera.AddComponent<CinemachineCamera>();
         var follow = followCamera.AddComponent<ScaledFollowCamera>();
         follow.target = player;
-        follow.orbit = true;
-        follow.pitch = 22f;
+        follow.orbit = false; // a fixed angle: the camera only follows and zooms out as the player grows
+        follow.pitch = 30f;
         follow.minDistance = 2.5f;
         follow.distancePerHeight = 2.4f;
         follow.lookHeight = 0.75f;
         var view = Camera.main;
         follow.yaw = view != null ? view.transform.eulerAngles.y : player != null ? player.eulerAngles.y : 0f;
+        followCamera.AddComponent<CameraOccluderHider>().target = player;
         cameraDirector.Manage(followCamera);
         return followCamera;
     }

@@ -30,9 +30,15 @@ The main menu's Level Select is replaced by two modes:
   - The length and spawn are set on the GameManager (`timeAttackSeconds`, `timeAttackSpawnStage`). The rules are in `Core/TimeAttackRun.cs`, with tests.
 
 ### Follow camera
-- From The Whole Block (`followCameraFromStage` = 3 on the GameManager) and in Time Attack, one camera follows the player. You turn it with the mouse or right stick, the same as the Starter Assets camera, and it pulls back as you grow.
+- From The Whole Block (`followCameraFromStage` = 3 on the GameManager) and in Time Attack, one camera follows the player at a fixed angle (30° down, facing the way the last stage camera faced). It can't be turned, and it pulls back as you grow.
 - This replaces the stage cameras from that point on, including The Whole Block's camera, which looked down too steeply. Room cameras in the starting house still take over indoors.
-- It doesn't avoid walls yet. If it ends up inside buildings too often, adding a Cinemachine Deoccluder is the next step.
+- Buildings, trees and other big objects between the camera and the player are hidden while they're in the way (`CameraOccluderHider`). They still cast shadows, and come back once they're clear.
+
+### Flips
+- A flip knocks the object away from the player and spins it so it goes over backwards and lands on its side (`CanFlip.Tumble`; tune `tumbleSpeed`, `rollSpeed` and `backKick` on the player). Big objects spin slower.
+- The flipped object passes through the player until it has landed and is clear of them, so the player can't stop it mid-air.
+- Trees stand on a trunk-sized collider (`TrunkCollider`), so you can walk under the canopy and get close enough to flip them. The full-size box comes back when the tree is flipped. Trees in scenes built earlier get one when the level loads.
+- The flip prompt now sits low in the middle of the screen, clear of the timer.
 
 ### Stats screen
 - Two aligned columns, best combo and Time Attack best added, and best times in a two-column table, so nothing overlaps.
@@ -121,7 +127,7 @@ Controls can be rebound under Options > Controls (Milestone 2).
 - **Wider playtest:** Steam Playtest or a closed beta.
 
 ## To test in the editor
-1. Story Mode: play through The Backyard and Over the Fence (still shots), then The Whole Block. The camera should switch to the follow camera, turn with the mouse or stick, and pull back each time you grow.
+1. Story Mode: play through The Backyard and Over the Fence (still shots), then The Whole Block. The camera should switch to the follow camera, stay at a fixed angle (the mouse shouldn't turn it), and pull back each time you grow. Walk behind a building: it should disappear while it's in the way.
 2. Time Attack: start a run, flip things, and check the score, combo points, the 3:00 clock and the result card (new best, play again, menu).
 3. Check the Stats screen layout with all the stages listed.
 4. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
@@ -130,3 +136,5 @@ Controls can be rebound under Options > Controls (Milestone 2).
 7. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
 8. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
 9. Turn Screen flashes off and flip a house: there should be no white flash.
+10. Flip a few props and houses: each should go over backwards, away from you, and roll onto its side. Stand where it lands: it shouldn't stop on you or trap you.
+11. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.

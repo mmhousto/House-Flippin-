@@ -42305,7 +42305,7 @@ PrefabInstance:
       objectReference: {fileID: 1480934416}
     - target: {fileID: 4149234905973813982, guid: f4592026aacada54b9307e74f16f87d1, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -59.374268
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8422542329966744415, guid: f4592026aacada54b9307e74f16f87d1, type: 3}
       propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
