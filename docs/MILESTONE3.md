@@ -106,7 +106,7 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
   - The ◀ ▶ arrows aren't in the font, so the steppers use ‹ ›.
 - **Title screen** (`TitleLogo.cs`, with the shared pieces in `TitleArt.cs`):
   - **Background:** a fully opaque sky gradient with a slowly turning sunburst, covering the whole screen, notch included. The game no longer shows through.
-  - **Logo:** HOUSE over FLIPPIN', stacked and tilted. The letters have a yellow-to-orange gradient, a thick navy outline and a soft drop shadow.
+  - **Logo:** HOUSE over FLIPPIN', stacked and tilted. The letters have a yellow-to-orange gradient, a thick navy outline and a drop shadow (a dark copy of each word behind it, so it never gets cut off).
   - **House:** behind the words, the Single Family (which the setup copies to `Resources/Title/TitleHouse.prefab`) sits, crouches, hops, flips over backwards and slams down, every 3.4 seconds.
   - **Niko and Koko** stand either side, turned toward the logo, and take turns: one does the flip animation while the other idles, and each flip sends the house over.
   - **Confetti** bursts the moment the house leaves the ground. Dust puffs where it lands, and the logo punches on each landing.

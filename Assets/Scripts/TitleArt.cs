@@ -12,6 +12,7 @@ public static class TitleArt
     public static readonly Color LogoTop = new Color(1f, 0.89f, 0.35f);   // sunny yellow
     public static readonly Color LogoBottom = new Color(1f, 0.55f, 0.12f); // orange
     public static readonly Color Ink = new Color(0.08f, 0.09f, 0.2f);
+    public static readonly Color Shadow = new Color(0f, 0f, 0.05f, 0.55f); // the logo's drop shadow
     public static readonly Color[] ConfettiColors =
     {
         new Color(1f, 0.82f, 0.2f), new Color(1f, 0.38f, 0.38f), new Color(0.3f, 0.62f, 0.95f),
@@ -39,7 +40,22 @@ public static class TitleArt
 
     private static void Word(RectTransform parent, string word, float fontSize, Vector2 position)
     {
-        var text = new GameObject(word, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        // The drop shadow is a dark copy of the word, drawn first and offset down-right. (A TMP underlay
+        // can't reach this far past the thick outline: it runs off the edge of the font's distance field
+        // and gets cut off along the bottom.)
+        var shadow = WordText(parent, word + " Shadow", word, fontSize, position + new Vector2(0.04f, -0.06f) * fontSize);
+        shadow.color = Shadow;
+        shadow.outlineColor = Shadow;
+
+        var text = WordText(parent, word, word, fontSize, position);
+        text.enableVertexGradient = true;
+        text.colorGradient = new VertexGradient(LogoTop, LogoTop, LogoBottom, LogoBottom);
+        text.outlineColor = Ink;
+    }
+
+    private static TextMeshProUGUI WordText(RectTransform parent, string name, string word, float fontSize, Vector2 position)
+    {
+        var text = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         GameFont.Apply(text);
         var rt = text.rectTransform;
         rt.SetParent(parent, false);
@@ -51,20 +67,9 @@ public static class TitleArt
         text.alignment = TextAlignmentOptions.Center;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.raycastTarget = false;
-        text.enableVertexGradient = true;
-        text.colorGradient = new VertexGradient(LogoTop, LogoTop, LogoBottom, LogoBottom);
         text.characterSpacing = 2f;
-        // A thick dark outline and a drop shadow, so it reads over the house and any background.
-        text.outlineWidth = 0.28f;
-        text.outlineColor = Ink;
-        var material = text.fontMaterial; // this text's own copy
-        material.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-        material.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0.05f, 0.6f));
-        material.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.6f);
-        material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.8f);
-        material.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.3f);
-        material.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.4f);
-        text.ForceMeshUpdate();
+        text.outlineWidth = 0.28f; // thick, so it reads over the house and any background
+        return text;
     }
 
     // ---------- Backdrop ----------
