@@ -15,6 +15,8 @@ public class CharacterPreview : MonoBehaviour
     public const int Main = 0;
     /// <summary>The house behind the title logo.</summary>
     public const int Title = 1;
+    /// <summary>Niko and Koko either side of the title logo.</summary>
+    public const int TitleLeft = 2, TitleRight = 3;
 
     /// <summary>An unnamed layer, used only by the previews (the town never uses it).</summary>
     public const int PreviewLayer = 31;
@@ -114,6 +116,12 @@ public class CharacterPreview : MonoBehaviour
         flipTimer = firstFlipAfter > 0f ? firstFlipAfter : flipSeconds;
     }
 
+    /// <summary>Plays the flip animation once (a kid on the player's animations).</summary>
+    public void TriggerFlip()
+    {
+        if (animator != null) SetIfPresent(animator, Flip, null);
+    }
+
     /// <summary>Shows a kid on the character screen (on the player's animations), or hides it with null.</summary>
     public static void ShowCharacter(CharacterDef character)
     {
@@ -181,9 +189,11 @@ public class CharacterPreview : MonoBehaviour
     /// <summary>
     /// Shows any object (a copy, with its scripts, colliders and bodies removed) turned by <paramref name="yawDegrees"/>,
     /// pivoting on its middle, and leaves the moving to the caller. The camera leaves room above it for a
-    /// hop of <paramref name="hop"/> times its size and a full turn.
+    /// hop of <paramref name="hop"/> times its size and a full turn. That space fills
+    /// <paramref name="screenHeight"/> of the picture's height, centred <paramref name="screenY"/> up it
+    /// (0 to 1), so a full-screen picture can put the object anywhere and leave room around it.
     /// </summary>
-    public void ShowObject(GameObject source, float yawDegrees, float hop, float pitchDegrees)
+    public void ShowObject(GameObject source, float yawDegrees, float hop, float pitchDegrees, float screenHeight = 1f, float screenY = 0.5f)
     {
         string key = source == null ? null : "obj:" + source.name;
         if (key == shown && cam.enabled) return;
@@ -223,10 +233,12 @@ public class CharacterPreview : MonoBehaviour
         float low = bounds.center.y - bounds.extents.y;
         float high = bounds.center.y + hop * radius * 2f + radius;
         var target = new Vector3(bounds.center.x, (low + high) * 0.5f, bounds.center.z);
-        float half = (high - low) * 0.5f * 1.08f;
+        float half = (high - low) * 0.5f * 1.08f / Mathf.Clamp(screenHeight, 0.05f, 1f);
         float distance = half / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) + radius;
         cam.transform.position = target + Quaternion.Euler(pitchDegrees, 0f, 0f) * new Vector3(0f, 0f, distance);
         cam.transform.LookAt(target);
+        // Aim below the object to raise it in the picture (and above to lower it).
+        cam.transform.LookAt(target - cam.transform.up * ((screenY - 0.5f) * 2f * half));
         cam.farClipPlane = distance + radius * 4f;
         cam.enabled = true;
     }
@@ -238,6 +250,18 @@ public class CharacterPreview : MonoBehaviour
         var b = renderers[0].bounds;
         for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
         return b;
+    }
+
+    /// <summary>Renders at this size from now on (for a picture that isn't square, such as full screen).</summary>
+    public void Resize(int width, int height)
+    {
+        width = Mathf.Clamp(width, 16, 4096);
+        height = Mathf.Clamp(height, 16, 4096);
+        if (texture != null && texture.width == width && texture.height == height) return;
+        cam.targetTexture = null;
+        if (texture != null) texture.Release();
+        texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { name = name, antiAliasing = 2 };
+        cam.targetTexture = texture;
     }
 
     /// <summary>True when this slot shows a model (false when its prefab isn't set up yet).</summary>

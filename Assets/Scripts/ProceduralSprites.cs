@@ -126,6 +126,86 @@ public static class ProceduralSprites
         }
     }
 
+    private static Texture2D skyGradient, sunburst, confettiPiece;
+
+    /// <summary>The title's sky: deep blue at the top to pale at the bottom (stretch it over the screen).</summary>
+    public static Texture2D SkyGradient
+    {
+        get
+        {
+            if (skyGradient != null) return skyGradient;
+            const int height = 256;
+            skyGradient = new Texture2D(2, height, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave,
+            };
+            var top = new Color(0.2f, 0.58f, 0.93f);
+            var bottom = new Color(0.78f, 0.92f, 1f);
+            var pixels = new Color32[2 * height];
+            for (int y = 0; y < height; y++)
+            {
+                Color32 c = Color.Lerp(bottom, top, Mathf.SmoothStep(0f, 1f, y / (height - 1f)));
+                pixels[y * 2] = pixels[y * 2 + 1] = c;
+            }
+            skyGradient.SetPixels32(pixels);
+            skyGradient.Apply(false, true);
+            return skyGradient;
+        }
+    }
+
+    /// <summary>Soft white rays from the middle, fading out toward the edge, to turn slowly behind a logo.</summary>
+    public static Texture2D Sunburst
+    {
+        get
+        {
+            if (sunburst != null) return sunburst;
+            const int size = 512;
+            const int rays = 14;
+            sunburst = NewTexture(size);
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f) / size - 0.5f;
+                    float dy = (y + 0.5f) / size - 0.5f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f;
+                    float a = Mathf.Atan2(dy, dx) / (Mathf.PI * 2f) * rays;
+                    float stripe = Mathf.Clamp01((Mathf.Abs(a - Mathf.Floor(a) - 0.5f) - 0.22f) * 12f); // soft-edged rays
+                    float fade = Mathf.Clamp01(1f - r) * Mathf.Clamp01(r * 4f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(stripe * fade * 255));
+                }
+            }
+            sunburst.SetPixels32(pixels);
+            sunburst.Apply(false, true);
+            return sunburst;
+        }
+    }
+
+    /// <summary>A small white rectangle with soft edges: one piece of confetti (tinted per particle).</summary>
+    public static Texture2D ConfettiPiece
+    {
+        get
+        {
+            if (confettiPiece != null) return confettiPiece;
+            const int size = 32;
+            confettiPiece = NewTexture(size);
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float ex = Mathf.Clamp01(14f - Mathf.Abs(x + 0.5f - size * 0.5f)); // 28 px wide
+                    float ey = Mathf.Clamp01(8f - Mathf.Abs(y + 0.5f - size * 0.5f));  // 16 px tall
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(ex * ey * 255));
+                }
+            }
+            confettiPiece.SetPixels32(pixels);
+            confettiPiece.Apply(false, true);
+            return confettiPiece;
+        }
+    }
+
     private static Texture2D NewTexture(int size)
     {
         return new Texture2D(size, size, TextureFormat.RGBA32, false)

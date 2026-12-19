@@ -10,7 +10,9 @@ fails if a new achievement, leaderboard or product is added in code and not list
 - **Store art:** Niko and Koko are the main characters. Feature them on the app icon, the App Store
   and Steam feature graphics, capsules and posters. You start with them (and Pink Niko); every
   other kid is unlocked with an achievement or bought. The logo and all text use Lilita One (SIL Open Font
-  License), which may also be used in store art and marketing.
+  License), which may also be used in store art and marketing. **House Flippin > Capture Store Art** renders the
+  app icon (the house halfway flipped, confetti and the logo) and the Steam capsules, hero, library logo and posters
+  (see MILESTONE3.md).
 - **Orientation:** landscape only. Portrait is turned off in Player Settings because the HUD,
   touch controls and menus are laid out for landscape.
 

@@ -104,11 +104,30 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
   - **Existing text:** every TextMesh Pro text in `Assets/Prefabs`, `Assets/Resources` and the open scene is switched to it, which includes the flip prompt.
   - **Built in code:** the menus, HUD and touch buttons ask for it through `GameFont`.
   - The ◀ ▶ arrows aren't in the font, so the steppers use ‹ ›.
-- **Title logo** (`TitleLogo.cs`): HOUSE over FLIPPIN', stacked and tilted. The letters have a yellow-to-orange gradient, a thick navy outline and a soft drop shadow.
-  - Behind the words, a house (the Single Family, which the setup copies to `Resources/Title/TitleHouse.prefab`) sits, crouches, hops, flips over backwards and slams down.
-  - Each landing throws out dust and confetti and punches the logo. It repeats every 3.4 seconds.
-  - The house and particles render through a `CharacterPreview` slot, on unscaled time.
-  - With no copied house, it borrows a house from the scene. With none at all, the words show alone.
+- **Title screen** (`TitleLogo.cs`, with the shared pieces in `TitleArt.cs`):
+  - **Background:** a fully opaque sky gradient with a slowly turning sunburst, covering the whole screen, notch included. The game no longer shows through.
+  - **Logo:** HOUSE over FLIPPIN', stacked and tilted. The letters have a yellow-to-orange gradient, a thick navy outline and a soft drop shadow.
+  - **House:** behind the words, the Single Family (which the setup copies to `Resources/Title/TitleHouse.prefab`) sits, crouches, hops, flips over backwards and slams down, every 3.4 seconds.
+  - **Niko and Koko** stand either side, turned toward the logo, and take turns: one does the flip animation while the other idles, and each flip sends the house over.
+  - **Confetti** bursts the moment the house leaves the ground. Dust puffs where it lands, and the logo punches on each landing.
+  - **How it renders:** the house renders full screen behind everything, so the confetti can fly anywhere without being clipped. The kids and the house each have their own `CharacterPreview` slot, on unscaled time.
+  - **If pieces are missing:** a kid that isn't set up is left out. With no copied house it borrows one from the scene. With none at all, the words show alone.
+- **Store art:** **House Flippin > Capture Store Art** renders the icon and store graphics in the title's look, opaque on the sky, into `StoreArt/` next to `Assets`. That folder is git-ignored because the PNGs are large.
+  - The house is caught halfway through flipping over backwards, with confetti popping from it.
+  - The logo goes on top.
+  - Niko (mid-flip) and Koko (idle) stand either side where there's room.
+
+  | File | For |
+  | --- | --- |
+  | `AppIcon_1024` | iOS app icon: the house mid-flip, confetti and the logo only, opaque. iOS rounds the corners. |
+  | `Steam_MainCapsule_2464x1412`, `Steam_Header_1840x860` | Steam main and header capsules, with Niko and Koko |
+  | `Steam_SmallCapsule_924x348` | Steam small capsule: mostly logo, so it reads when tiny |
+  | `Steam_VerticalCapsule_1496x1792`, `Steam_LibraryCapsule_1200x1800` | Logo at the top, Niko and Koko below |
+  | `Steam_LibraryHero_3840x1240` | Niko, Koko and the house, with no text, as Steam asks |
+  | `Steam_LibraryLogo_1280x720` | The words alone on a clear background, as Steam asks |
+  | `Poster_2160x3240`, `Feature_3840x2160` | Posters, feature graphics, trailer end card, press kit |
+
+  The Steam ones are at 2x: scale them down by half for the upload sizes. Layouts are in the `Shots` table at the top of `StoreArt.cs`. The flip angle is `FlipAngle` (115°, just past standing on end).
 
 ### Leaderboards (Steam and Game Center)
 - Four boards (`Assets/Scripts/Core/Leaderboards.cs`):
@@ -219,6 +238,6 @@ Controls can be rebound under Options > Controls (Milestone 2).
 10. Flip a neighbor's house towards its fence: it should go through, not hang on it. Grow big and walk over props and fences: they shouldn't stop you.
 11. Flip a few props and houses: each should go over backwards, away from you, and roll onto its side. Stand where it lands: it shouldn't stop on you or trap you.
 12. Turn on *Edit > Project Settings > Editor > Simulator* or use the Device Simulator (an iPhone, landscape). Check the joystick, FLIP (and Hold to flip), JUMP and pause buttons, the RETRY / MENU buttons when time runs out, the notch, and that Quit is gone. Then pick up a controller and check that the touch controls hide and the prompts switch.
-13. Open the project: the Console should say the Lilita One font asset was generated (or run House Flippin > Set Up Font and Title). Save the scene and commit `Assets/Resources/Fonts` and `Assets/Resources/Title`. Every menu, the HUD, the touch buttons and the flip prompt should be in Lilita One. On the title screen, the house behind HOUSE FLIPPIN' should hop, flip over backwards and slam down with dust and confetti, and the logo should punch on each landing.
+13. Open the project: the Console should say the Lilita One font asset was generated (or run House Flippin > Set Up Font and Title). Save the scene and commit `Assets/Resources/Fonts` and `Assets/Resources/Title`. Every menu, the HUD, the touch buttons and the flip prompt should be in Lilita One. On the title screen, the sky should be opaque (no game showing through). Niko and Koko should take turns flipping while the other idles, and the house should go over with each flip. Confetti should burst as it takes off, and dust and the logo punch should come on landing. Then run House Flippin > Capture Store Art and check the PNGs, the app icon especially.
 14. Open Leaderboards from the main menu: with no Steam or Game Center it should show your own bests.
 15. Walk up to a tree: you should get under the canopy, near the trunk, and be able to flip it. The prompt should appear low in the middle of the screen.

@@ -78,3 +78,6 @@ crashlytics-build.properties
 /CI/**/bin/
 /CI/**/obj/
 
+
+# Renders from House Flippin > Capture Store Art (large PNGs; keep the finished art elsewhere)
+/[Ss]tore[Aa]rt/
