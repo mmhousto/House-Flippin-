@@ -34,22 +34,77 @@ namespace HouseFlippin.Core.Tests
         {
             Assert.AreEqual(CharacterCatalog.DefaultId, CharacterCatalog.Normalize(null));
             Assert.AreEqual(CharacterCatalog.DefaultId, CharacterCatalog.Normalize(""));
-            Assert.AreEqual(CharacterCatalog.DefaultId, CharacterCatalog.Normalize("nova"), "IDs are case-sensitive");
+            Assert.AreEqual(CharacterCatalog.DefaultId, CharacterCatalog.Normalize("fox"), "IDs are case-sensitive");
             Assert.AreEqual(CharacterCatalog.DefaultId, CharacterCatalog.Normalize("../../evil"));
-            Assert.AreEqual("NOVA", CharacterCatalog.Normalize("NOVA"));
+            Assert.AreEqual("FOX", CharacterCatalog.Normalize("FOX"));
             Assert.AreEqual(0, CharacterCatalog.IndexOf("nope"));
         }
 
         [Test]
-        public void ModelsAreSafeFileNamesThatExist()
+        public void ModelsArePackPrefabsThatExist()
         {
-            Assert.IsFalse(CharacterCatalog.Get(CharacterCatalog.DefaultId).HasModel, "the default is the robot, which is always there");
-            Assert.IsTrue(CharacterCatalog.All.Any(c => c.HasModel));
-            foreach (var c in CharacterCatalog.All.Where(c => c.HasModel))
+            foreach (var c in CharacterCatalog.All)
             {
-                StringAssert.IsMatch("^[A-Za-z0-9_]{1,32}$", c.Model, c.Id);
-                FileAssert.Exists(System.IO.Path.Combine(RepoRoot(), CharacterCatalog.ModelFolder, c.Model + ".fbx"), c.Id);
+                Assert.IsTrue(c.HasModel, c.Id);
+                StringAssert.IsMatch("^[A-Za-z0-9_& /]{1,96}$", c.Model, c.Id);
+                StringAssert.DoesNotContain("..", c.Model, c.Id);
+                FileAssert.Exists(System.IO.Path.Combine(RepoRoot(), "Assets", c.Model + ".prefab"), c.Id);
             }
+        }
+
+        [Test]
+        public void SomeAreFreeSomeEarnedSomeSold()
+        {
+            Assert.AreEqual(UnlockKind.Free, CharacterCatalog.All[0].Unlock, "the default is always playable");
+            Assert.IsTrue(CharacterCatalog.All.Any(c => c.Unlock == UnlockKind.Achievement));
+            Assert.IsTrue(CharacterCatalog.All.Any(c => c.Unlock == UnlockKind.Purchase));
+            foreach (var c in CharacterCatalog.All.Where(c => c.Unlock == UnlockKind.Achievement))
+                Assert.IsTrue(Achievements.IsKnown(c.UnlockId), c.Id + " needs a real achievement");
+            var products = CharacterCatalog.All.Where(c => c.Unlock == UnlockKind.Purchase).Select(c => c.UnlockId).ToList();
+            CollectionAssert.AllItemsAreUnique(products);
+            foreach (var id in products) StringAssert.IsMatch("^[a-z0-9_]{3,64}$", id);
+        }
+
+        [Test]
+        public void AchievementCharactersUnlockWhenEarned()
+        {
+            var badger = CharacterCatalog.Get("BADGER");
+            var save = new SaveData();
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(badger, save, NoEntitlements.Instance));
+            save.BestCombo = 5;
+            Assert.IsTrue(CharacterUnlocks.IsUnlocked(badger, save, NoEntitlements.Instance));
+        }
+
+        private sealed class FakeStore : IEntitlements
+        {
+            public readonly System.Collections.Generic.HashSet<string> Owned = new System.Collections.Generic.HashSet<string>();
+            public bool Owns(string productId) => Owned.Contains(productId);
+        }
+
+        [Test]
+        public void StoreCharactersNeedTheStoreToSayTheyAreOwned()
+        {
+            var tbot = CharacterCatalog.Get("TBOT");
+            // A save with every stat maxed out still can't unlock a paid character.
+            var save = new SaveData { TotalFlips = 1000000, BestCombo = 999, PlayerLevel = 30, Finished = true };
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(tbot, save, NoEntitlements.Instance));
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(tbot, save, null));
+            var store = new FakeStore();
+            store.Owned.Add("character_astro_fox");
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(tbot, save, store), "owning one product doesn't unlock another");
+            store.Owned.Add(tbot.UnlockId);
+            Assert.IsTrue(CharacterUnlocks.IsUnlocked(tbot, save, store));
+        }
+
+        [Test]
+        public void ALockedChoiceFallsBackToTheDefault()
+        {
+            // An edited settings file can name a locked character; it isn't used.
+            Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("TBOT", new SaveData(), NoEntitlements.Instance).Id);
+            Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("DASHI", new SaveData(), NoEntitlements.Instance).Id);
+            Assert.AreEqual("FOX", CharacterUnlocks.Playable("FOX", new SaveData(), NoEntitlements.Instance).Id);
+            Assert.AreEqual("Available in the store", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("TBOT")));
+            StringAssert.StartsWith("Earn a secret", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("XIONG")), "hidden achievements stay secret");
         }
 
         [Test]
@@ -99,11 +154,11 @@ namespace HouseFlippin.Core.Tests
         public void CharacterSettingRoundTripsAndRejectsUnknownIds()
         {
             Assert.AreEqual(CharacterCatalog.DefaultId, SaveCodec.ReadSettings("{}").Character);
-            var back = SaveCodec.ReadSettings(SaveCodec.WriteSettings(new SettingsData { Character = "BRICK" }));
-            Assert.AreEqual("BRICK", back.Character);
+            var back = SaveCodec.ReadSettings(SaveCodec.WriteSettings(new SettingsData { Character = "FOX" }));
+            Assert.AreEqual("FOX", back.Character);
             Assert.AreEqual(CharacterCatalog.DefaultId, SaveCodec.ReadSettings("{\"character\":\"HACKER\"}").Character);
             Assert.AreEqual(CharacterCatalog.DefaultId, SaveCodec.ReadSettings("{\"character\":42}").Character);
-            StringAssert.Contains("\"character\":\"FLIP\"",
+            StringAssert.Contains("\"character\":\"NIKO\"",
                 SaveCodec.WriteSettings(new SettingsData { Character = "<script>" }), "unknown IDs are never written");
         }
     }

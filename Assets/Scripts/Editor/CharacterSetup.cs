@@ -9,9 +9,13 @@ using UnityEngine;
 /// <summary>
 /// House Flippin ▸ Set Up Characters and Pets.
 ///
-/// Characters: imports each model in <see cref="CharacterCatalog"/> as a Humanoid, with an explicit
-/// bone map for its Blender (Rigify metarig) skeleton and the arms raised into a T-pose, so the
-/// Starter Assets animations play on it. Saves Resources/Characters/{Id}.prefab for PlayerLook.
+/// Characters: copies each kid's pack prefab from <see cref="CharacterCatalog"/>, without the pack's
+/// demo scripts, with its face and outfit set (Niko gets her angry face), its Built-in materials
+/// converted to URP Lit, and its bones renamed so they can't clash with the robot's under the player.
+/// It then builds a humanoid avatar for it (found from the bone names, or taken from the model if it is
+/// already humanoid), with the arms raised into a T-pose, so the Starter Assets animations play on it.
+/// Saves Resources/Characters/{Id}.prefab for PlayerLook and the avatar under Assets/Characters/Avatars.
+/// The packs' own files are left alone apart from the material conversion.
 ///
 /// Pets: copies each animal in <see cref="PetCatalog"/> to Resources/Pets/{Id}.prefab with only its
 /// model and Animator (the pack's movement and camera scripts are left out). PlayerPet drives it.
@@ -21,16 +25,38 @@ using UnityEngine;
 public static class CharacterSetup
 {
     private const string ResourcesRoot = "Assets/Resources";
+    private const string AvatarFolder = "Assets/Characters/Avatars";
+    /// <summary>Put in front of every bone name: the robot's skeleton under the player has a "Head" too.</summary>
+    private const string BonePrefix = "Kid_";
 
-    /// <summary>Unity humanoid bone ← bone name in the Rigify metarig the pack uses.</summary>
-    private static readonly (string human, string bone)[] MetarigMap =
+    /// <summary>
+    /// Unity humanoid bone ← bone names to look for, in order. Covers the packs' rigs: Blender Rigify
+    /// ("spine" is the hips; Niko, Space Kid), the woven-suit kids ("hips", "chest.013" shoulders) and T-Bot.
+    /// </summary>
+    private static readonly (string human, bool required, string[] names)[] BoneNames =
     {
-        ("Hips", "spine"), ("Spine", "spine.001"), ("Chest", "spine.002"), ("UpperChest", "spine.003"),
-        ("Neck", "spine.004"), ("Head", "spine.006"),
-        ("LeftShoulder", "shoulder.L"), ("LeftUpperArm", "upper_arm.L"), ("LeftLowerArm", "forearm.L"), ("LeftHand", "hand.L"),
-        ("RightShoulder", "shoulder.R"), ("RightUpperArm", "upper_arm.R"), ("RightLowerArm", "forearm.R"), ("RightHand", "hand.R"),
-        ("LeftUpperLeg", "thigh.L"), ("LeftLowerLeg", "shin.L"), ("LeftFoot", "foot.L"), ("LeftToes", "toe.L"),
-        ("RightUpperLeg", "thigh.R"), ("RightLowerLeg", "shin.R"), ("RightFoot", "foot.R"), ("RightToes", "toe.R"),
+        ("Hips", true, new[] { "hips", "Hips", "pelvis", "spine" }),
+        ("Spine", true, new[] { "spine", "Spine", "spine.001" }),
+        ("Chest", false, new[] { "chest", "Chest", "spine.002" }),
+        ("UpperChest", false, new[] { "spine.003", "UpperChest" }),
+        ("Neck", false, new[] { "Neck", "neck", "spine.004", "chest.001" }),
+        ("Head", true, new[] { "Head", "head", "spine.006", "spine.005" }),
+        ("LeftShoulder", false, new[] { "shoulder.L", "chest.014", "LeftShoulder" }),
+        ("LeftUpperArm", true, new[] { "upper_arm.L", "LeftUpperArm", "LeftArm" }),
+        ("LeftLowerArm", true, new[] { "forearm.L", "LeftLowerArm", "LeftForeArm" }),
+        ("LeftHand", true, new[] { "hand.L", "LeftHand" }),
+        ("RightShoulder", false, new[] { "shoulder.R", "chest.013", "RightShoulder" }),
+        ("RightUpperArm", true, new[] { "upper_arm.R", "RightUpperArm", "RightArm" }),
+        ("RightLowerArm", true, new[] { "forearm.R", "RightLowerArm", "RightForeArm" }),
+        ("RightHand", true, new[] { "hand.R", "RightHand" }),
+        ("LeftUpperLeg", true, new[] { "thigh.L", "LeftUpperLeg", "LeftUpLeg" }),
+        ("LeftLowerLeg", true, new[] { "shin.L", "LeftLowerLeg", "LeftLeg" }),
+        ("LeftFoot", true, new[] { "foot.L", "LeftFoot" }),
+        ("LeftToes", false, new[] { "toe.L", "LeftToes", "LeftToeBase" }),
+        ("RightUpperLeg", true, new[] { "thigh.R", "RightUpperLeg", "RightUpLeg" }),
+        ("RightLowerLeg", true, new[] { "shin.R", "RightLowerLeg", "RightLeg" }),
+        ("RightFoot", true, new[] { "foot.R", "RightFoot" }),
+        ("RightToes", false, new[] { "toe.R", "RightToes", "RightToeBase" }),
     };
 
     [MenuItem("House Flippin/Set Up Characters and Pets")]
@@ -39,95 +65,90 @@ public static class CharacterSetup
         var report = new StringBuilder();
         EnsureFolder(ResourcesRoot + "/" + CharacterCatalog.ResourceFolder);
         EnsureFolder(ResourcesRoot + "/" + PetCatalog.ResourceFolder);
+        EnsureFolder(AvatarFolder);
+        RemoveRetiredCharacters(report);
 
         report.AppendLine("Characters");
         foreach (var c in CharacterCatalog.All)
-        {
-            if (!c.HasModel) { report.AppendLine($"• {c.Name}: the robot, nothing to set up."); continue; }
             report.AppendLine($"• {c.Name}: {SetUpCharacter(c)}");
-        }
         report.AppendLine().AppendLine("Pets");
         foreach (var p in PetCatalog.All.Where(p => !p.IsNone))
             report.AppendLine($"• {p.Label}: {SetUpPet(p)}");
 
         AssetDatabase.SaveAssets();
-        report.AppendLine().AppendLine("Commit the new files under Assets/Resources. Pick a character and pet from the main menu's Character screen.");
+        report.AppendLine().AppendLine("Commit the new files under Assets/Resources and Assets/Characters, and the converted pack materials. Pick a character and pet from the main menu's Character screen.");
         Debug.Log("Characters and pets:\n" + report);
         EditorUtility.DisplayDialog("Characters and pets", report.ToString(), "OK");
     }
 
+    /// <summary>Deletes set-up prefabs for characters no longer in the catalog (the old realtors).</summary>
+    private static void RemoveRetiredCharacters(StringBuilder report)
+    {
+        var keep = new HashSet<string>(CharacterCatalog.All.Select(c => c.Id));
+        string folder = ResourcesRoot + "/" + CharacterCatalog.ResourceFolder;
+        foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { folder }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (Path.GetDirectoryName(path).Replace('\\', '/') != folder) continue;
+            string id = Path.GetFileNameWithoutExtension(path);
+            if (keep.Contains(id)) continue;
+            AssetDatabase.DeleteAsset(path);
+            report.AppendLine($"Removed {path} (no longer a character).");
+        }
+    }
+
     private static string SetUpCharacter(CharacterDef c)
     {
-        string path = $"{CharacterCatalog.ModelFolder}/{c.Model}.fbx";
-        var importer = AssetImporter.GetAtPath(path) as ModelImporter;
-        var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (importer == null || model == null) return $"model not found at {path}. Skipped (the robot is used instead).";
+        string path = $"Assets/{c.Model}.prefab";
+        var source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (source == null) return $"prefab not found at {path}. Skipped (the robot is used instead).";
 
-        // The skeleton in a T-pose, taken from a copy of the model.
-        var copy = Object.Instantiate(model);
-        copy.name = model.name;
-        HumanBone[] human;
-        SkeletonBone[] skeleton;
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(source);
         try
         {
-            var bones = copy.GetComponentsInChildren<Transform>(true)
-                .GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
-            var missing = MetarigMap.Where(m => !bones.ContainsKey(m.bone)).Select(m => m.bone).ToList();
-            if (missing.Count > 0) return "its skeleton is missing " + string.Join(", ", missing) + ". Skipped.";
+            PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            instance.name = c.Id; // PlayerLook names the copy after the prefab
+            instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+            // The packs' demo scripts read the old Input Manager and would throw every frame.
+            PlayerPet.StripToModel(instance);
+            if (instance.GetComponentsInChildren<MonoBehaviour>(true).Length > 0)
+                return "couldn't remove the pack's scripts (see the Console). Skipped.";
+            foreach (var name in c.Show) SetActiveByName(instance.transform, name, true);
+            foreach (var name in c.Hide) SetActiveByName(instance.transform, name, false);
+            int converted = ConvertMaterials(instance);
+
+            var bones = FindBones(instance, source, out string problem);
+            if (bones == null) return problem + " Skipped.";
+            RenameBones(instance.transform, bones);
+
+            // Build the avatar from a T-pose, then put the pack's pose back.
+            var pose = instance.GetComponentsInChildren<Transform>(true).ToDictionary(t => t, t => t.localRotation);
             StraightenArms(bones);
-            human = MetarigMap.Select(m => new HumanBone
-            {
-                humanName = m.human,
-                boneName = m.bone,
-                limit = new HumanLimit { useDefaultValues = true },
-            }).ToArray();
-            skeleton = copy.GetComponentsInChildren<Transform>(true).Select(t => new SkeletonBone
-            {
-                name = t.name,
-                position = t.localPosition,
-                rotation = t.localRotation,
-                scale = t.localScale,
-            }).ToArray();
-        }
-        finally
-        {
-            Object.DestroyImmediate(copy);
-        }
+            var description = Describe(instance, bones);
+            var avatar = AvatarBuilder.BuildHumanAvatar(instance, description);
+            foreach (var kv in pose) kv.Key.localRotation = kv.Value;
+            if (avatar == null || !avatar.isValid || !avatar.isHuman)
+                return "Unity couldn't make a humanoid avatar (see the Console). Skipped (the robot is used instead).";
+            avatar.name = c.Id;
+            string avatarPath = $"{AvatarFolder}/{c.Id}.asset";
+            AssetDatabase.DeleteAsset(avatarPath);
+            AssetDatabase.CreateAsset(avatar, avatarPath);
 
-        var description = importer.humanDescription;
-        description.human = human;
-        description.skeleton = skeleton;
-        description.upperArmTwist = 0.5f;
-        description.lowerArmTwist = 0.5f;
-        description.upperLegTwist = 0.5f;
-        description.lowerLegTwist = 0.5f;
-        description.armStretch = 0.05f;
-        description.legStretch = 0.05f;
-        description.feetSpacing = 0f;
-        description.hasTranslationDoF = false;
-        importer.animationType = ModelImporterAnimationType.Human;
-        importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-        importer.humanDescription = description;
-        importer.SaveAndReimport();
-
-        var avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().FirstOrDefault();
-        if (avatar == null || !avatar.isValid || !avatar.isHuman)
-            return "Unity couldn't make a humanoid avatar (see the Console). Skipped (the robot is used instead).";
-
-        model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
-        try
-        {
-            instance.name = model.name; // humanoid bones bind by name; keep the model's own
+            // Only the root Animator stays live in the copy (PlayerLook removes it and uses the player's own);
+            // any others (a backpack) would play the pack's controllers.
             var animator = instance.GetComponent<Animator>();
             if (animator == null) animator = instance.AddComponent<Animator>();
+            foreach (var other in instance.GetComponentsInChildren<Animator>(true))
+                if (other != animator) other.enabled = false;
             animator.avatar = avatar;
             animator.runtimeAnimatorController = null;
             animator.applyRootMotion = false;
-            animator.enabled = false; // PlayerLook takes the avatar and drives the player's own Animator
+            animator.enabled = false;
+
             string target = $"{ResourcesRoot}/{CharacterCatalog.ResourceFolder}/{c.Id}.prefab";
             PrefabUtility.SaveAsPrefabAsset(instance, target);
-            return $"humanoid set up from {c.Model}, saved {target}.";
+            return $"set up from {Path.GetFileName(path)}{(converted > 0 ? $", {converted} materials converted to URP" : string.Empty)}, saved {target}.";
         }
         finally
         {
@@ -135,17 +156,183 @@ public static class CharacterSetup
         }
     }
 
-    /// <summary>Raises the arms straight out to the sides (the pack's models stand in an A-pose).</summary>
+    /// <summary>
+    /// Humanoid bone → transform. Taken from the model's own humanoid avatar when it has one (the Kung Fu
+    /// pack), otherwise found by name under the hips. Returns null, with the reason, if a required bone is missing.
+    /// </summary>
+    private static Dictionary<string, Transform> FindBones(GameObject instance, GameObject source, out string problem)
+    {
+        problem = null;
+        var all = instance.GetComponentsInChildren<Transform>(true);
+        var bones = new Dictionary<string, Transform>();
+
+        var sourceAvatar = source.GetComponentInChildren<Animator>(true)?.avatar;
+        if (sourceAvatar != null && sourceAvatar.isValid && sourceAvatar.isHuman)
+        {
+            foreach (var hb in sourceAvatar.humanDescription.human)
+            {
+                var t = all.FirstOrDefault(x => x.name == hb.boneName && x.GetComponent<Renderer>() == null);
+                if (t != null && BoneNames.Any(b => b.human == hb.humanName)) bones[hb.humanName] = t;
+            }
+        }
+        else
+        {
+            var used = new HashSet<Transform>();
+            Transform hips = null;
+            foreach (var (human, _, names) in BoneNames)
+            {
+                Transform found = null;
+                foreach (var name in names)
+                {
+                    // Bones only (a mesh can share a bone's name, as T-Bot's "Head" does), and under the hips.
+                    found = all.FirstOrDefault(t => t.name == name && !used.Contains(t) && t.GetComponent<Renderer>() == null
+                                                    && (hips == null || t.IsChildOf(hips)));
+                    if (found != null) break;
+                }
+                if (found == null) continue;
+                bones[human] = found;
+                used.Add(found);
+                if (human == "Hips") hips = found;
+            }
+        }
+
+        // The spine bones must lead to the head, and shoulders to the arms; drop optional ones that don't.
+        DropUnless(bones, "Chest", "Head");
+        DropUnless(bones, "UpperChest", "Head");
+        DropUnless(bones, "Neck", "Head");
+        DropUnless(bones, "LeftShoulder", "LeftUpperArm");
+        DropUnless(bones, "RightShoulder", "RightUpperArm");
+
+        var missing = BoneNames.Where(b => b.required && !bones.ContainsKey(b.human)).Select(b => b.human).ToList();
+        if (missing.Count > 0)
+        {
+            problem = "couldn't find these bones: " + string.Join(", ", missing) + ".";
+            return null;
+        }
+        return bones;
+    }
+
+    private static void DropUnless(Dictionary<string, Transform> bones, string bone, string descendant)
+    {
+        if (bones.TryGetValue(bone, out var t) && (!bones.TryGetValue(descendant, out var d) || !d.IsChildOf(t) || d == t))
+            bones.Remove(bone);
+    }
+
+    /// <summary>Prefixes every name under the root and makes them unique, so the avatar binds to these bones only.</summary>
+    private static void RenameBones(Transform root, Dictionary<string, Transform> bones)
+    {
+        var taken = new HashSet<string> { root.name };
+        var mapped = new HashSet<Transform>(bones.Values);
+        // Mapped bones first, so they keep their plain prefixed names.
+        var order = root.GetComponentsInChildren<Transform>(true).Where(t => t != root)
+            .OrderBy(t => mapped.Contains(t) ? 0 : 1).ToList();
+        foreach (var t in order)
+        {
+            string name = BonePrefix + t.name;
+            for (int i = 2; !taken.Add(name); i++) name = $"{BonePrefix}{t.name} {i}";
+            t.name = name;
+        }
+    }
+
+    private static HumanDescription Describe(GameObject instance, Dictionary<string, Transform> bones)
+    {
+        var description = new HumanDescription
+        {
+            human = bones.Select(kv => new HumanBone
+            {
+                humanName = kv.Key,
+                boneName = kv.Value.name,
+                limit = new HumanLimit { useDefaultValues = true },
+            }).ToArray(),
+            skeleton = instance.GetComponentsInChildren<Transform>(true).Select(t => new SkeletonBone
+            {
+                name = t.name,
+                position = t.localPosition,
+                rotation = t.localRotation,
+                scale = t.localScale,
+            }).ToArray(),
+            upperArmTwist = 0.5f,
+            lowerArmTwist = 0.5f,
+            upperLegTwist = 0.5f,
+            lowerLegTwist = 0.5f,
+            armStretch = 0.05f,
+            legStretch = 0.05f,
+            feetSpacing = 0f,
+            hasTranslationDoF = false,
+        };
+        return description;
+    }
+
+    private static void SetActiveByName(Transform root, string name, bool active)
+    {
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            if (t.name == name) t.gameObject.SetActive(active);
+    }
+
+    /// <summary>
+    /// Switches the model's Built-in Standard materials to URP Lit, keeping their colour, texture, normal
+    /// map, emission and smoothness (the packs ship Built-in materials, which render pink in URP).
+    /// Changes the pack's material assets, as the Render Pipeline Converter would. Returns how many changed.
+    /// </summary>
+    private static int ConvertMaterials(GameObject instance)
+    {
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (lit == null) return 0;
+        int count = 0;
+        var done = new HashSet<Material>();
+        foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
+        {
+            foreach (var m in r.sharedMaterials)
+            {
+                if (m == null || !done.Add(m) || m.shader == null) continue;
+                string shader = m.shader.name;
+                if (shader != "Standard" && shader != "Standard (Specular setup)" && !shader.StartsWith("Legacy Shaders/")) continue;
+                if (!AssetDatabase.Contains(m)) continue;
+
+                Texture main = m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
+                Color color = m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
+                Texture bump = m.HasProperty("_BumpMap") ? m.GetTexture("_BumpMap") : null;
+                Texture emissionMap = m.HasProperty("_EmissionMap") ? m.GetTexture("_EmissionMap") : null;
+                Color emission = m.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION") ? m.GetColor("_EmissionColor") : Color.black;
+                float smoothness = m.HasProperty("_Glossiness") ? m.GetFloat("_Glossiness") : 0.3f;
+                float metallic = m.HasProperty("_Metallic") ? m.GetFloat("_Metallic") : 0f;
+
+                Undo.RecordObject(m, "Convert to URP");
+                m.shader = lit;
+                m.SetTexture("_BaseMap", main);
+                m.SetColor("_BaseColor", color);
+                m.SetFloat("_Smoothness", smoothness);
+                m.SetFloat("_Metallic", metallic);
+                if (bump != null)
+                {
+                    m.SetTexture("_BumpMap", bump);
+                    m.EnableKeyword("_NORMALMAP");
+                }
+                if (emission.maxColorComponent > 0f || emissionMap != null)
+                {
+                    m.SetColor("_EmissionColor", emission);
+                    if (emissionMap != null) m.SetTexture("_EmissionMap", emissionMap);
+                    m.EnableKeyword("_EMISSION");
+                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                }
+                EditorUtility.SetDirty(m);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /// <summary>Raises the arms straight out to the sides (most of the kids stand in an A-pose).</summary>
     private static void StraightenArms(Dictionary<string, Transform> bones)
     {
-        var side = bones["upper_arm.L"].position - bones["upper_arm.R"].position; // toward the character's left
+        var side = bones["LeftUpperArm"].position - bones["RightUpperArm"].position; // toward the character's left
         side.y = 0f;
         if (side.sqrMagnitude < 1e-8f) return;
         side.Normalize();
-        Align(bones["upper_arm.L"], bones["forearm.L"], side);
-        Align(bones["forearm.L"], bones["hand.L"], side);
-        Align(bones["upper_arm.R"], bones["forearm.R"], -side);
-        Align(bones["forearm.R"], bones["hand.R"], -side);
+        Align(bones["LeftUpperArm"], bones["LeftLowerArm"], side);
+        Align(bones["LeftLowerArm"], bones["LeftHand"], side);
+        Align(bones["RightUpperArm"], bones["RightLowerArm"], -side);
+        Align(bones["RightLowerArm"], bones["RightHand"], -side);
     }
 
     private static void Align(Transform bone, Transform child, Vector3 direction)

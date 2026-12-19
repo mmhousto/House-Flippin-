@@ -2,7 +2,7 @@ using HouseFlippin.Core;
 using UnityEngine;
 
 /// <summary>
-/// Dresses the player as the character chosen on the character screen. A robot character tints the
+/// Dresses the player as the character chosen on the character screen, if it is unlocked. A robot character tints the
 /// Starter Assets robot with a MaterialPropertyBlock (the shared materials are never changed). A
 /// character with a model swaps in its prefab from Resources/Characters (made by House Flippin >
 /// Set Up Characters and Pets): the robot is hidden and the player's Animator plays the same
@@ -35,15 +35,21 @@ public class PlayerLook : MonoBehaviour
     private void OnEnable()
     {
         SaveStore.SettingsChanged += Apply;
+        Store.Changed += Apply; // a purchase finishing, or a refund
         Apply();
     }
 
-    private void OnDisable() => SaveStore.SettingsChanged -= Apply;
+    private void OnDisable()
+    {
+        SaveStore.SettingsChanged -= Apply;
+        Store.Changed -= Apply;
+    }
 
     /// <summary>Applies the character in the settings (only when it changed).</summary>
     public void Apply()
     {
-        var character = CharacterCatalog.Get(SaveStore.Settings.Character);
+        // A locked character (named in an edited settings file, or a refunded purchase) isn't worn.
+        var character = CharacterUnlocks.Playable(SaveStore.Settings.Character, SaveStore.Save, Store.Entitlements);
         if (character.Id == applied) return;
         applied = character.Id;
 

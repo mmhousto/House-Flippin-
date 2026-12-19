@@ -24,6 +24,28 @@ public class FrontEnd : MonoBehaviour
     private RectTransform root;
     private Image dim;
     private RectTransform current;
+    private RectTransform characterScreen;
+    private Action reopenCharacters;
+
+    // A purchase finishing (or an achievement) can unlock a character while its screen is open.
+    private void OnEnable()
+    {
+        Store.Changed += RefreshCharacters;
+        AchievementService.Unlocked += OnAchievementUnlocked;
+    }
+
+    private void OnDisable()
+    {
+        Store.Changed -= RefreshCharacters;
+        AchievementService.Unlocked -= OnAchievementUnlocked;
+    }
+
+    private void OnAchievementUnlocked(AchievementDef _) => RefreshCharacters();
+
+    private void RefreshCharacters()
+    {
+        if (current != null && current == characterScreen) reopenCharacters?.Invoke();
+    }
     private Action onBack;
     private int openedFrame;
     private TextMeshProUGUI footer;
@@ -84,6 +106,10 @@ public class FrontEnd : MonoBehaviour
         title.fontStyle = FontStyles.Bold | FontStyles.Italic;
         title.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -4f);
         Anchor(title.rectTransform, new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(1400f, 420f));
+        var tagline = NewText("Tagline", panel, 40, TextAlignmentOptions.Center);
+        tagline.text = "One fed-up kid. One very upside-down neighborhood.";
+        tagline.color = new Color(1f, 1f, 1f, 0.85f);
+        Anchor(tagline.rectTransform, new Vector2(0.5f, 0.4f), Vector2.zero, new Vector2(1400f, 70f));
         var press = NewText("Press", panel, 44, TextAlignmentOptions.Center);
         press.text = "Press any button";
         Anchor(press.rectTransform, new Vector2(0.5f, 0.25f), Vector2.zero, new Vector2(1200f, 80f));
@@ -388,40 +414,82 @@ public class FrontEnd : MonoBehaviour
     }
 
     /// <summary>
-    /// Character select, with the pet below. Picking one saves it and dresses the player straight away.
+    /// Character select, with the pet below. Picking an unlocked kid saves it and dresses the player
+    /// straight away; picking a locked one shows how to unlock it (or the store, for paid ones).
     /// With <paramref name="next"/> (New Game) the bottom row is Start and Back; without it, just Back.
     /// </summary>
-    private void ShowCharacters(Action back, Action next, bool focusPet = false)
+    private void ShowCharacters(Action back, Action next, bool focusPet = false, string previewId = null)
     {
         var s = SaveStore.Settings;
+        var save = SaveStore.Save;
+        var store = Store.Entitlements;
         var panel = NewScreen("Character", true);
-        var column = Column(panel, next != null ? "PICK YOUR FLIPPER" : "CHARACTER");
-        var current = CharacterCatalog.Get(s.Character);
-        Button chosen = null;
+        var column = Column(panel, next != null ? "PICK YOUR KID" : "CHARACTER");
+        // The settings can name a locked character (an edited file); the default is used instead.
+        var current = CharacterUnlocks.Playable(s.Character, save, store);
+        var preview = previewId != null ? CharacterCatalog.Get(previewId) : current;
+
+        var counter = NewText("Unlocked", column, 26, TextAlignmentOptions.Center);
+        counter.text = $"{CharacterUnlocks.CountUnlocked(save, store)} of {CharacterCatalog.All.Length} unlocked";
+        counter.color = new Color(1f, 1f, 1f, 0.7f);
+        Size(counter, 760f, 34f);
+
+        var grid = NewChild("Characters", column);
+        var gridLayout = grid.gameObject.AddComponent<GridLayoutGroup>();
+        gridLayout.cellSize = new Vector2(300f, 64f);
+        gridLayout.spacing = new Vector2(12f, 12f);
+        gridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        gridLayout.constraintCount = 4;
+        gridLayout.childAlignment = TextAnchor.MiddleCenter;
+        int rows = (CharacterCatalog.All.Length + 3) / 4;
+        var gridElement = grid.gameObject.AddComponent<LayoutElement>();
+        gridElement.preferredWidth = 4 * 300f + 3 * 12f;
+        gridElement.preferredHeight = rows * 64f + (rows - 1) * 12f;
+
+        Button focus = null;
         foreach (var c in CharacterCatalog.All)
         {
             var character = c;
+            bool unlocked = CharacterUnlocks.IsUnlocked(character, save, store);
             bool selected = character == current;
             string color = ColorUtility.ToHtmlStringRGB(new Color(c.Body.R, c.Body.G, c.Body.B));
-            // "SELECTED" in words as well as colour, so the choice doesn't rely on colour alone.
-            string label = $"<color=#{color}>{c.Name}</color>{(selected ? "  <size=60%><b>SELECTED</b></size>" : string.Empty)}";
-            var button = AddButton(column, label, () =>
+            // State in words as well as colour, so it doesn't rely on colour alone.
+            string state = selected ? "SELECTED" : !unlocked ? (character.Unlock == UnlockKind.Purchase ? "STORE" : "LOCKED") : null;
+            string name = unlocked ? $"<color=#{color}>{c.Name}</color>" : $"<color=#8A8A8A>{c.Name}</color>";
+            string label = state == null ? name : $"{name}\n<size=60%><b>{state}</b></size>";
+            var button = AddButton(grid, label, () =>
             {
-                s.Character = character.Id;
-                SaveStore.ApplySettings();
-                SaveStore.WriteSettings();
-                ShowCharacters(back, next);
+                if (CharacterUnlocks.IsUnlocked(character, SaveStore.Save, Store.Entitlements))
+                {
+                    s.Character = character.Id;
+                    SaveStore.ApplySettings();
+                    SaveStore.WriteSettings();
+                    ShowCharacters(back, next);
+                }
+                else ShowCharacters(back, next, false, character.Id);
             });
-            button.GetComponent<LayoutElement>().preferredHeight = 64f;
-            if (selected) chosen = button;
+            var text = button.GetComponentInChildren<TextMeshProUGUI>();
+            text.fontSize = 28f;
+            text.lineSpacing = -20f;
+            if (character == preview) focus = button;
         }
 
         var blurb = NewText("Blurb", column, 26, TextAlignmentOptions.Center);
-        blurb.text = current.Blurb;
-        blurb.color = new Color(1f, 1f, 1f, 0.75f);
+        bool previewUnlocked = CharacterUnlocks.IsUnlocked(preview, save, store);
+        blurb.text = previewUnlocked
+            ? $"<b>{preview.Name}</b>: {preview.Blurb}"
+            : $"<b>{preview.Name}</b>: {preview.Blurb}\n<color=#FFD133>{CharacterUnlocks.HowToUnlock(preview)}</color>"
+              + (preview.Unlock == UnlockKind.Purchase && !Store.IsAvailable ? "  <size=80%>(the store isn't open yet)</size>" : string.Empty);
+        blurb.color = new Color(1f, 1f, 1f, 0.85f);
         var blurbLayout = blurb.gameObject.AddComponent<LayoutElement>();
-        blurbLayout.preferredHeight = 70f;
-        blurbLayout.preferredWidth = 760f;
+        blurbLayout.preferredHeight = 90f;
+        blurbLayout.preferredWidth = 1100f;
+
+        if (!previewUnlocked && preview.Unlock == UnlockKind.Purchase && Store.IsAvailable)
+        {
+            var product = preview.UnlockId;
+            focus = AddButton(column, "Get it in the store", () => Store.Purchase(product));
+        }
 
         var pet = PetCatalog.Get(s.Pet);
         var petButton = AddButton(column, $"<size=85%>Pet: {pet.Label}</size>  <size=55%>(change)</size>", () =>
@@ -449,7 +517,9 @@ public class FrontEnd : MonoBehaviour
             backButton.GetComponent<LayoutElement>().preferredWidth = 312f;
         }
         else last = AddButton(column, "Back", back);
-        Open(panel, back, focusPet ? petButton : chosen ?? last);
+        characterScreen = panel;
+        reopenCharacters = () => ShowCharacters(back, next, false, previewId);
+        Open(panel, back, focusPet ? petButton : focus ?? last);
     }
 
     private void ShowStats(Action back)

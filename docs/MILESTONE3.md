@@ -53,22 +53,39 @@ The main menu's Level Select is replaced by two modes:
 - **What it lays:** the same road and sidewalk tiles, street lights, and asphalt over the curbs where roads meet (a T or L keeps the curb on its far side). It removes street props that would end up in the new road, and adds ground under any part that runs off the edge. Everything goes under `==== ROAD CONNECTORS ====`.
 - If a street can't be reached without going through something, the report says which.
 
-### Character select (made-up characters)
-- Six characters in `Assets/Scripts/Core/CharacterCatalog.cs`, all purely cosmetic:
-  - Robots: **Flip** (the default), **Dottie Deed** and **Nova Lot**.
-  - People from the Floreswa low-poly pack: **Big Brick** (`male03_3`), **Minty Fresh** (`male02_2`) and **Handy Hank** (`male01_1`).
-- **Set up once:** run **House Flippin > Set Up Characters and Pets**, then commit the new files under `Assets/Resources`.
-  - The pack's models are Generic Blender (Rigify metarig) rigs standing in an A-pose. The tool re-imports each one as a Humanoid with an explicit bone map, and raises the arms into a T-pose for the avatar, so the Starter Assets animations play on it.
-  - It saves `Resources/Characters/{ID}.prefab`. If Unity can't build a valid avatar, the report says so and that character stays a tinted robot.
-- **How they look in game:** `PlayerLook` is added to the player at runtime.
-  - Robots are tinted with a MaterialPropertyBlock, so the shared materials aren't changed.
-  - For a person, the robot is hidden, the model is scaled to the robot's height, and the player's Animator switches to the model's avatar. Animation events (footsteps, landing) still reach the controller.
+### Characters: fed-up kids
+The hero is a fed-up kid who has had enough and must flip something. The old realtors and tinted robots are gone. There are 16 kids from the imported packs (Niko & Capyta, TeddySuitKid, TeddySuitKid2099 and the Kung Fu Pack), listed in `Assets/Scripts/Core/CharacterCatalog.cs`. The names and blurbs are made up, so change them freely. They're all purely cosmetic.
+
+| How you get them | Characters |
+| --- | --- |
+| Free | **Niko** (the default, with her angry face on), **Foxy**, **Xiao Mao** |
+| Achievements | **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Koko** (Growth Spurt), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Xiong** (Lifestyles of the Flipped), **Jiantou** (Industrial Revolution), **Ci** (Home Field Disadvantage), **Dashi** (Neighborhood Flipped) |
+| Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Polka Niko** |
+
+- **Set up once:** run **House Flippin > Set Up Characters and Pets**, then commit what it makes and changes:
+  - `Resources/Characters/{ID}.prefab` and `Characters/Avatars/{ID}.asset` for each kid.
+  - The packs' materials, which it converts from Built-in Standard (pink in URP) to URP Lit.
+
+  For each kid it copies the pack prefab, removes the pack's demo scripts (they use the old Input Manager and would throw errors), and sets the face or outfit. It renames the bones with a `Kid_` prefix, because the robot's skeleton under the player also has a "Head". Then it builds a humanoid avatar with the arms raised into a T-pose. Bones are found by name for the Generic rigs, or taken from the model's own avatar for the Kung Fu Pack. The pack FBX import settings aren't changed. If a kid can't be set up, the report says why and the player shows as the robot.
+- **How they look in game:** `PlayerLook` hides the robot, scales the kid to the robot's height and switches the player's Animator to the kid's avatar.
+- **Select screen:** a 4-column grid. Each button says SELECTED, LOCKED or STORE in words, not just colour. Picking a locked kid shows how to unlock it: the achievement, a "secret achievement" for hidden ones, or the store.
+- **Locks are enforced in game:** if the settings name a locked kid (an edited file, or a refunded purchase), the default is worn instead.
+
+### Store (in-app purchases, not live yet)
+- Paid kids are sold through `Store` (`Assets/Scripts/Store/Store.cs`), which asks a platform backend (`IStoreBackend`) whether each product is owned.
+- **Ownership is never saved locally.** It comes from the store every time, so editing the save or settings file can't unlock a paid kid. With no backend installed, nothing is for sale and the store kids stay locked.
+- **Steam:** `Assets/Scripts/Steam/SteamStore.cs` sells each paid kid as a Steam DLC. Steam checks ownership with `BIsDlcInstalled` and handles payment in its overlay. It's compiled only with `HOUSEFLIPPIN_STEAM`, like the achievements. To turn it on:
+  1. Create one DLC per paid kid in Steamworks.
+  2. Fill in the product ID to DLC App ID table at the top of the file.
+
+  This code has not been compiled against Steamworks.NET here.
+- Achievement kids follow the achievements, which come from the save's stats like the achievements themselves.
 
 ### Pets (Animals FREE)
 - On the character screen, **Pet** cycles through: no pet, Biscuit the dog, Mittens the cat, Nugget the chicken, Waddles the penguin and Stripes the tiger (`Assets/Scripts/Core/PetCatalog.cs`).
 - The setup tool copies each animal to `Resources/Pets/{ID}.prefab` with only its model and Animator. The pack's movement, input and camera scripts are left out.
 - `PlayerPet` keeps the pet just behind the player: it walks, runs to catch up, snaps back if it falls far behind, and grows with the player. It has no collider, so it never blocks a flip.
-- **Where to pick:** New Game now opens "Pick your flipper" before starting, and the main menu has a Character button. The choice is saved in settings, so it survives New Game. The selected character is labelled "SELECTED", not only by colour.
+- **Where to pick:** New Game now opens "Pick your kid" before starting, and the main menu has a Character button. The choice is saved in settings, so it survives New Game. The selected character is labelled "SELECTED", not only by colour.
 - **Security:** only an ID from the catalog is ever read from or written to the settings file. Anything else falls back to Flip.
 - **Security:** characters and pets are loaded from Resources only by catalog ID, never by a name read from the settings file. The setup tool strips the animal pack's scripts from the prefabs the game uses.
 
@@ -136,7 +153,7 @@ Controls can be rebound under Options > Controls (Milestone 2).
 3. Check the Stats screen layout with all the stages listed.
 4. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
 5. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
-6. Run Set Up Characters and Pets and read the report. Start a New Game and try each character (robots change colour; Big Brick, Minty and Hank should walk, run and jump with their arms at their sides) and each pet.
+6. Run Set Up Characters and Pets and read the report. Every kid should be set up, with materials converted. Start a New Game: Niko should be the default, with her angry face. Try Foxy and Xiao Mao: each should walk, run, jump and flip with their arms at their sides, and no pack script should log errors. Locked kids should show how to unlock them. Earn Chain Reaction (5-flip combo) and Badge should unlock. Try each pet.
 7. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
 8. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
 9. Turn Screen flashes off and flip a house: there should be no white flash.

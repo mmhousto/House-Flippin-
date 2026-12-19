@@ -83,7 +83,8 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 ## Milestone 3: Beta (all content, feature complete)
 
 - [x] **All 24 houses**, up to the SkyScraper, across Uptown, Downtown and City Center (made-up for now; built by House Flippin > Build Districts, see [MILESTONE3.md](MILESTONE3.md)). Still needs balancing in play.
-- [x] Character select with six made-up characters (three tinted robots, three people from the imported pack) and a pet from Animals FREE. Run House Flippin > Set Up Characters and Pets once.
+- [x] Character select: 16 fed-up kids from the imported packs (3 free, 9 unlocked by achievements, 4 store-only behind a store hook), and a pet from Animals FREE. Run House Flippin > Set Up Characters and Pets once.
+- [ ] Turn on the store: create the paid kids as Steam DLC and fill in `SteamStore`.
 - [x] All streets connected into one road network (House Flippin > Connect Roads).
 - [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
 - [ ] Steam achievements. The 13 achievements, the screen and the save are done, with a Steam hook ready (see [MILESTONE3.md](MILESTONE3.md)). Still needs a Steam App ID and Steamworks.NET.
