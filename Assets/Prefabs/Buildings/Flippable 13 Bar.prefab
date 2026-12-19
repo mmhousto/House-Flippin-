@@ -64,6 +64,8 @@ GameObject:
   - component: {fileID: 3865621863988815236}
   - component: {fileID: 1012373762889271191}
   - component: {fileID: 5395116851879884715}
+  - component: {fileID: 741083424305490816}
+  - component: {fileID: 8501017739952611614}
   m_Layer: 0
   m_Name: Flippable 13 Bar
   m_TagString: Flippable
@@ -107,8 +109,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 10, y: 14.149447, z: 10.067382}
-  m_Center: {x: 0, y: 7.0747237, z: 0}
+  m_Size: {x: 10, y: 0.15, z: 10.067382}
+  m_Center: {x: 0, y: 0.075, z: 0}
 --- !u!135 &3865621863988815236
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -175,6 +177,48 @@ MonoBehaviour:
   houseNumber: 13
   flipCooldownSeconds: 5
   launchScale: 13.5
+--- !u!65 &741083424305490816
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3491201335840896935}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 10, y: 14.149448, z: 8.389484}
+  m_Center: {x: 0, y: 7.074724, z: -0.8389485}
+--- !u!65 &8501017739952611614
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3491201335840896935}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 9.166666, y: 6.2398686, z: 1.677897}
+  m_Center: {x: -0.00000023841858, y: 3.1199343, z: 4.194742}
 --- !u!1 &8090265582307252063
 GameObject:
   m_ObjectHideFlags: 0

@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 9068781024601981443}
   - component: {fileID: 74474743724456102}
   - component: {fileID: 3448667630096304978}
+  - component: {fileID: 5254216173235142955}
+  - component: {fileID: 2189481014076252529}
   m_Layer: 0
   m_Name: Flippable 21 High Rise
   m_TagString: Flippable
@@ -56,8 +58,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 22, y: 39.945972, z: 19.804321}
-  m_Center: {x: 0, y: 19.972986, z: 0}
+  m_Size: {x: 22, y: 0.15, z: 19.804321}
+  m_Center: {x: 0, y: 0.075, z: 0}
 --- !u!135 &9068781024601981443
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -124,6 +126,48 @@ MonoBehaviour:
   houseNumber: 21
   flipCooldownSeconds: 5
   launchScale: 265.84616
+--- !u!65 &5254216173235142955
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1068163393860265271}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 22, y: 39.945976, z: 18.904125}
+  m_Center: {x: 0, y: 19.972988, z: -0.45009804}
+--- !u!65 &2189481014076252529
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1068163393860265271}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 7.3333335, y: 39.945976, z: 0.9001961}
+  m_Center: {x: 0.00000023841858, y: 19.972988, z: 9.452063}
 --- !u!1 &4452248931436775496
 GameObject:
   m_ObjectHideFlags: 0

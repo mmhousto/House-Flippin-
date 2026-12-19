@@ -44,6 +44,8 @@ GameObject:
   - component: {fileID: 8156089813996061170}
   - component: {fileID: 5285090013186028847}
   - component: {fileID: 8838982650376909845}
+  - component: {fileID: 5866919934525368772}
+  - component: {fileID: 4447349782065566307}
   m_Layer: 0
   m_Name: Flippable 16 Diner
   m_TagString: Flippable
@@ -87,8 +89,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 12, y: 16.979338, z: 12.080859}
-  m_Center: {x: 0, y: 8.489669, z: 0}
+  m_Size: {x: 12, y: 0.15, z: 12.080859}
+  m_Center: {x: 0, y: 0.075, z: 0}
 --- !u!135 &8156089813996061170
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -155,6 +157,48 @@ MonoBehaviour:
   houseNumber: 16
   flipCooldownSeconds: 5
   launchScale: 43.2
+--- !u!65 &5866919934525368772
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6405451426429172805}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 12, y: 16.97934, z: 10.067383}
+  m_Center: {x: 0, y: 8.48967, z: -1.006738}
+--- !u!65 &4447349782065566307
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6405451426429172805}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 11, y: 7.487842, z: 2.0134764}
+  m_Center: {x: 0, y: 3.743921, z: 5.033692}
 --- !u!1 &7129106104881083242
 GameObject:
   m_ObjectHideFlags: 0

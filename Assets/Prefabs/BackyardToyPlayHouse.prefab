@@ -29,6 +29,7 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2828752919402785930}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 18.459993, y: 0.445, z: -12.02}
   m_LocalScale: {x: 1.5, y: 1.5, z: 1.5}
@@ -36,7 +37,6 @@ Transform:
   m_Children:
   - {fileID: 8791825243575196144}
   m_Father: {fileID: 0}
-  m_RootOrder: 20
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &4480803089575911461
 MeshFilter:
@@ -45,7 +45,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2828752919402785930}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: 4247c96f6dbe67942842fe9b9798978f, type: 2}
 --- !u!23 &8495129377918521806
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -63,10 +63,22 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 5e93dfa031c46ae4bbb19783f44eff0c, type: 2}
+  - {fileID: 2100000, guid: ca4fcfbd77297b74187f691c8160e61d, type: 2}
+  - {fileID: 2100000, guid: eabe61faac1fcaf48b3b9c0cd440a45d, type: 2}
+  - {fileID: 2100000, guid: 5596b8bb26ea2a3439b59a452ab89c1f, type: 2}
+  - {fileID: 2100000, guid: 0c21f1f5f0db5954399e612adac4cb46, type: 2}
+  - {fileID: 2100000, guid: 67a83161d1c1a974895ab738afdfd85a, type: 2}
+  - {fileID: 2100000, guid: d7b122c0d2210ae40befd97e9dec4e8f, type: 2}
+  - {fileID: 2100000, guid: 49eac0ac1e38e9c4ab849c208fec7c60, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -84,9 +96,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!65 &1314308752869199516
 BoxCollider:
@@ -123,6 +137,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   explosionPoint: {fileID: 0}
   flipped: 0
+  canFlip: 0
+  houseNumber: 0
+  flipCooldownSeconds: 4
+  launchScale: 1
 --- !u!135 &5399231077969972382
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -151,10 +169,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2828752919402785930}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 2
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}

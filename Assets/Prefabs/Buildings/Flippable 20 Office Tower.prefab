@@ -64,6 +64,10 @@ GameObject:
   - component: {fileID: 5827184781075490210}
   - component: {fileID: 3607108117077513610}
   - component: {fileID: 190342051271123669}
+  - component: {fileID: 9209688670057183453}
+  - component: {fileID: 8418430256934992535}
+  - component: {fileID: 4850770942195292831}
+  - component: {fileID: 7384013187554578565}
   m_Layer: 0
   m_Name: Flippable 20 Office Tower
   m_TagString: Flippable
@@ -107,8 +111,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 22, y: 28.64888, z: 22.110756}
-  m_Center: {x: 0, y: 14.32444, z: 0}
+  m_Size: {x: 22, y: 28.648884, z: 19.346912}
+  m_Center: {x: 0, y: 14.324442, z: -1.3819222}
 --- !u!135 &5827184781075490210
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -175,6 +179,90 @@ MonoBehaviour:
   houseNumber: 20
   flipCooldownSeconds: 5
   launchScale: 180.28847
+--- !u!65 &9209688670057183453
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5920595974308038896}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 7.3333335, y: 8.242096, z: 2.7638445}
+  m_Center: {x: -7.333333, y: 4.121048, z: 9.673456}
+--- !u!65 &8418430256934992535
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5920595974308038896}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 7.3333335, y: 28.648884, z: 0.9212818}
+  m_Center: {x: 0.00000023841858, y: 14.324442, z: 8.752174}
+--- !u!65 &4850770942195292831
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5920595974308038896}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 7.333333, y: 8.242096, z: 2.7638445}
+  m_Center: {x: 7.3333335, y: 4.121048, z: 9.673456}
+--- !u!65 &7384013187554578565
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5920595974308038896}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 7.3333335, y: 8.177107, z: 1.8425627}
+  m_Center: {x: 0.00000023841858, y: 4.0885534, z: 10.134096}
 --- !u!1 &7023878365391613854
 GameObject:
   m_ObjectHideFlags: 0

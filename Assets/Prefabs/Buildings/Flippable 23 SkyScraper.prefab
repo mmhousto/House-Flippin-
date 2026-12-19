@@ -64,6 +64,8 @@ GameObject:
   - component: {fileID: 6489444079549568919}
   - component: {fileID: 8325928761103618852}
   - component: {fileID: 6196427345288439824}
+  - component: {fileID: 5513412075918118891}
+  - component: {fileID: 7765392662459629277}
   m_Layer: 0
   m_Name: Flippable 23 SkyScraper
   m_TagString: Flippable
@@ -107,8 +109,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 34, y: 61.73468, z: 30.606678}
-  m_Center: {x: 0, y: 30.86734, z: 0}
+  m_Size: {x: 34, y: 0.15, z: 30.606678}
+  m_Center: {x: 0, y: 0.075, z: 0}
 --- !u!135 &6489444079549568919
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -175,6 +177,48 @@ MonoBehaviour:
   houseNumber: 23
   flipCooldownSeconds: 5
   launchScale: 921.6
+--- !u!65 &5513412075918118891
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3178821046864006697}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 34, y: 61.734688, z: 29.215466}
+  m_Center: {x: 0, y: 30.867344, z: -0.6956067}
+--- !u!65 &7765392662459629277
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3178821046864006697}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 11.333333, y: 61.734688, z: 1.3912125}
+  m_Center: {x: -0.00000047683716, y: 30.867344, z: 14.607732}
 --- !u!1 &6096897665737328076
 GameObject:
   m_ObjectHideFlags: 0

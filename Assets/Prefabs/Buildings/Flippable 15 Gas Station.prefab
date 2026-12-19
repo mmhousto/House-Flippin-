@@ -95,6 +95,8 @@ GameObject:
   - component: {fileID: 274420586929609364}
   - component: {fileID: 4458764817026997039}
   - component: {fileID: 5430614076456149951}
+  - component: {fileID: 7222586070663890634}
+  - component: {fileID: 3347346313772336217}
   m_Layer: 0
   m_Name: Flippable 15 Gas Station
   m_TagString: Flippable
@@ -138,8 +140,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 16, y: 9.839256, z: 31.510134}
-  m_Center: {x: 0, y: 4.919628, z: 0}
+  m_Size: {x: 16, y: 0.15, z: 31.510134}
+  m_Center: {x: 0, y: 0.075, z: 0}
 --- !u!135 &274420586929609364
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -206,6 +208,48 @@ MonoBehaviour:
   houseNumber: 15
   flipCooldownSeconds: 5
   launchScale: 28.125
+--- !u!65 &7222586070663890634
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8344424729093398233}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 16, y: 7.395016, z: 11.8163}
+  m_Center: {x: 0.00000047683716, y: 3.697508, z: -9.846917}
+--- !u!65 &3347346313772336217
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8344424729093398233}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 13.538462, y: 9.685924, z: 19.693834}
+  m_Center: {x: 0.00000023841858, y: 4.842962, z: 5.90815}
 --- !u!1001 &819584042769091706
 PrefabInstance:
   m_ObjectHideFlags: 0

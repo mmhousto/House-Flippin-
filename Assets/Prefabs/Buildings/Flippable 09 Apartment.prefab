@@ -95,6 +95,8 @@ GameObject:
   - component: {fileID: 2171042817586797631}
   - component: {fileID: 7750780653912380468}
   - component: {fileID: 7954151193395406537}
+  - component: {fileID: 4866183269987399630}
+  - component: {fileID: 1517520774304552245}
   m_Layer: 0
   m_Name: Flippable 09 Apartment
   m_TagString: Flippable
@@ -138,8 +140,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 18, y: 21.338701, z: 14.046604}
-  m_Center: {x: 0, y: 10.669351, z: 0}
+  m_Size: {x: 18, y: 0.15, z: 14.046604}
+  m_Center: {x: 0, y: 0.075, z: 0}
 --- !u!135 &2171042817586797631
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -206,6 +208,48 @@ MonoBehaviour:
   houseNumber: 9
   flipCooldownSeconds: 5
   launchScale: 5.357143
+--- !u!65 &4866183269987399630
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3713483540534590652}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 18, y: 21.338703, z: 12.568014}
+  m_Center: {x: 0, y: 10.669352, z: -0.739295}
+--- !u!65 &1517520774304552245
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3713483540534590652}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 16.5, y: 19.963736, z: 1.47859}
+  m_Center: {x: 0, y: 9.981868, z: 6.284007}
 --- !u!1001 &7606162241622065440
 PrefabInstance:
   m_ObjectHideFlags: 0
