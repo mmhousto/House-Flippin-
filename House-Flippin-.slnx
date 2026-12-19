@@ -33,12 +33,12 @@
   <Project Path="Unity.Splines.Editor.csproj" />
   <Project Path="Unity.PerformanceTesting.csproj" />
   <Project Path="Unity.InputSystem.ForUI.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Unity.TextMeshPro.csproj" />
   <Project Path="Unity.TextMeshPro.Editor.csproj" />
   <Project Path="Unity.Rider.Editor.csproj" />
   <Project Path="Unity.AI.Navigation.Updater.csproj" />
   <Project Path="Unity.Formats.Fbx.Editor.csproj" />
-  <Project Path="Assembly-CSharp.csproj" />
   <Project Path="UnityEditor.UI.csproj" />
   <Project Path="Unity.RenderPipelines.Universal.2D.Editor.Overrides.csproj" />
   <Project Path="Unity.Postprocessing.Runtime.csproj" />
@@ -103,8 +103,8 @@
   <Project Path="Autodesk.Fbx.Player.csproj" />
   <Project Path="Unity.PerformanceTesting.Player.csproj" />
   <Project Path="Unity.InputSystem.ForUI.Player.csproj" />
-  <Project Path="Unity.TextMeshPro.Player.csproj" />
   <Project Path="Assembly-CSharp.Player.csproj" />
+  <Project Path="Unity.TextMeshPro.Player.csproj" />
   <Project Path="Unity.Postprocessing.Runtime.Player.csproj" />
   <Project Path="Unity.Recorder.Player.csproj" />
   <Project Path="Unity.ProBuilder.KdTree.Player.csproj" />
