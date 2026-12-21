@@ -92,12 +92,13 @@ public static partial class SimplePolyNeighborhood
         island = island.Inflate(ShoreMargin);
         report.AppendLine($"• The town is an island {island.Width:0} x {island.Depth:0} m.");
 
-        // ---- A coast road all the way round, then join every street up again (the coast road too) ----
+        // ---- A coast road all the way round, a grid of streets over the open ground, then join every street up ----
         CoastRoad(root.transform, island, groundY, player);
         report.AppendLine("• A coast road runs right round the island, just inside the beach.");
+        GridRoads(root.transform, island, groundY, player, report);
         ConnectRoads(player, report);
 
-        // ---- Fill every empty spot with buildings, then trees ----
+        // ---- Buildings along every street, then trees and bushes over the rest ----
         FillEmptySpace(root.transform, island, groundY, player, report);
 
         // ---- One grass and one ground for the whole island ----
