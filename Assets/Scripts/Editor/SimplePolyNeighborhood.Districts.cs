@@ -79,35 +79,48 @@ public static partial class SimplePolyNeighborhood
         Undo.SetCurrentGroupName("Build Districts");
 
         var report = new StringBuilder();
-        try
+        var stages = new List<LevelStage>();
+        int failed = 0;
+        // Each step on its own: if one goes wrong the rest are still built, and the report says which one and where.
+        void Step(string what, Action action)
+        {
+            try { action(); }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogException(e);
+                string where = e.StackTrace?.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Contains("SimplePolyNeighborhood")) ?? "";
+                report.AppendLine($"• {what} stopped with an error: {e.GetType().Name}: {e.Message} {where}");
+            }
+        }
+        Step("Clearing the old districts", () =>
         {
             RemoveShore(); // rebuilt around the new town at the end
             RemoveRoadConnectors();
             foreach (var root in existing) Undo.DestroyObjectImmediate(root);
             DropMissingStages(gameManager);
-            var stages = new List<LevelStage>();
-            RefenceStartingLots(report);
-            StartLoop(report);
-            report.AppendLine("<b>Neighborhoods</b>");
-            for (int i = 0; i < Suburbs.Length; i++) BuildSuburbInto(Suburbs[i], i, player.transform, report);
-            report.AppendLine();
-            foreach (var district in BuildingCatalog.Districts)
-            {
-                report.AppendLine($"<b>{district}</b>");
-                BuildDistrictInto(district, player.transform, report, stages);
-                report.AppendLine();
-            }
-            InsertStages(gameManager, stages, report);
-            report.AppendLine().AppendLine("<b>Roads</b>");
-            ConnectRoads(player.transform, report);
-            report.AppendLine().AppendLine("<b>Shore</b>");
-            BuildShore(player.transform, report);
-        }
-        catch (Exception e)
+        });
+        Step("Fencing the starting backyards", () => RefenceStartingLots(report));
+        Step("The starting loop", () => StartLoop(report));
+        report.AppendLine("<b>Neighborhoods</b>");
+        for (int i = 0; i < Suburbs.Length; i++)
         {
-            Debug.LogException(e);
-            report.AppendLine().AppendLine("Stopped with an error (see the Console): " + e.Message);
+            int index = i;
+            Step(Suburbs[index], () => BuildSuburbInto(Suburbs[index], index, player.transform, report));
         }
+        report.AppendLine();
+        foreach (var district in BuildingCatalog.Districts)
+        {
+            report.AppendLine($"<b>{district}</b>");
+            Step(district, () => BuildDistrictInto(district, player.transform, report, stages));
+            report.AppendLine();
+        }
+        Step("Adding the stages", () => InsertStages(gameManager, stages, report));
+        report.AppendLine().AppendLine("<b>Roads</b>");
+        Step("Connecting the roads", () => ConnectRoads(player.transform, report));
+        report.AppendLine().AppendLine("<b>Shore</b>");
+        Step("The shore, streets and fill", () => BuildShore(player.transform, report));
+        if (failed > 0) report.Insert(0, $"{failed} step(s) went wrong: see the lines marked 'stopped with an error' and the Console.\n\n");
 
         Undo.CollapseUndoOperations(group);
         EditorSceneManager.MarkSceneDirty(player.scene);

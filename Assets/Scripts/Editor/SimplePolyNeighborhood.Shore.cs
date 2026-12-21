@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -97,12 +98,25 @@ public static partial class SimplePolyNeighborhood
         // ---- A coast road all the way round, streets on over the open ground, join them all up and pave them ----
         CoastRoad(root.transform, island);
         report.AppendLine("• A coast road runs right round the island, just inside the beach.");
-        ExtendStreets(root.transform, island, groundY, player, report);
-        ConnectRoads(player, report);
-        var streets = PaveRoads(groundY, player, report);
+        // Each of these on its own: if one goes wrong, the island still gets its grass, beach and sea.
+        void Try(string what, System.Action action)
+        {
+            try { action(); }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                string where = e.StackTrace?.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Contains("SimplePolyNeighborhood")) ?? "";
+                report.AppendLine($"• {what} stopped with an error: {e.GetType().Name}: {e.Message} {where}");
+            }
+        }
+        Try("Carrying the streets on", () => ExtendStreets(root.transform, island, groundY, player, report));
+        Try("Connecting the roads", () => ConnectRoads(player, report));
+        List<RoadLine> streets = null;
+        Try("Paving the roads", () => streets = PaveRoads(groundY, player, report));
+        if (streets == null) streets = AllRoads(streetsOnly: true);
 
         // ---- Buildings along every street, then trees and bushes over the rest ----
-        FillEmptySpace(root.transform, island, groundY, player, streets, report);
+        Try("Filling the island", () => FillEmptySpace(root.transform, island, groundY, player, streets, report));
 
         // ---- One grass and one ground for the whole island ----
         int removed = RemoveOldGrass();
