@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using HouseFlippin.Core;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -31,8 +32,6 @@ public static partial class SimplePolyNeighborhood
 
     // Heights above the ground, so flat tiles don't flicker against each other.
     private const float GrassLift = 0.005f;
-    private const float RoadLift = 0.04f;
-    private const float SidewalkLift = 0.08f;
 
     /// <summary>Old single-material models and the colored parts that replace them (part file, material).</summary>
     private static readonly (string model, (string part, string material)[] parts)[] Restyles =
@@ -46,8 +45,8 @@ public static partial class SimplePolyNeighborhood
 
     // Real-world sizes in meters. The pack is scaled so a car is this long.
     private const float CarLength = 4.6f;
-    private const float RoadWidth = 9f;
-    private const float SidewalkWidth = 3f;
+    private const float RoadWidth = 10.5f;      // the road pieces' road and sidewalks, scaled to a 15 m street
+    private const float SidewalkWidth = 2.25f;
     private const float Setback = 2f;
     private const float StreetOverhang = 18f;
     private const float FenceGateWidth = 4f;
@@ -135,6 +134,7 @@ public static partial class SimplePolyNeighborhood
         try
         {
             BuildInto(player.transform, report);
+            RefenceStartingLots(report);
             StartLoop(report);
             report.AppendLine().AppendLine("Roads");
             ConnectRoads(player.transform, report);
@@ -349,6 +349,113 @@ public static partial class SimplePolyNeighborhood
         }
     }
 
+    /// <summary>
+    /// The starting block's fences, redone round each backyard only: along the back, down both sides to the
+    /// back of the house, and in from each side to the house's back corners, so the house closes the yard
+    /// and no fence runs into it. A gate goes in the wider gap beside the house.
+    /// </summary>
+    private static void RefenceStartingLots(StringBuilder report)
+    {
+        var root = GameObject.Find(RootName);
+        var fences = root != null ? root.transform.Find("Fences") : null;
+        var prefab = Load("Props/Props_Fence");
+        if (fences == null || prefab == null) return;
+        var groundCollider = FindGround(root.transform);
+        float groundY = groundCollider != null ? groundCollider.bounds.max.y : 0f;
+        float k = PackScale(root.transform);
+
+        var streets = new List<RoadLine>();
+        foreach (Transform t in root.transform)
+            if (t.name.StartsWith("Street") && !IsOwnStreet(t.name) && TryRoadLine(t.Find("Road"), out var line)) streets.Add(line);
+        var houses = UnityEngine.Object.FindObjectsByType<Flippable>(FindObjectsInactive.Exclude)
+            .Where(f => f.houseNumber >= 4 && !IsDistrict(f.transform))
+            .Select(f => ToRect(RendererBounds(f.gameObject))).Where(r => r.Width > 1f && r.Depth > 1f).ToList();
+        if (streets.Count == 0 || houses.Count == 0) return;
+
+        var probe = Place(prefab, fences, Vector3.zero, 0f, k);
+        var size = RendererBounds(probe).size;
+        Undo.DestroyObjectImmediate(probe);
+        bool alongX = size.x >= size.z;
+        float length = Mathf.Max(0.5f, alongX ? size.x : size.z);
+
+        float Lo(Rect2 r, int axis) => axis == 0 ? r.MinX : r.MinZ;
+        float Hi(Rect2 r, int axis) => axis == 0 ? r.MaxX : r.MaxZ;
+        float Overlap(Rect2 a, Rect2 b) =>
+            Mathf.Max(0f, Mathf.Min(a.MaxX, b.MaxX) - Mathf.Max(a.MinX, b.MinX)) * Mathf.Max(0f, Mathf.Min(a.MaxZ, b.MaxZ) - Mathf.Max(a.MinZ, b.MinZ));
+
+        placedFence.Clear();
+        int redone = 0;
+        foreach (Transform holder in fences)
+        {
+            var old = holder.Cast<Transform>().ToList();
+            if (old.Count == 0) continue;
+            var yard = ToRect(RendererBounds(holder.gameObject));
+            var near = yard.Inflate(2f);
+            var house = houses.OrderByDescending(h => Overlap(h, near)).First();
+            if (Overlap(house, near) <= 0f) continue;
+            // The street in front of the house: the nearest one running past it.
+            var front = streets.Where(l => { int a = l.Along; float c = (Lo(house, a) + Hi(house, a)) * 0.5f; return c >= l.From && c <= l.To; })
+                .OrderBy(l => Mathf.Abs(l.Center - (Lo(house, l.Along == 0 ? 2 : 0) + Hi(house, l.Along == 0 ? 2 : 0)) * 0.5f))
+                .Cast<RoadLine?>().FirstOrDefault();
+            if (front == null) continue;
+            int along = front.Value.Along, across = along == 0 ? 2 : 0;
+            float toward = Mathf.Sign(front.Value.Center - (Lo(house, across) + Hi(house, across)) * 0.5f);
+            float houseBack = toward > 0f ? Lo(house, across) : Hi(house, across);
+            float yardBack = toward > 0f ? Lo(yard, across) : Hi(yard, across);
+            if ((houseBack - yardBack) * toward < 3f) continue; // no backyard behind this house
+            float sideLo = Mathf.Min(Lo(yard, along), Lo(house, along)), sideHi = Mathf.Max(Hi(yard, along), Hi(house, along));
+
+            float heightY = old[0].localScale.y;
+            foreach (var piece in old) Undo.DestroyObjectImmediate(piece.gameObject);
+
+            Vector3 P(float alongValue, float acrossValue)
+            {
+                var p = new Vector3(0f, groundY, 0f);
+                p[along] = alongValue;
+                p[across] = acrossValue;
+                return p;
+            }
+            void Line(Vector3 from, Vector3 to, bool gate)
+            {
+                float span = Vector3.Distance(from, to);
+                if (span < 0.5f) return;
+                int count = Mathf.Max(1, Mathf.RoundToInt(span / length));
+                float step = span / count;
+                var dir = (to - from).normalized;
+                bool sideAlongX = Mathf.Abs(dir.x) > 0.5f;
+                float yaw = sideAlongX == alongX ? 0f : 90f;
+                for (int i = 0; i < count; i++)
+                {
+                    float mid = (i + 0.5f) * step;
+                    if (gate && Mathf.Abs(mid - span * 0.5f) < FenceGateWidth * 0.5f + step * 0.5f) continue;
+                    var at = from + dir * mid;
+                    if (houses.Any(h => h.Inflate(-0.2f).Contains(at.x, at.z))) continue; // never into a house
+                    if (placedFence.Any(p => (p - at).sqrMagnitude < length * length * 0.36f)) continue;
+                    placedFence.Add(at);
+                    var piece = Place(prefab, holder, at, yaw, k);
+                    var t = piece.transform;
+                    float axisScale = step / length;
+                    t.localScale = alongX ? new Vector3(t.localScale.x * axisScale, heightY, t.localScale.z)
+                                          : new Vector3(t.localScale.x, heightY, t.localScale.z * axisScale);
+                    CenterOn(t, at);
+                    Ground(t, groundY);
+                    AddBox(piece);
+                }
+            }
+
+            float gapLo = Lo(house, along) - sideLo, gapHi = sideHi - Hi(house, along);
+            bool gateLo = gapLo >= gapHi;
+            bool gateInGap = Mathf.Max(gapLo, gapHi) >= FenceGateWidth + 1f;
+            Line(P(sideLo, yardBack), P(sideHi, yardBack), false);                          // the back
+            Line(P(sideLo, yardBack), P(sideLo, houseBack), !gateInGap && gateLo);           // the sides, up to the house
+            Line(P(sideHi, yardBack), P(sideHi, houseBack), !gateInGap && !gateLo);
+            Line(P(sideLo, houseBack), P(Lo(house, along), houseBack), gateInGap && gateLo); // in to the house's back corners
+            Line(P(Hi(house, along), houseBack), P(sideHi, houseBack), gateInGap && !gateLo);
+            redone++;
+        }
+        if (redone > 0) report.AppendLine($"• Fenced the {redone} starting backyards: round the back and sides, closed off by each house, with a gate beside it.");
+    }
+
     // ---------- Streets ----------
 
     /// <summary>One street in front of each row of houses (the side away from the backyards).</summary>
@@ -407,15 +514,9 @@ public static partial class SimplePolyNeighborhood
             return p;
         }
 
-        // Road and sidewalks: flat tiles on top of the ground (no colliders, the ground handles walking).
-        var roadTile = Load("Roads/Road Tile");
-        var walkTile = Load("Roads/Road Concrete Tile");
-        float length = street.To - street.From;
-        var road = Child(parent, "Road");
-        TileStrip(roadTile, road, street, along, 0f, RoadWidth, length, RoadLift);
+        // Where the road runs: paving lays the road pieces (no colliders, the ground handles walking).
+        LayRoad(parent, along, street.Center, street.From, street.To);
         float walkOffset = RoadWidth * 0.5f + SidewalkWidth * 0.5f;
-        TileStrip(walkTile, road, street, along, -walkOffset, SidewalkWidth, length, SidewalkLift);
-        TileStrip(walkTile, road, street, along, walkOffset, SidewalkWidth, length, SidewalkLift);
 
         int count = 0;
         var props = Child(parent, "Props");
@@ -424,16 +525,7 @@ public static partial class SimplePolyNeighborhood
         float near = -street.Toward * walkOffset;
         float far = street.Toward * walkOffset;
 
-        // Street lights on both sides, staggered.
-        var light = Load("Props/Props_Street Light");
-        int lightIndex = 0;
-        for (float a = street.From + 6f; a < street.To - 4f; a += 16f, lightIndex++)
-        {
-            float side = lightIndex % 2 == 0 ? near : far;
-            float yaw = side == near ? roadYaw + (street.Toward > 0f ? 0f : 180f) : roadYaw + (street.Toward > 0f ? 180f : 0f);
-            Prop("Street Light", props, light, Point(a, side + Mathf.Sign(side) * SidewalkWidth * 0.3f), yaw, k, 12f, player, pivotTemplate);
-            count++;
-        }
+        // (Street lights go in with the paving, once the junctions are known.)
 
         // Parked cars along both curbs.
         int vehicle = 0;
@@ -469,44 +561,11 @@ public static partial class SimplePolyNeighborhood
             count++;
         }
 
-        // A bus stop in the middle of the far side, and barriers closing both ends.
+        // A bus stop in the middle of the far side.
         Prop("Bus Stop", props, Load("Props/Props_Bus Stop"), Point((street.From + street.To) * 0.5f + 5f, far + street.Toward * 0.4f),
             roadYaw + (street.Toward > 0f ? 180f : 0f), k, 16f, player, pivotTemplate);
         count++;
-        var barrier = Load("Props/Props_Traffic Control Barrier Fence");
-        foreach (float end in new[] { street.From + 1.5f, street.To - 1.5f })
-        {
-            for (float o = -RoadWidth * 0.3f; o <= RoadWidth * 0.31f; o += RoadWidth * 0.3f)
-            {
-                Prop("Barrier", props, barrier, Point(end, o), LongAxisYaw(barrier, street.AcrossAxis, k), k, 6f, player, pivotTemplate);
-                count++;
-            }
-        }
         return count;
-    }
-
-    private static void TileStrip(GameObject prefab, Transform parent, Street street, int along, float acrossOffset, float width, float length, float lift)
-    {
-        var probe = Place(prefab, parent, Vector3.zero, 0f, 1f);
-        var size = RendererBounds(probe).size;
-        Undo.DestroyObjectImmediate(probe);
-        float tileAcross = Mathf.Max(0.01f, street.AcrossAxis == 0 ? size.x : size.z);
-        float tileAlong = Mathf.Max(0.01f, along == 0 ? size.x : size.z);
-        float scale = width / tileAcross;
-        int count = Mathf.Max(1, Mathf.CeilToInt(length / (tileAlong * scale)));
-        float step = length / count;
-        for (int i = 0; i < count; i++)
-        {
-            var p = new Vector3(0f, street.GroundY, 0f);
-            p[along] = street.From + (i + 0.5f) * step;
-            p[street.AcrossAxis] = street.Center + acrossOffset;
-            var tile = Place(prefab, parent, p, 0f, 1f).transform;
-            var s = tile.localScale;
-            s.x *= along == 0 ? step / size.x : scale;
-            s.z *= along == 2 ? step / size.z : scale;
-            tile.localScale = s;
-            Ground(tile, street.GroundY + lift - (RendererBounds(tile.gameObject).size.y));
-        }
     }
 
     // ---------- Flippable props ----------
@@ -606,7 +665,7 @@ public static partial class SimplePolyNeighborhood
         float bestArea = 0f;
         foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsInactive.Exclude))
         {
-            if (c.isTrigger || c.attachedRigidbody != null || c.transform.IsChildOf(exclude)) continue;
+            if (c.isTrigger || c.attachedRigidbody != null || (exclude != null && c.transform.IsChildOf(exclude))) continue;
             if (c.GetComponent<Renderer>() == null) continue;
             var b = c.bounds;
             if (b.size.y > 1f) continue;

@@ -86,6 +86,7 @@ public static partial class SimplePolyNeighborhood
             foreach (var root in existing) Undo.DestroyObjectImmediate(root);
             DropMissingStages(gameManager);
             var stages = new List<LevelStage>();
+            RefenceStartingLots(report);
             StartLoop(report);
             report.AppendLine("<b>Neighborhoods</b>");
             for (int i = 0; i < Suburbs.Length; i++) BuildSuburbInto(Suburbs[i], i, player.transform, report);

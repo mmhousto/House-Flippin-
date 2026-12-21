@@ -24,13 +24,13 @@ public static partial class SimplePolyNeighborhood
     private static readonly HashSet<string> NotObstacles = new HashSet<string>
     {
         "Grass", "Road", "Props", "Ground Extension", "Stages", "Junctions",
-        "==== SHORE ====", "==== UI ====", "==== CAMERAS ====", "==== CAMERA ZONES ====", "==== LIGHTS ====", "==== PLAYER ====",
+        "==== SHORE ====", RoadsRootName, "==== UI ====", "==== CAMERAS ====", "==== CAMERA ZONES ====", "==== LIGHTS ====", "==== PLAYER ====",
     };
 
     [MenuItem("House Flippin/Connect Roads")]
     public static void ConnectRoadsMenu()
     {
-        if (!Load("Roads/Road Tile"))
+        if (!Load("Roads/Road Lane_01"))
         {
             EditorUtility.DisplayDialog("Simple Poly City not found", "Could not find the Simple Poly City pack at\n" + PackRoot, "OK");
             return;
@@ -43,6 +43,8 @@ public static partial class SimplePolyNeighborhood
         try
         {
             ConnectRoads(player != null ? player.transform : null, report);
+            var ground = FindGround(null);
+            if (ground != null) PaveRoads(ground.bounds.max.y, player != null ? player.transform : null, report);
         }
         catch (Exception e)
         {
@@ -79,16 +81,7 @@ public static partial class SimplePolyNeighborhood
         float groundY = ground.bounds.max.y;
 
         // ---- The streets that exist: each "Road" group under a "Street..." object ----
-        var streets = new List<RoadSeg>();
-        foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude))
-        {
-            if (t.name != "Road" || t.parent == null || !t.parent.name.StartsWith("Street", StringComparison.Ordinal)) continue;
-            var b = RendererBounds(t.gameObject);
-            if (b.size == Vector3.zero) continue;
-            int axis = b.size.x >= b.size.z ? 0 : 2;
-            int across = axis == 0 ? 2 : 0;
-            streets.Add(new RoadSeg(axis, b.center[across], b.min[axis], b.max[axis], b.extents[across]));
-        }
+        var streets = AllRoads(streetsOnly: true).Select(l => new RoadSeg(l.Along, l.Center, l.From, l.To, l.Half)).ToList();
         if (streets.Count < 2)
         {
             report.AppendLine($"• Found {streets.Count} street(s); nothing to connect.");
@@ -118,75 +111,18 @@ public static partial class SimplePolyNeighborhood
         }
         foreach (var go in inTheWay) Undo.DestroyObjectImmediate(go);
 
-        // ---- Lay the new roads ----
-        var roadTile = Load("Roads/Road Tile");
-        var walkTile = Load("Roads/Road Concrete Tile");
-        var light = Load("Props/Props_Street Light");
-        var pivotTemplate = FindPivotTemplate();
-        float k = PackScale(root.transform);
-        float walkOffset = RoadWidth * 0.5f + SidewalkWidth * 0.5f;
+        // ---- Lay the new roads (paving lays their pieces, junctions and street lights) ----
         var groundRects = GroundRects(root.transform);
-        int lights = 0, slabs = 0;
+        int slabs = 0;
         for (int i = 0; i < plan.Pieces.Count; i++)
         {
             var piece = plan.Pieces[i];
-            var parent = Child(root.transform, $"Connector {i + 1}");
-            var street = new Street
-            {
-                AcrossAxis = piece.Axis == 0 ? 2 : 0,
-                Center = piece.Center,
-                Toward = 1f,
-                From = piece.From,
-                To = piece.To,
-                GroundY = groundY,
-            };
-            int along = piece.Axis;
-            var road = Child(parent, "Road");
-            TileStrip(roadTile, road, street, along, 0f, RoadWidth, piece.Length, RoadLift);
-            TileStrip(walkTile, road, street, along, -walkOffset, SidewalkWidth, piece.Length, SidewalkLift);
-            TileStrip(walkTile, road, street, along, walkOffset, SidewalkWidth, piece.Length, SidewalkLift);
-
+            LayRoad(Child(root.transform, $"Connector {i + 1}"), piece.Axis, piece.Center, piece.From, piece.To);
             if (ExtendGround(piece, groundRects, ground, root.transform, groundY)) slabs++;
-
-            // Street lights, alternating sides, kept out of junctions and other roads.
-            if (light != null && player != null)
-            {
-                var props = Child(parent, "Props");
-                float roadYaw = along == 0 ? 90f : 0f;
-                int index = 0;
-                for (float a = piece.From + 6f; a < piece.To - 4f; a += 16f, index++)
-                {
-                    float side = index % 2 == 0 ? -walkOffset : walkOffset;
-                    var at = new Vector3(0f, groundY, 0f);
-                    at[along] = a;
-                    at[street.AcrossAxis] = piece.Center + side + Mathf.Sign(side) * SidewalkWidth * 0.3f;
-                    if (streets.Concat(plan.Pieces).Where(s => s != piece).Any(s => s.Rect.Inflate(1f).Contains(at.x, at.z)) ||
-                        plan.Junctions.Any(j => j.Inflate(2f).Contains(at.x, at.z)))
-                        continue;
-                    float yaw = roadYaw + (side < 0f ? 0f : 180f);
-                    Prop("Street Light", props, light, at, yaw, k, 12f, player, pivotTemplate);
-                    lights++;
-                }
-            }
-        }
-
-        // ---- Junctions: asphalt over the curbs where roads meet ----
-        var junctions = Child(root.transform, "Junctions");
-        foreach (var j in plan.Junctions)
-        {
-            var center = new Vector3(j.CenterX, groundY, j.CenterZ);
-            var tile = Place(roadTile, junctions, center, 0f, 1f).transform;
-            var size = RendererBounds(tile.gameObject).size;
-            if (size.x < 0.01f || size.z < 0.01f) continue;
-            var s = tile.localScale;
-            tile.localScale = new Vector3(s.x * j.Width / size.x, s.y, s.z * j.Depth / size.z);
-            CenterOn(tile, center);
-            Ground(tile, groundY + SidewalkLift + 0.01f - RendererBounds(tile.gameObject).size.y);
         }
 
         float total = plan.Pieces.Sum(p => p.Length);
-        report.AppendLine($"• Laid {plan.Pieces.Count} new road pieces ({total:0} m) and paved {plan.Junctions.Count} junctions.");
-        if (lights > 0) report.AppendLine($"• Added {lights} street lights along them.");
+        report.AppendLine($"• Laid {plan.Pieces.Count} new road pieces ({total:0} m) to join every street up.");
         if (inTheWay.Count > 0) report.AppendLine($"• Removed {inTheWay.Count} street props that were in the way.");
         if (slabs > 0) report.AppendLine($"• Extended the ground under {slabs} of them.");
         foreach (var s in plan.Unconnected)

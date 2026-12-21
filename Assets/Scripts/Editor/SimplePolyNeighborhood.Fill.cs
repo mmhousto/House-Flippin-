@@ -22,8 +22,9 @@ public static partial class SimplePolyNeighborhood
     private const int MaxBushes = 1500;
     private const float FillCell = 1f;
     private const float FillGap = 2f;       // kept clear round everything that's there (and round each new building)
-    private const float GridSpacing = 64f;  // between grid streets: a row of buildings facing each one, trees between
-    private const float MinGridRun = 30f;   // shorter open stretches don't get a street
+    private const float MinParallel = 44f;  // closest a new street may run beside another (room for buildings both sides)
+    private const float MinGridRun = 40f;   // shorter open stretches don't get a new street
+    private const float MinExtend = 20f;    // shorter extensions aren't worth it
     private const float FrontSetback = 2.5f; // lawn between a sidewalk and the front of a building
     private const float FrontStep = 2f;
     private const float FrontWindow = 24f;  // how far along its street each frontage moves on per round
@@ -48,13 +49,8 @@ public static partial class SimplePolyNeighborhood
         foreach (Transform street in root.transform)
         {
             if (!street.name.StartsWith("Street") || IsOwnStreet(street.name)) continue;
-            var road = street.Find("Road");
-            if (road == null) continue;
-            var b = RendererBounds(road.gameObject);
-            if (b.size == Vector3.zero) continue;
-            int axis = b.size.x >= b.size.z ? 0 : 2;
-            int other = axis == 0 ? 2 : 0;
-            segs.Add((axis, b.center[other], b.min[axis], b.max[axis]));
+            if (!TryRoadLine(street.Find("Road"), out var line)) continue;
+            segs.Add((line.Along, line.Center, line.From, line.To));
         }
         var group = segs.GroupBy(s => s.axis).Where(g => g.Count() >= 2).OrderByDescending(g => g.Count()).FirstOrDefault();
         if (group == null)
@@ -86,39 +82,16 @@ public static partial class SimplePolyNeighborhood
 
     // ---------- Coast road ----------
 
-    /// <summary>A ring road just inside the island's edge, with street lights along its inner side.</summary>
-    private static void CoastRoad(Transform root, Rect2 island, float groundY, Transform player)
+    /// <summary>A ring road just inside the island's edge (paving adds its corners and street lights).</summary>
+    private static void CoastRoad(Transform root, Rect2 island)
     {
-        float inset = RoadWidth * 0.5f + SidewalkWidth + 2.5f;
+        float inset = StreetWidth * 0.5f + 2.5f;
         float x0 = island.MinX + inset, x1 = island.MaxX - inset, z0 = island.MinZ + inset, z1 = island.MaxZ - inset;
         if (x1 - x0 < 40f || z1 - z0 < 40f) return;
-        float k = PackScale(root);
-        var pivotTemplate = FindPivotTemplate();
-        var sides = new[]
-        {
-            (at: z0, centers: new[] { x0, x1 }, across: 0, along: 2, inward: 1f),
-            (at: z1, centers: new[] { x0, x1 }, across: 0, along: 2, inward: -1f),
-            (at: x0, centers: new[] { z0, z1 }, across: 2, along: 0, inward: 1f),
-            (at: x1, centers: new[] { z0, z1 }, across: 2, along: 0, inward: -1f),
-        };
-        var light = Load("Props/Props_Street Light");
-        for (int i = 0; i < sides.Length; i++)
-        {
-            var s = sides[i];
-            var parent = Child(root, $"Street Coast {i + 1}");
-            CrossStreet(parent, s.at, s.centers, s.across, s.along, groundY, k, player, pivotTemplate);
-            if (light == null || player == null) continue;
-            var props = Child(parent, "Props");
-            float walk = RoadWidth * 0.5f + SidewalkWidth * 0.8f;
-            for (float a = s.centers[0] + 24f; a < s.centers[1] - 24f; a += 32f)
-            {
-                var p = new Vector3(0f, groundY, 0f);
-                p[s.across] = a;
-                p[s.along] = s.at + s.inward * walk;
-                float yaw = (s.along == 0 ? 90f : 0f) + (s.inward > 0f ? 0f : 180f);
-                Prop("Street Light", props, light, p, yaw, k, 12f, player, pivotTemplate);
-            }
-        }
+        LayRoad(Child(root, "Street Coast 1"), 0, z0, x0, x1);
+        LayRoad(Child(root, "Street Coast 2"), 0, z1, x0, x1);
+        LayRoad(Child(root, "Street Coast 3"), 2, x0, z0, z1);
+        LayRoad(Child(root, "Street Coast 4"), 2, x1, z0, z1);
     }
 
     // ---------- What's on the island already ----------
@@ -134,6 +107,7 @@ public static partial class SimplePolyNeighborhood
         public readonly Rect2 Area;
         private readonly int nx, nz;
         private readonly bool[,] taken;
+        private int[,] sums;   // summed-area table of taken cells, for fast checks while nothing changes
 
         public FillGrid(Rect2 area)
         {
@@ -151,8 +125,18 @@ public static partial class SimplePolyNeighborhood
             bz = Mathf.CeilToInt((r.MaxZ - Area.MinZ) / FillCell) - 1;
         }
 
+        /// <summary>Speeds up <see cref="Free"/> until the next <see cref="Take"/>.</summary>
+        public void Seal()
+        {
+            sums = new int[nx + 1, nz + 1];
+            for (int x = 0; x < nx; x++)
+                for (int z = 0; z < nz; z++)
+                    sums[x + 1, z + 1] = (taken[x, z] ? 1 : 0) + sums[x, z + 1] + sums[x + 1, z] - sums[x, z];
+        }
+
         public void Take(Rect2 r)
         {
+            sums = null;
             Cells(r, out int ax, out int az, out int bx, out int bz);
             ax = Mathf.Max(0, ax); az = Mathf.Max(0, az); bx = Mathf.Min(nx - 1, bx); bz = Mathf.Min(nz - 1, bz);
             for (int x = ax; x <= bx; x++)
@@ -165,6 +149,8 @@ public static partial class SimplePolyNeighborhood
         {
             Cells(r, out int ax, out int az, out int bx, out int bz);
             if (ax < 0 || az < 0 || bx >= nx || bz >= nz) return false;
+            if (bx < ax || bz < az) return true;
+            if (sums != null) return sums[bx + 1, bz + 1] - sums[ax, bz + 1] - sums[bx + 1, az] + sums[ax, az] == 0;
             for (int x = ax; x <= bx; x++)
                 for (int z = az; z <= bz; z++)
                     if (taken[x, z]) return false;
@@ -183,9 +169,10 @@ public static partial class SimplePolyNeighborhood
     /// Everything you can see on the island (roads and props included) with <see cref="FillGap"/> round it,
     /// fenced yards whole, and the outer strip between the coast road and the beach.
     /// </summary>
-    private static FillGrid WhatsThere(Rect2 island, float groundY, Transform player)
+    private static FillGrid WhatsThere(Rect2 island, float groundY, Transform player, List<RoadLine> roads)
     {
         var grid = new FillGrid(island);
+        foreach (var road in roads) grid.Take(RectOf(road).Inflate(FillGap));
         var yards = new HashSet<Transform>();
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
         {
@@ -211,72 +198,90 @@ public static partial class SimplePolyNeighborhood
         return grid;
     }
 
-    /// <summary>A straight stretch of street: the axis it runs along, its middle across, its ends, half its width with sidewalks.</summary>
-    private struct RoadLine
-    {
-        public int Along;
-        public float Center, From, To, Half;
-    }
-
-    /// <summary>Every street on the island (each "Road" group under a Street or Connector), as straight stretches.</summary>
-    private static List<RoadLine> RoadLines()
-    {
-        var lines = new List<RoadLine>();
-        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude))
-        {
-            if (t.name != "Road" || t.parent == null) continue;
-            if (!t.parent.name.StartsWith("Street") && !t.parent.name.StartsWith("Connector")) continue;
-            var b = RendererBounds(t.gameObject);
-            if (b.size == Vector3.zero) continue;
-            int along = b.size.x >= b.size.z ? 0 : 2;
-            int across = along == 0 ? 2 : 0;
-            if (b.size[along] < 4f) continue;
-            lines.Add(new RoadLine { Along = along, Center = b.center[across], From = b.min[along], To = b.max[along], Half = b.extents[across] });
-        }
-        return lines;
-    }
-
     private static Rect2 Span(int along, float alongFrom, float alongTo, float acrossFrom, float acrossTo) => along == 0
         ? new Rect2(alongFrom, acrossFrom, alongTo, acrossTo)
         : new Rect2(acrossFrom, alongFrom, acrossTo, alongTo);
 
-    // ---------- A grid of roads over the open ground ----------
+    // ---------- More streets over the open ground ----------
 
     /// <summary>
-    /// Lays streets every <see cref="GridSpacing"/> m each way wherever the ground is open, so every part of the
-    /// island has a road to build along. Each one runs as far as it can, joins the street it reaches at each
-    /// end, and the north-south ones pave the junctions where they cross the east-west ones.
+    /// Adds streets so every part of the island has one, and so they make a town rather than a tangle:
+    /// first every street carries straight on (both ways) for as far as the ground is open, so the
+    /// districts' and neighborhoods' streets run on and meet; then, where there's still a wide open
+    /// stretch, new streets go through it, never closer than <see cref="MinParallel"/> m to a street
+    /// beside them. Paving then makes each end meet the street across it.
     /// </summary>
-    private static int GridRoads(Transform root, Rect2 island, float groundY, Transform player, StringBuilder report)
+    private static int ExtendStreets(Transform root, Rect2 island, float groundY, Transform player, StringBuilder report)
     {
-        var grid = WhatsThere(island, groundY, player);
-        var existing = RoadLines();
-        float curb = RoadWidth * 0.5f + SidewalkWidth;
-        float half = curb + 0.5f;
-        float inset = RoadWidth * 0.5f + SidewalkWidth + 2.5f;   // where the coast road runs
-        var planned = new List<(int along, float at, float from, float to)>();
+        var existing = AllRoads();
+        var grid = WhatsThere(island, groundY, player, existing);
+        grid.Seal();
+        float half = StreetWidth * 0.5f + 0.5f;
+        float inset = StreetWidth * 0.5f + 2.5f;   // where the coast road runs
+        var planned = new List<RoadLine>();
+        // Bands no new street may run along (one per street, both axes kept apart).
+        var bands = existing.Select(l => l).ToList();
 
-        foreach (int along in new[] { 0, 2 })
+        bool Open(int along, float at, float a)
         {
-            int across = along == 0 ? 2 : 0;
-            float lo = (across == 0 ? island.MinX : island.MinZ) + inset, hi = (across == 0 ? island.MaxX : island.MaxZ) - inset;
-            float aLo = (along == 0 ? island.MinX : island.MinZ) + inset, aHi = (along == 0 ? island.MaxX : island.MaxZ) - inset;
-            int count = Mathf.RoundToInt((hi - lo) / GridSpacing);
-            if (count < 2) continue;
-            float spacing = (hi - lo) / count;
-            for (int i = 1; i < count; i++)
+            if (!grid.Free(Span(along, a, a + FillCell, at - half, at + half))) return false;
+            foreach (var b in bands)
             {
-                // Nudge each line a little to wherever it gets the most open road.
+                if (b.Along != along || Mathf.Abs(b.Center - at) < 1f || Mathf.Abs(b.Center - at) >= MinParallel) continue;
+                if (a + FillCell > b.From - StreetWidth && a < b.To + StreetWidth) return false;
+            }
+            return true;
+        }
+
+        // ---- 1. Every street carries straight on while the ground is open ----
+        int extended = 0;
+        foreach (var l in existing.Where(l => !l.Name.StartsWith("Street Coast")).OrderByDescending(l => l.Rank).ThenByDescending(l => l.To - l.From))
+        {
+            float lo = l.Along == 0 ? island.MinX + inset : island.MinZ + inset;
+            float hi = l.Along == 0 ? island.MaxX - inset : island.MaxZ - inset;
+            foreach (float dir in new[] { -1f, 1f })
+            {
+                float end = dir < 0f ? l.From : l.To;
+                float a = end + dir * (FillGap + 1f);   // past the street's own margin
+                float reached = end;
+                while (a > lo && a < hi)
+                {
+                    float cell = dir < 0f ? a - FillCell : a;
+                    if (!Open(l.Along, l.Center, cell)) break;
+                    reached = a;
+                    a += dir * FillCell;
+                }
+                if (Mathf.Abs(reached - end) < MinExtend) continue;
+                var line = new RoadLine
+                {
+                    Along = l.Along, Center = l.Center, From = Mathf.Min(end, reached), To = Mathf.Max(end, reached),
+                    Half = StreetWidth * 0.5f, Rank = 0, Name = "Street Grid",
+                };
+                planned.Add(line);
+                bands.Add(line);
+                extended++;
+            }
+        }
+
+        // ---- 2. New streets through what's still wide open ----
+        int added = 0;
+        for (int round = 0; round < 40; round++)
+        {
+            bool any = false;
+            foreach (int along in new[] { 0, 2 })
+            {
+                float lo = (along == 0 ? island.MinZ : island.MinX) + inset + MinParallel;
+                float hi = (along == 0 ? island.MaxZ : island.MaxX) - inset - MinParallel;
+                float aLo = (along == 0 ? island.MinX : island.MinZ) + inset, aHi = (along == 0 ? island.MaxX : island.MaxZ) - inset;
                 List<(float from, float to)> best = null;
                 float bestAt = 0f, bestLength = 0f;
-                foreach (float nudge in new[] { 0f, 6f, -6f, 12f, -12f, 18f, -18f })
+                for (float at = lo; at <= hi; at += 4f)
                 {
-                    float at = lo + spacing * i + nudge;
                     var runs = new List<(float from, float to)>();
                     float start = float.NaN;
                     for (float a = aLo; a <= aHi; a += FillCell)
                     {
-                        bool free = a + FillCell <= aHi && grid.Free(Span(along, a, a + FillCell, at - half, at + half));
+                        bool free = a + FillCell <= aHi && Open(along, at, a);
                         if (free && float.IsNaN(start)) start = a;
                         if (!free && !float.IsNaN(start))
                         {
@@ -288,76 +293,25 @@ public static partial class SimplePolyNeighborhood
                     if (length > bestLength + 0.5f) { best = runs; bestAt = at; bestLength = length; }
                 }
                 if (best == null) continue;
-                foreach (var run in best) planned.Add((along, bestAt, run.from, run.to));
+                foreach (var run in best)
+                {
+                    var line = new RoadLine { Along = along, Center = bestAt, From = run.from, To = run.to, Half = StreetWidth * 0.5f, Rank = 0, Name = "Street Grid" };
+                    planned.Add(line);
+                    bands.Add(line);
+                    added++;
+                }
+                any = true;
             }
-        }
-        if (planned.Count == 0)
-        {
-            report.AppendLine("• No open ground left that needs another road.");
-            return 0;
+            if (!any) break;
         }
 
-        // Every street a new one can end on: the ones there already and the other new ones.
-        var meets = existing.Select(l => (l.Along, l.Center, l.From, l.To))
-            .Concat(planned.Select(p => (Along: p.along, Center: p.at, From: p.from, To: p.to))).ToList();
-        float k = PackScale(root);
-        var pivotTemplate = FindPivotTemplate();
-        var light = Load("Props/Props_Street Light");
-        var made = new List<(int along, float at, float from, float to)>();
-        foreach (var p in planned)
+        for (int i = 0; i < planned.Count; i++)
         {
-            int across = p.along == 0 ? 2 : 0;
-            var centers = new List<float>();
-            // Each end runs on to the middle of a street across its way, if there's one just beyond.
-            float from = p.from, to = p.to;
-            var crossing = meets.Where(m => m.Along == across && m.From <= p.at - half && m.To >= p.at + half).ToList();
-            var low = crossing.Where(m => m.Center <= p.from + curb && m.Center >= p.from - 14f).OrderByDescending(m => m.Center).ToList();
-            var high = crossing.Where(m => m.Center >= p.to - curb && m.Center <= p.to + 14f).OrderBy(m => m.Center).ToList();
-            if (low.Count > 0) from = low[0].Center;
-            if (high.Count > 0) to = high[0].Center;
-            if (to - from < MinGridRun) continue;
-            centers.Add(from);
-            centers.Add(to);
-            // North-south streets pave where they cross the new east-west ones (one junction per crossing).
-            if (p.along == 2)
-                centers.AddRange(planned.Where(o => o.along == 0 && o.at > from + curb && o.at < to - curb && o.from <= p.at - half && o.to >= p.at + half)
-                    .Select(o => o.at));
-            var parent = Child(root, $"Street Grid {made.Count + 1}");
-            CrossStreet(parent, p.at, centers.Distinct().ToArray(), p.along, across, groundY, k, player, pivotTemplate);
-            made.Add((p.along, p.at, from, to));
+            var p = planned[i];
+            LayRoad(Child(root, $"Street Grid {i + 1}"), p.Along, p.Center, p.From, p.To);
         }
-
-        // Street lights along the way, and none standing in another road.
-        var roadRects = made.Select(m => Span(m.along, m.from, m.to, m.at - curb, m.at + curb))
-            .Concat(existing.Select(l => Span(l.Along, l.From, l.To, l.Center - l.Half, l.Center + l.Half))).ToList();
-        for (int i = 0; i < made.Count; i++)
-        {
-            var m = made[i];
-            var parent = root.Find($"Street Grid {i + 1}");
-            if (parent == null) continue;
-            var props = Child(parent, "Props");
-            foreach (Transform old in props.Cast<Transform>().ToList())
-            {
-                var at = old.position;
-                if (roadRects.Where((r, j) => j != i).Any(r => r.Inflate(1f).Contains(at.x, at.z))) Undo.DestroyObjectImmediate(old.gameObject);
-            }
-            if (light == null || player == null) continue;
-            int across = m.along == 0 ? 2 : 0;
-            float walk = RoadWidth * 0.5f + SidewalkWidth * 0.8f;
-            int index = 0;
-            for (float a = m.from + 20f; a < m.to - 20f; a += 36f, index++)
-            {
-                float side = index % 2 == 0 ? -1f : 1f;
-                var at = new Vector3(0f, groundY, 0f);
-                at[m.along] = a;
-                at[across] = m.at + side * walk;
-                if (roadRects.Where((r, j) => j != i).Any(r => r.Inflate(1f).Contains(at.x, at.z))) continue;
-                float yaw = (m.along == 0 ? 90f : 0f) + (side < 0f ? 0f : 180f);
-                Prop("Street Light", props, light, at, yaw, k, 12f, player, pivotTemplate);
-            }
-        }
-        report.AppendLine($"• Laid {made.Count} grid streets ({made.Sum(m => m.to - m.from):0} m) across the open ground, every {GridSpacing:0} m or so.");
-        return made.Count;
+        report.AppendLine($"• Carried {extended} street ends on across the open ground and added {added} new streets ({planned.Sum(p => p.To - p.From):0} m in all).");
+        return planned.Count;
     }
 
     // ---------- Filling the empty space ----------
@@ -373,10 +327,10 @@ public static partial class SimplePolyNeighborhood
     /// further out), worked along all the streets at once so they spread over the whole map; then trees and
     /// bushes spread evenly over the ground that's left.
     /// </summary>
-    private static void FillEmptySpace(Transform root, Rect2 island, float groundY, Transform player, StringBuilder report)
+    private static void FillEmptySpace(Transform root, Rect2 island, float groundY, Transform player, List<RoadLine> streets, StringBuilder report)
     {
-        var grid = WhatsThere(island, groundY, player);
-        var lines = RoadLines().Where(l => l.To - l.From >= 12f).ToList();
+        var grid = WhatsThere(island, groundY, player, streets);
+        var lines = streets.Where(l => l.To - l.From >= 12f).ToList();
 
         // ---- Bonus buildings, lightest first ----
         var kinds = new List<(GameObject prefab, float mass, Vector3 size, Vector3 center)>();

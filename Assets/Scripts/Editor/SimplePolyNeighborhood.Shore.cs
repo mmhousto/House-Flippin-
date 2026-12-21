@@ -61,6 +61,7 @@ public static partial class SimplePolyNeighborhood
     {
         var old = GameObject.Find(ShoreRootName);
         if (old != null) Undo.DestroyObjectImmediate(old);
+        RemovePaving();
     }
 
     private static void BuildShore(Transform player, StringBuilder report)
@@ -89,17 +90,19 @@ public static partial class SimplePolyNeighborhood
             var b = RendererBounds(connectors);
             if (b.size != Vector3.zero) island = Union(island, ToRect(b));
         }
+        foreach (var road in AllRoads()) island = Union(island, RectOf(road));
         island = island.Inflate(ShoreMargin);
         report.AppendLine($"• The town is an island {island.Width:0} x {island.Depth:0} m.");
 
-        // ---- A coast road all the way round, a grid of streets over the open ground, then join every street up ----
-        CoastRoad(root.transform, island, groundY, player);
+        // ---- A coast road all the way round, streets on over the open ground, join them all up and pave them ----
+        CoastRoad(root.transform, island);
         report.AppendLine("• A coast road runs right round the island, just inside the beach.");
-        GridRoads(root.transform, island, groundY, player, report);
+        ExtendStreets(root.transform, island, groundY, player, report);
         ConnectRoads(player, report);
+        var streets = PaveRoads(groundY, player, report);
 
         // ---- Buildings along every street, then trees and bushes over the rest ----
-        FillEmptySpace(root.transform, island, groundY, player, report);
+        FillEmptySpace(root.transform, island, groundY, player, streets, report);
 
         // ---- One grass and one ground for the whole island ----
         int removed = RemoveOldGrass();
@@ -159,6 +162,9 @@ public static partial class SimplePolyNeighborhood
         }
         report.AppendLine("• The sea goes out to the horizon. Walk off the beach and you splash in and are put back on dry land; " +
                           "houses flipped into the sea sink. No invisible walls.");
+        // Write the grass, beach and sea meshes to disk now: saving the scene alone leaves the old ones there,
+        // and the next time the project opens the beach would be the old size.
+        AssetDatabase.SaveAssets();
     }
 
     private static Rect2 Union(Rect2 a, Rect2 b) =>

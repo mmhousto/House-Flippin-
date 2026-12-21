@@ -37,74 +37,20 @@ public static partial class SimplePolyNeighborhood
     }
 
     /// <summary>
-    /// A street across a district's roads at <paramref name="at"/> (on the roads' length): asphalt from the
-    /// first road's middle to the last's, sidewalks in each stretch between roads, the crossed sidewalks
-    /// paved over, and street lights. Returns the ground it takes, to clear props from.
+    /// A street across a district's roads at <paramref name="at"/> (on the roads' length), from the first
+    /// road's middle to the last's. Paving lays its pieces (and the junctions where it meets each road).
+    /// Returns the ground it takes, to clear props from.
     /// </summary>
     private static List<Rect2> CrossStreet(Transform parent, float at, float[] roadCenters, int across, int along,
         float groundY, float k, Transform player, Transform pivotTemplate)
     {
-        var roadTile = Load("Roads/Road Tile");
-        var walkTile = Load("Roads/Road Concrete Tile");
-        var light = Load("Props/Props_Street Light");
         var used = new List<Rect2>();
-        if (roadTile == null || walkTile == null || roadCenters.Length < 2) return used;
-
-        var centers = roadCenters.OrderBy(c => c).ToArray();
-        float low = centers[0], high = centers[centers.Length - 1];
-        float curb = RoadWidth * 0.5f + SidewalkWidth;
-        float walkOffset = RoadWidth * 0.5f + SidewalkWidth * 0.5f;
-        Street Strip(float from, float to) => new Street { AcrossAxis = along, Center = at, Toward = 1f, From = from, To = to, GroundY = groundY };
-        Rect2 Area(float alongFrom, float alongTo, float acrossFrom, float acrossTo) => across == 0
-            ? new Rect2(acrossFrom, alongFrom, acrossTo, alongTo)
-            : new Rect2(alongFrom, acrossFrom, alongTo, acrossTo);
-
-        // "Road" is what Connect Roads looks for: this is a street like any other to it.
-        var road = Child(parent, "Road");
-        TileStrip(roadTile, road, Strip(low, high), across, 0f, RoadWidth, high - low, RoadLift);
-        used.Add(Area(at - curb, at + curb, low, high));
-        var props = Child(parent, "Props");
-        for (int i = 0; i + 1 < centers.Length; i++)
-        {
-            float a = centers[i] + curb, b = centers[i + 1] - curb;
-            if (b - a < 1f) continue;
-            var between = Strip(a, b);
-            TileStrip(walkTile, road, between, across, -walkOffset, SidewalkWidth, b - a, SidewalkLift);
-            TileStrip(walkTile, road, between, across, walkOffset, SidewalkWidth, b - a, SidewalkLift);
-            if (light == null || player == null || b - a < 6f) continue;
-            foreach (float side in new[] { -1f, 1f })
-            {
-                // A street light each side, halfway along this stretch.
-                var p = new Vector3(0f, groundY, 0f);
-                p[across] = (a + b) * 0.5f;
-                p[along] = at + side * (walkOffset + SidewalkWidth * 0.3f);
-                float yaw = (along == 0 ? 90f : 0f) + (side < 0f ? 0f : 180f);
-                Prop("Street Light", props, light, p, yaw, k, 12f, player, pivotTemplate);
-            }
-        }
-
-        // Asphalt over the roads' sidewalks where this street crosses them.
-        var junctions = Child(parent, "Junctions");
-        foreach (float c in centers)
-        {
-            var patch = Area(at - RoadWidth * 0.5f, at + RoadWidth * 0.5f, c - curb, c + curb);
-            used.Add(patch);
-            PaveJunction(roadTile, junctions, patch, groundY);
-        }
+        if (roadCenters.Length < 2) return used;
+        float low = roadCenters.Min(), high = roadCenters.Max();
+        float half = StreetWidth * 0.5f;
+        LayRoad(parent, across, at, low, high);
+        used.Add(Span(across, low - half, high + half, at - half, at + half));
         return used;
-    }
-
-    /// <summary>A road tile stretched over <paramref name="patch"/>, just above the sidewalks.</summary>
-    private static void PaveJunction(GameObject roadTile, Transform parent, Rect2 patch, float groundY)
-    {
-        var center = new Vector3(patch.CenterX, groundY, patch.CenterZ);
-        var tile = Place(roadTile, parent, center, 0f, 1f).transform;
-        var size = RendererBounds(tile.gameObject).size;
-        if (size.x < 0.01f || size.z < 0.01f) return;
-        var s = tile.localScale;
-        tile.localScale = new Vector3(s.x * patch.Width / size.x, s.y, s.z * patch.Depth / size.z);
-        CenterOn(tile, center);
-        Ground(tile, groundY + SidewalkLift + 0.01f - RendererBounds(tile.gameObject).size.y);
     }
 
     /// <summary>Removes street props under <paramref name="root"/> standing in any of <paramref name="areas"/> (not the cross streets' own).</summary>
