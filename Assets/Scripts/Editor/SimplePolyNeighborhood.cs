@@ -127,6 +127,7 @@ public static partial class SimplePolyNeighborhood
         int group = Undo.GetCurrentGroup();
         Undo.SetCurrentGroupName("Build Simple Poly Neighborhood");
 
+        RemoveShore(); // rebuilt round the new town at the end
         if (existing != null) Teardown(existing);
         RemoveRoadConnectors();
 
@@ -134,8 +135,11 @@ public static partial class SimplePolyNeighborhood
         try
         {
             BuildInto(player.transform, report);
+            StartLoop(report);
             report.AppendLine().AppendLine("Roads");
             ConnectRoads(player.transform, report);
+            report.AppendLine().AppendLine("Shore");
+            BuildShore(player.transform, report);
         }
         catch (Exception e)
         {
@@ -622,31 +626,12 @@ public static partial class SimplePolyNeighborhood
         return tiles;
     }
 
-    /// <summary>Covers a rectangle (x and z of <paramref name="area"/>) with grass tiles.</summary>
-    private static int LayGrassArea(Bounds area, Transform parent, float groundY)
-    {
-        var prefab = Load("Natures/Natures_Grass Tile");
-        var probe = Place(prefab, parent, Vector3.zero, 0f, 1f);
-        var size = RendererBounds(probe).size;
-        Undo.DestroyObjectImmediate(probe);
-        if (size.x < 0.01f || size.z < 0.01f) return 0;
-
-        int countX = Mathf.Max(1, Mathf.CeilToInt(area.size.x / size.x));
-        int countZ = Mathf.Max(1, Mathf.CeilToInt(area.size.z / size.z));
-        float stepX = area.size.x / countX, stepZ = area.size.z / countZ;
-        for (int x = 0; x < countX; x++)
-        {
-            for (int z = 0; z < countZ; z++)
-            {
-                var at = new Vector3(area.min.x + (x + 0.5f) * stepX, groundY, area.min.z + (z + 0.5f) * stepZ);
-                var tile = Place(prefab, parent, at, 0f, 1f).transform;
-                tile.localScale = new Vector3(tile.localScale.x * stepX / size.x, tile.localScale.y, tile.localScale.z * stepZ / size.z);
-                CenterOn(tile, at);
-                Ground(tile, groundY + GrassLift - RendererBounds(tile.gameObject).size.y);
-            }
-        }
-        return countX * countZ;
-    }
+    /// <summary>
+    /// Grass used to be laid in tiles under each area, which left gaps where areas didn't meet. Now
+    /// Build Shore lays one grass surface over the whole island (<see cref="IslandGround"/>), so this
+    /// lays nothing; it's kept so the builders still mark where ground was wanted.
+    /// </summary>
+    private static int LayGrassArea(Bounds area, Transform parent, float groundY) => 0;
 
     // ---------- Tree house ----------
 

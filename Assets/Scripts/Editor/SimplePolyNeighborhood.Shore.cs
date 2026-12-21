@@ -90,11 +90,20 @@ public static partial class SimplePolyNeighborhood
             if (b.size != Vector3.zero) island = Union(island, ToRect(b));
         }
         island = island.Inflate(ShoreMargin);
-        float filled = CoverGround(island, root.transform, ground, groundY);
-        report.AppendLine($"• The town is an island {island.Width:0} x {island.Depth:0} m" +
-                          (filled > 0f ? $" (added {filled:0} m² of ground to square it off)." : "."));
-        int patched = PatchBareGround(island, root.transform, groundY);
-        if (patched > 0) report.AppendLine($"• Laid grass on {patched} bare patches inside the island (the starting area had a hole).");
+        report.AppendLine($"• The town is an island {island.Width:0} x {island.Depth:0} m.");
+
+        // ---- A coast road all the way round, then join every street up again (the coast road too) ----
+        CoastRoad(root.transform, island, groundY, player);
+        report.AppendLine("• A coast road runs right round the island, just inside the beach.");
+        ConnectRoads(player, report);
+
+        // ---- Fill every empty spot with buildings, then trees ----
+        FillEmptySpace(root.transform, island, groundY, player, report);
+
+        // ---- One grass and one ground for the whole island ----
+        int removed = RemoveOldGrass();
+        IslandGround(root.transform, island, ground, groundY);
+        report.AppendLine($"• One grass surface and one ground collider cover the whole island{(removed > 0 ? $" (replaced {removed} grass tiles)" : "")}: no gaps.");
 
         // ---- Beach: sand from the grass down into the sea ----
         var sand = ShoreMaterial("Sand", new Color(0.96f, 0.86f, 0.62f), 0.1f);
@@ -226,65 +235,6 @@ public static partial class SimplePolyNeighborhood
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateBounds();
         return mesh;
-    }
-
-    /// <summary>
-    /// Finds spots inside the island where nothing flat covers the ground (no grass, road, sidewalk or
-    /// floor) and lays grass there. Returns how many strips it laid.
-    /// </summary>
-    private static int PatchBareGround(Rect2 island, Transform root, float groundY)
-    {
-        const float cell = 4f;
-        // Everything flat lying on the ground, bucketed by cell for quick lookups.
-        var buckets = new Dictionary<(int, int), List<Rect2>>();
-        (int, int) Key(float x, float z) => (Mathf.FloorToInt((x - island.MinX) / cell), Mathf.FloorToInt((z - island.MinZ) / cell));
-        foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
-        {
-            if (!r.enabled || r is ParticleSystemRenderer) continue;
-            var b = r.bounds;
-            if (b.size.y > 1f || b.max.y < groundY - 0.15f || b.max.y > groundY + 0.4f) continue;
-            if (b.size.x < 0.5f || b.size.z < 0.5f) continue;
-            var rect = ToRect(b);
-            var lo = Key(rect.MinX, rect.MinZ);
-            var hi = Key(rect.MaxX, rect.MaxZ);
-            if ((long)(hi.Item1 - lo.Item1 + 1) * (hi.Item2 - lo.Item2 + 1) > 250000) continue; // something huge: not ground cover
-            for (int x = lo.Item1; x <= hi.Item1; x++)
-                for (int z = lo.Item2; z <= hi.Item2; z++)
-                {
-                    if (!buckets.TryGetValue((x, z), out var list)) buckets[(x, z)] = list = new List<Rect2>();
-                    list.Add(rect);
-                }
-        }
-        bool Covered(float x, float z) =>
-            buckets.TryGetValue(Key(x, z), out var list) && list.Exists(r => r.Contains(x, z));
-
-        int nx = Mathf.CeilToInt(island.Width / cell), nz = Mathf.CeilToInt(island.Depth / cell);
-        var grass = Child(root, "Grass");
-        int strips = 0;
-        for (int z = 0; z < nz; z++)
-        {
-            int x = 0;
-            while (x < nx)
-            {
-                float cz = island.MinZ + (z + 0.5f) * cell;
-                if (Covered(island.MinX + (x + 0.5f) * cell, cz)) { x++; continue; }
-                int start = x;
-                while (x < nx && !Covered(island.MinX + (x + 0.5f) * cell, cz)) x++;
-                float x0 = island.MinX + start * cell, x1 = Mathf.Min(island.MaxX, island.MinX + x * cell);
-                float z0 = island.MinZ + z * cell, z1 = Mathf.Min(island.MaxZ, z0 + cell);
-                var area = new Bounds(new Vector3((x0 + x1) * 0.5f, groundY, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.1f, z1 - z0));
-                LayGrassArea(area, grass, groundY);
-                // And something solid under it, in case the hole went through the ground too.
-                var slab = new GameObject("Ground Patch");
-                Undo.RegisterCreatedObjectUndo(slab, "Ground patch");
-                slab.transform.SetParent(root, false);
-                slab.transform.position = new Vector3(area.center.x, groundY - 0.5f, area.center.z);
-                slab.isStatic = true;
-                slab.AddComponent<BoxCollider>().size = new Vector3(area.size.x, 1f, area.size.z);
-                strips++;
-            }
-        }
-        return strips;
     }
 
     /// <summary>Rocks along the beach, half sunk in the sand. Just scenery: no colliders, nothing to flip.</summary>

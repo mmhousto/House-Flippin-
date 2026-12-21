@@ -114,7 +114,7 @@ public static partial class SimplePolyNeighborhood
         foreach (var t in root.GetComponentsInChildren<Transform>())
         {
             if (t.parent == null || t.parent.name != "Props" || t.parent.parent == null) continue;
-            if (t.parent.parent.name.StartsWith("Street Cross")) continue;
+            if (IsOwnStreet(t.parent.parent.name)) continue;
             var r = ToRect(RendererBounds(t.gameObject));
             if (areas.Any(a => a.Inflate(0.5f).Overlaps(r))) inTheWay.Add(t.gameObject);
         }
