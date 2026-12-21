@@ -36,9 +36,10 @@ public static partial class SimplePolyNeighborhood
     private const float BackMargin = 12f;       // behind the far row
     private const float EdgeMargin = 5f;
 
-    /// <summary>True for anything under a district root (Uptown, Downtown...).</summary>
+    /// <summary>True for anything under a district root (Uptown, Downtown...) or one of the extra neighborhoods.</summary>
     private static bool IsDistrict(Transform t)
     {
+        if (IsSuburb(t)) return true;
         for (; t != null; t = t.parent)
             foreach (var district in BuildingCatalog.Districts)
                 if (t.name == DistrictRootName(district)) return true;
@@ -66,7 +67,8 @@ public static partial class SimplePolyNeighborhood
             return;
         }
 
-        var existing = BuildingCatalog.Districts.Select(d => GameObject.Find(DistrictRootName(d))).Where(g => g != null).ToList();
+        var existing = BuildingCatalog.Districts.Select(DistrictRootName).Concat(Suburbs.Select(SuburbRootName))
+            .Select(GameObject.Find).Where(g => g != null).ToList();
         if (existing.Count > 0 && !EditorUtility.DisplayDialog("Rebuild districts?",
                 "The districts are already built. Delete them and build them again?\n\nAny hand edits under the district roots " +
                 "and to their stages will be lost. The building prefabs are rewritten.", "Rebuild", "Cancel"))
@@ -84,6 +86,9 @@ public static partial class SimplePolyNeighborhood
             foreach (var root in existing) Undo.DestroyObjectImmediate(root);
             DropMissingStages(gameManager);
             var stages = new List<LevelStage>();
+            report.AppendLine("<b>Neighborhoods</b>");
+            for (int i = 0; i < Suburbs.Length; i++) BuildSuburbInto(Suburbs[i], i, player.transform, report);
+            report.AppendLine();
             foreach (var district in BuildingCatalog.Districts)
             {
                 report.AppendLine($"<b>{district}</b>");
@@ -112,6 +117,9 @@ public static partial class SimplePolyNeighborhood
     private sealed class Placement
     {
         public BuildingTier Tier;
+        public bool IsBonus;       // a bonus building (not a stage goal): Tier is unused
+        public string Name;
+        public bool Landmark;
         public GameObject Prefab;
         public float Width, Depth;
         public bool NearRow;
@@ -151,13 +159,34 @@ public static partial class SimplePolyNeighborhood
             placements.Add(new Placement
             {
                 Tier = tier,
+                Name = tier.Name,
+                Landmark = tier.Landmark,
                 Prefab = prefab,
                 Width = footprint.size.x,
                 Depth = footprint.size.z,
                 NearRow = tier.NearSide,
             });
         }
-        report.AppendLine($"• Saved {placements.Count} Flippable building prefabs in {BuildingPrefabFolder}.");
+        var bonus = new List<Placement>();
+        foreach (var extra in BuildingCatalog.Bonus.Where(b => b.District == district))
+        {
+            var prefab = SaveBonusPrefab(extra, pivotTemplate, layer, out var footprint);
+            if (prefab == null)
+            {
+                report.AppendLine($"• Skipped bonus {extra.Name}: model {extra.Model} not found.");
+                continue;
+            }
+            bonus.Add(new Placement
+            {
+                IsBonus = true,
+                Name = extra.Name,
+                Prefab = prefab,
+                Width = footprint.size.x,
+                Depth = footprint.size.z,
+                NearRow = extra.NearSide,
+            });
+        }
+        report.AppendLine($"• Saved {placements.Count} goal and {bonus.Count} bonus building prefabs in {BuildingPrefabFolder}.");
         if (placements.Count == 0) return;
 
         // ---- Where: the side of the town (with any districts built so far) with the most free ground ----
@@ -172,38 +201,68 @@ public static partial class SimplePolyNeighborhood
         int along = across == 2 ? 0 : 2;
         float edge = sign > 0f ? occupied.max[across] : occupied.min[across];
 
-        // ---- Copies: every building is here more than once, over two parallel roads ----
-        // Rows, outward from the town: 0 shops facing road 1, 1 houses across road 1, 2 shops backing onto
-        // row 1 and facing road 2, 3 houses across road 2. Cross streets join the two roads at both ends
+        // ---- Copies: every building is here more than once, over parallel roads ----
+        // Rows, outward from the town, two to a road: shops facing road r (row 2r), then houses across it
+        // (row 2r + 1), which back onto the next road's shops. Cross streets join every road at both ends
         // and through a gap in the middle of every row, so there are loops and more than one way round.
-        var rows = new List<Placement>[4];
+        // The goal buildings are spread over the roads; bonus buildings fill the rows out to an even length.
+        const int roads = DistrictRoads;
+        var rows = new List<Placement>[roads * 2];
         for (int r = 0; r < rows.Length; r++) rows[r] = new List<Placement>();
-        foreach (var p in placements)
+        Placement Copy(Placement p, int row) => new Placement
         {
-            int first = p.NearRow ? 0 : 1, second = first + 2;
+            Tier = p.Tier, IsBonus = p.IsBonus, Name = p.Name, Landmark = p.Landmark, Prefab = p.Prefab,
+            Width = p.Width, Depth = p.Depth, NearRow = row % 2 == 0,
+        };
+        for (int t = 0; t < placements.Count; t++)
+        {
+            var p = placements[t];
             int copies = BuildingCatalog.CopiesOf(p.Tier);
             for (int c = 0; c < copies; c++)
             {
-                int row = c == 0 ? first : c == 1 ? second
-                    : (RowLength(rows[first]) <= RowLength(rows[second]) ? first : second);
-                rows[row].Add(new Placement { Tier = p.Tier, Prefab = p.Prefab, Width = p.Width, Depth = p.Depth, NearRow = row % 2 == 0 });
+                int road = (t + c) % roads; // each copy on a different road
+                int row = road * 2 + (p.NearRow ? 0 : 1);
+                rows[row].Add(Copy(p, row));
+            }
+        }
+        float target = rows.Max(r => RowLength(r));
+        int bonusCount = 0;
+        if (bonus.Count > 0)
+        {
+            for (int row = 0; row < rows.Length; row++)
+            {
+                bool shops = row % 2 == 0;
+                var kinds = bonus.Where(b => b.NearRow == shops).ToList();
+                if (kinds.Count == 0) kinds = bonus;
+                // Fill to the longest row, and at least two bonus buildings a row.
+                for (int i = 0; RowLength(rows[row]) < target - 8f || i < 2; i++)
+                {
+                    rows[row].Add(Copy(kinds[(row * 3 + i) % kinds.Count], row));
+                    bonusCount++;
+                    if (i > 40) break;
+                }
             }
         }
         var rng = new System.Random(777 + district.Length);
         foreach (var row in rows) Shuffle(row, rng);
 
-        float nearDepth = placements.Where(p => p.NearRow).Select(p => p.Depth).DefaultIfEmpty(0f).Max();
-        float farDepth = placements.Where(p => !p.NearRow).Select(p => p.Depth).DefaultIfEmpty(0f).Max();
+        float DepthOf(bool near) => rows.Where((r, i) => (i % 2 == 0) == near).SelectMany(r => r).Select(p => p.Depth).DefaultIfEmpty(0f).Max();
+        float nearDepth = DepthOf(true);
+        float farDepth = DepthOf(false);
         float toRoad = NearSetback + SidewalkWidth + RoadWidth * 0.5f;        // shop front to road centre
         float fromRoad = RoadWidth * 0.5f + SidewalkWidth + FarSetback;       // road centre to house front
 
-        float row0Front = edge + sign * (UptownGap + nearDepth);
-        float road1 = row0Front + sign * toRoad;
-        float row1Front = road1 + sign * fromRoad;
-        float row2Front = row1Front + sign * (farDepth + BackMargin + nearDepth);
-        float road2 = row2Front + sign * toRoad;
-        float row3Front = road2 + sign * fromRoad;
-        float districtEnd = row3Front + sign * (farDepth + BackMargin);
+        var roadCenters = new float[roads];
+        var rowFronts = new float[rows.Length];
+        float cursorAcross = edge + sign * UptownGap;
+        for (int r = 0; r < roads; r++)
+        {
+            rowFronts[r * 2] = cursorAcross + sign * nearDepth;
+            roadCenters[r] = rowFronts[r * 2] + sign * toRoad;
+            rowFronts[r * 2 + 1] = roadCenters[r] + sign * fromRoad;
+            cursorAcross = rowFronts[r * 2 + 1] + sign * (farDepth + BackMargin);
+        }
+        float districtEnd = cursorAcross;
 
         // ---- Lay out the rows along the roads, split around the middle cross street ----
         float longest = rows.Max(r => RowLength(r)) + CrossGap;
@@ -225,24 +284,21 @@ public static partial class SimplePolyNeighborhood
             float cursor = start;
             foreach (var p in half)
             {
-                float room = p.Tier.Landmark ? LandmarkGap : BuildingGap;
-                if (p.Tier.Landmark) cursor += direction * (LandmarkGap - BuildingGap);
+                float room = p.Landmark ? LandmarkGap : BuildingGap;
+                if (p.Landmark) cursor += direction * (LandmarkGap - BuildingGap);
                 float mid = cursor + direction * p.Width * 0.5f;
                 p.Front = Point(mid, front);
                 p.Center = Point(mid, front + away * p.Depth * 0.5f);
                 cursor += direction * (p.Width + room);
             }
         }
-        void LayRow(List<Placement> row, float front, float away)
+        for (int row = 0; row < rows.Length; row++)
         {
-            int split = (row.Count + 1) / 2;
-            LayHalf(row.Take(split).ToList(), middle - CrossGap * 0.5f, -1f, front, away);
-            LayHalf(row.Skip(split).ToList(), middle + CrossGap * 0.5f, 1f, front, away);
+            int split = (rows[row].Count + 1) / 2;
+            float away = row % 2 == 0 ? -sign : sign;
+            LayHalf(rows[row].Take(split).ToList(), middle - CrossGap * 0.5f, -1f, rowFronts[row], away);
+            LayHalf(rows[row].Skip(split).ToList(), middle + CrossGap * 0.5f, 1f, rowFronts[row], away);
         }
-        LayRow(rows[0], row0Front, -sign);
-        LayRow(rows[1], row1Front, sign);
-        LayRow(rows[2], row2Front, -sign);
-        LayRow(rows[3], row3Front, sign);
 
         var all = rows.SelectMany(r => r).ToList();
         float lowAlong = all.Count > 0 ? all.Min(p => p.Center[along] - p.Width * 0.5f) : middle - 20f;
@@ -258,14 +314,14 @@ public static partial class SimplePolyNeighborhood
             if (added > 0f) report.AppendLine($"• Extended the ground by {added:0} m² with grass so {district} fits.");
         }
 
-        // ---- Streets: two roads along the rows, and cross streets between them ----
+        // ---- Streets: the roads along the rows, and cross streets through all of them ----
         int props = 0;
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < roads; i++)
         {
             var street = new Street
             {
                 AcrossAxis = across,
-                Center = i == 0 ? road1 : road2,
+                Center = roadCenters[i],
                 Toward = sign, // from the shops toward the road
                 From = streetFrom,
                 To = streetTo,
@@ -273,12 +329,13 @@ public static partial class SimplePolyNeighborhood
             };
             props += BuildStreet(street, Child(root.transform, $"Street {i + 1}"), k, new System.Random(4242 + district.Length + i), player, pivotTemplate);
         }
-        var crossings = new[] { lowAlong - StreetOverhang * 0.55f, middle, highAlong + StreetOverhang * 0.55f };
+        // Both ends, and a third and two thirds of the way along if the rows are long, through the middle gap otherwise.
+        var crossings = new List<float> { lowAlong - StreetOverhang * 0.55f, middle, highAlong + StreetOverhang * 0.55f };
         var crossRects = new List<Rect2>();
-        for (int i = 0; i < crossings.Length; i++)
-            crossRects.AddRange(CrossStreet(Child(root.transform, $"Street Cross {i + 1}"), crossings[i], road1, road2, across, along, groundY, k, player, pivotTemplate));
+        for (int i = 0; i < crossings.Count; i++)
+            crossRects.AddRange(CrossStreet(Child(root.transform, $"Street Cross {i + 1}"), crossings[i], roadCenters, across, along, groundY, k, player, pivotTemplate));
         int cleared = ClearProps(root.transform, crossRects);
-        report.AppendLine($"• Laid two {district} roads with {props} flippable props, joined by {crossings.Length} cross streets" +
+        report.AppendLine($"• Laid {roads} {district} roads with {props} flippable props, joined by {crossings.Count} cross streets" +
                           (cleared > 0 ? $" ({cleared} props moved out of their way)." : "."));
 
         // ---- Buildings ----
@@ -294,9 +351,12 @@ public static partial class SimplePolyNeighborhood
             AimPivotAt(go, player);
         }
         string sideName = (sign > 0f ? "+" : "-") + (across == 2 ? "Z" : "X");
-        report.AppendLine($"• Placed {all.Count} buildings ({placements.Count} kinds, each 2–3 times) on the {sideName} side of the town.");
-        placements = rows[0].Concat(rows[1]).Concat(rows[2]).Concat(rows[3]).ToList(); // stage spawns: road 1 first
-        float roadCenter = road1;
+        report.AppendLine($"• Placed {all.Count} buildings on the {sideName} side of the town: {placements.Count} kinds of goal, " +
+                          $"each 2–3 times, and {bonusCount} bonus buildings to flip for XP.");
+        // Stage spawns: the first copy of each goal on road 1.
+        placements = rows.SelectMany(r => r).Where(p => !p.IsBonus)
+            .OrderBy(p => Mathf.Abs(p.Front[across] - roadCenters[0])).ToList();
+        float roadCenter = roadCenters[0];
 
         // ---- Stages ----
         stages.AddRange(AddStages(district, root.transform, placements, roadCenter, sign, across, along, groundY));
@@ -412,6 +472,41 @@ public static partial class SimplePolyNeighborhood
         }
     }
 
+    /// <summary>Builds a bonus building as a Flippable prefab (no house number: flippable once the player is heavy enough).</summary>
+    private static GameObject SaveBonusPrefab(BonusBuilding bonus, Transform pivotTemplate, int layer, out Bounds footprint)
+    {
+        footprint = new Bounds(Vector3.zero, Vector3.one);
+        var model = Load(bonus.Model);
+        if (model == null) return null;
+        EnsureFolder(BuildingPrefabFolder);
+
+        var go = NewFlippable(bonus.Name, null, model, Vector3.zero, 0f, 1f, bonus.Mass, Flippable.PropNumber, null, pivotTemplate);
+        try
+        {
+            var visual = go.transform.GetChild(0);
+            var b = RendererBounds(visual.gameObject);
+            if (b.size.x > 0.01f) visual.localScale *= bonus.Width / b.size.x;
+            Settle(go.transform, visual, Vector3.zero);
+            FitShapeColliders(go);
+            footprint = LocalBounds(go.transform);
+            PlacePivot(go.transform);
+            go.layer = layer;
+
+            var flippable = go.GetComponent<Flippable>();
+            flippable.launchScale = BuildingCatalog.LaunchScale(bonus.Mass);
+            flippable.flipCooldownSeconds = 5f;
+            foreach (var constraint in go.GetComponentsInChildren<LookAtConstraint>(true))
+                constraint.SetSources(new List<ConstraintSource>());
+
+            string path = $"{BuildingPrefabFolder}/Flippable Bonus {bonus.Name}.prefab";
+            return PrefabUtility.SaveAsPrefabAsset(go, path);
+        }
+        finally
+        {
+            Undo.DestroyObjectImmediate(go);
+        }
+    }
+
     private static void AimPivotAt(GameObject building, Transform player)
     {
         foreach (var constraint in building.GetComponentsInChildren<LookAtConstraint>(true))
@@ -452,6 +547,7 @@ public static partial class SimplePolyNeighborhood
             if (!f.transform.IsChildOf(exclude)) Add(f.gameObject);
         var roots = new List<GameObject> { GameObject.Find(RootName) };
         roots.AddRange(BuildingCatalog.Districts.Select(d => GameObject.Find(DistrictRootName(d))));
+        roots.AddRange(Suburbs.Select(n => GameObject.Find(SuburbRootName(n))));
         foreach (var r in roots)
         {
             if (r == null || r.transform == exclude) continue;

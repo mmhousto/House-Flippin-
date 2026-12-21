@@ -126,6 +126,26 @@ namespace HouseFlippin.Core.Tests
         }
     
         [Test]
+        public void BonusBuildingsBelongToADistrictAndUseUnusedModels()
+        {
+            var used = new System.Collections.Generic.HashSet<string>();
+            foreach (var tier in BuildingCatalog.Tiers) used.Add(tier.Model);
+            foreach (var bonus in BuildingCatalog.Bonus)
+            {
+                CollectionAssert.Contains(BuildingCatalog.Districts, bonus.District, bonus.Name);
+                Assert.IsFalse(used.Contains(bonus.Model), bonus.Name + " uses a stage building's model");
+                Assert.Greater(bonus.Mass, 0f, bonus.Name);
+                Assert.Greater(bonus.Width, 0f, bonus.Name);
+                // Never heavier than the district's heaviest goal, so it's flippable by the end of the district.
+                float heaviest = 0f;
+                foreach (var tier in BuildingCatalog.Tiers) if (tier.District == bonus.District) heaviest = System.Math.Max(heaviest, tier.Mass);
+                Assert.LessOrEqual(bonus.Mass, heaviest, bonus.Name);
+            }
+            foreach (var district in BuildingCatalog.Districts)
+                Assert.IsTrue(System.Array.Exists(BuildingCatalog.Bonus, b => b.District == district), district + " has no bonus buildings");
+        }
+
+        [Test]
         public void EveryBuildingIsInTheTownMoreThanOnce()
         {
             foreach (var tier in BuildingCatalog.Tiers)

@@ -40,6 +40,33 @@ namespace HouseFlippin.Core
     }
 
     /// <summary>
+    /// A bonus building: not a stage goal, just something else to flip on the way, for XP. It can be
+    /// flipped as soon as the player is heavy enough (like the street props), so the extra streets are
+    /// worth exploring.
+    /// </summary>
+    public readonly struct BonusBuilding
+    {
+        public readonly string Name;
+        /// <summary>Simple Poly City prefab, relative to the pack's Prefab folder, without ".prefab".</summary>
+        public readonly string Model;
+        public readonly float Width;
+        public readonly float Mass;
+        public readonly string District;
+        /// <summary>A shop (in the rows that face the road from the town side) rather than a home.</summary>
+        public readonly bool NearSide;
+
+        public BonusBuilding(string name, string model, float width, float mass, string district, bool nearSide)
+        {
+            Name = name;
+            Model = model;
+            Width = width;
+            Mass = mass;
+            District = district;
+            NearSide = nearSide;
+        }
+    }
+
+    /// <summary>
     /// The buildings from the Studio up to the SkyScraper, in three districts (Uptown, Downtown,
     /// City Center), and the stages that use them.
     /// They come after the four prototype stages (see <see cref="DefaultLevels"/>),
@@ -95,6 +122,35 @@ namespace HouseFlippin.Core
             new BuildingTier("High Rise", 21, 36864f, Buildings + "Building Sky_big_color03", 22f, 8, CityCenter),
             new BuildingTier("Stadium", 22, 73728f, Buildings + "Building_Stadium", 60f, 9, CityCenter, nearSide: true, landmark: true),
             new BuildingTier("SkyScraper", 23, 147456f, Buildings + "Building Sky_big_color01", 34f, 10, CityCenter, nearSide: true, landmark: true),
+        };
+
+        /// <summary>
+        /// Bonus buildings for the extra streets, from the Simple Poly models the stages don't use. Each
+        /// district's are about as heavy as its own buildings, so they become flippable along the way.
+        /// </summary>
+        public static readonly BonusBuilding[] Bonus =
+        {
+            new BonusBuilding("Cottage", Buildings + "Building_House_02_color01", 12f, 72f, Uptown, false),
+            new BonusBuilding("Bungalow", Buildings + "Building_House_01_color01", 16f, 120f, Uptown, false),
+            new BonusBuilding("Townhouse", Buildings + "Building_House_03_color01", 20f, 240f, Uptown, false),
+            new BonusBuilding("Ranch House", Buildings + "Building_House_04_color01", 24f, 360f, Uptown, false),
+            new BonusBuilding("Condos", Buildings + "Building_Residential_color01", 18f, 480f, Uptown, false),
+            new BonusBuilding("Bakery", Buildings + "Building_Bakery", 14f, 300f, Uptown, true),
+            new BonusBuilding("Gift Shop", Buildings + "Building_Gift Shop", 14f, 450f, Uptown, true),
+            new BonusBuilding("Drug Store", Buildings + "Building_Drug Store", 18f, 640f, Uptown, true),
+            new BonusBuilding("Fruit Stand", Buildings + "Building_Fruits  Shop", 12f, 800f, Uptown, true),
+
+            new BonusBuilding("Pizza Place", Buildings + "Building_Pizza", 12f, 2400f, Downtown, false),
+            new BonusBuilding("Chicken Shack", Buildings + "Building_Chicken Shop", 12f, 3200f, Downtown, false),
+            new BonusBuilding("Burger Joint", Buildings + "Building_Fast Food", 14f, 4000f, Downtown, false),
+            new BonusBuilding("Music Store", Buildings + "Building_Music Store", 16f, 5000f, Downtown, true),
+            new BonusBuilding("Shoe Store", Buildings + "Building_Shoes Shop", 18f, 7000f, Downtown, true),
+            new BonusBuilding("Auto Shop", Buildings + "Building_Auto Service", 24f, 12000f, Downtown, true),
+
+            new BonusBuilding("Office Block", Buildings + "Building Sky_small_color01", 22f, 20000f, CityCenter, false),
+            new BonusBuilding("Glass Tower", Buildings + "Building Sky_small_color03", 22f, 30000f, CityCenter, false),
+            new BonusBuilding("Bank Tower", Buildings + "Building Sky_big_color02", 24f, 48000f, CityCenter, true),
+            new BonusBuilding("Highrise Flats", Buildings + "Building_Residential_color03", 22f, 24000f, CityCenter, true),
         };
 
         /// <summary>Highest house number used by the catalog (size of GameManager.housesFlipped minus one).</summary>
