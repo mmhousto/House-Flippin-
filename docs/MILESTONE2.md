@@ -16,7 +16,8 @@ What the tool does:
 
 | Stage | Buildings | Weight (kg) | Lowest level that can flip it |
 |---|---|---|---|
-| Moving Up | Studio, Single Family | 96, 144 | 5 |
+| Moving In | Studio (flip 2) | 96 | 5 |
+| Moving Up | Single Family (flip 2) | 144 | 5 |
 | Room to Grow | Duplex, 2 Story | 200, 288 | 6 |
 | Going Up | Apartment, Big Home | 400, 576 | 7 |
 | Main Street | Corner Store, Coffee Shop, Bar | 700, 900, 1152 | 8 |

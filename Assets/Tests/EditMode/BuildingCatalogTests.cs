@@ -29,12 +29,12 @@ namespace HouseFlippin.Core.Tests
         public void StagesUseEveryBuildingOnceInOrder()
         {
             var stages = BuildingCatalog.Stages();
-            Assert.AreEqual(11, stages.Length);
+            Assert.AreEqual(12, stages.Length);
             var used = stages.SelectMany(s => s.GoalHouseNumbers).ToList();
             CollectionAssert.AreEqual(BuildingCatalog.Tiers.Select(t => t.HouseNumber).ToList(), used);
             foreach (var stage in stages)
             {
-                Assert.AreEqual(stage.GoalHouseNumbers.Length, stage.FlipsRequired, stage.Name);
+                Assert.GreaterOrEqual(stage.FlipsRequired, stage.GoalHouseNumbers.Length, stage.Name);
                 Assert.IsFalse(stage.IsFinale);
                 Assert.Greater(stage.TimeLimitSeconds, 0f);
             }
@@ -82,11 +82,27 @@ namespace HouseFlippin.Core.Tests
             int id = 1000;
             foreach (var tier in BuildingCatalog.Tiers)
             {
-                Assert.AreEqual(SessionState.Playing, session.State, tier.Name);
-                session.RegisterFlip(tier.HouseNumber, id++);
-                if (session.State == SessionState.LevelComplete) session.AdvanceLevel();
+                // Flip copies of each building until it isn't wanted any more (a stage may ask for more than one).
+                for (int copy = 0; copy < BuildingCatalog.CopiesOf(tier); copy++)
+                {
+                    if (session.State != SessionState.Playing || System.Array.IndexOf(session.CurrentLevel.GoalHouseNumbers, tier.HouseNumber) < 0) break;
+                    session.RegisterFlip(tier.HouseNumber, id++);
+                    if (session.State == SessionState.LevelComplete) session.AdvanceLevel();
+                }
             }
             Assert.AreEqual(SessionState.Finished, session.State);
+        }
+
+        [Test]
+        public void StudiosAreTheirOwnLevelBeforeFamilyHomes()
+        {
+            var stages = BuildingCatalog.Stages();
+            Assert.AreEqual("Moving In", stages[0].Name);
+            CollectionAssert.AreEqual(new[] { 5 }, stages[0].GoalHouseNumbers, "studios only");
+            Assert.AreEqual(2, stages[0].FlipsRequired, "two studios");
+            Assert.AreEqual("Moving Up", stages[1].Name);
+            CollectionAssert.AreEqual(new[] { 6 }, stages[1].GoalHouseNumbers, "family homes only");
+            Assert.AreEqual(2, stages[1].FlipsRequired);
         }
 
         [TestCase(1, 9f)]

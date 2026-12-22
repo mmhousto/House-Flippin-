@@ -102,26 +102,26 @@ namespace HouseFlippin.Core
         public static readonly BuildingTier[] Tiers =
         {
             new BuildingTier("Studio", 5, 96f, Buildings + "Building_House_02_color03", 12f, 0),
-            new BuildingTier("Single Family", 6, 144f, Buildings + "Building_House_01_color02", 18f, 0),
-            new BuildingTier("Duplex", 7, 200f, Buildings + "Building_House_04_color02", 24f, 1),
-            new BuildingTier("2 Story", 8, 288f, Buildings + "Building_House_03_color02", 22f, 1),
-            new BuildingTier("Apartment", 9, 400f, Buildings + "Building_Residential_color02", 18f, 2),
-            new BuildingTier("Big Home", 10, 576f, Buildings + "Building_House_01_color03", 28f, 2),
-            new BuildingTier("Corner Store", 11, 700f, Buildings + "Building_Super Market", 24f, 3, Uptown, nearSide: true),
-            new BuildingTier("Coffee Shop", 12, 900f, Buildings + "Building_Coffee Shop", 20f, 3, Uptown, nearSide: true),
-            new BuildingTier("Bar", 13, 1152f, Buildings + "Building_Bar", 10f, 3, Uptown, nearSide: true),
-            new BuildingTier("Mansion", 14, 2304f, Buildings + "Building_House_04_color03", 42f, 4, Uptown, nearSide: true, landmark: true),
+            new BuildingTier("Single Family", 6, 144f, Buildings + "Building_House_01_color02", 18f, 1),
+            new BuildingTier("Duplex", 7, 200f, Buildings + "Building_House_04_color02", 24f, 2),
+            new BuildingTier("2 Story", 8, 288f, Buildings + "Building_House_03_color02", 22f, 2),
+            new BuildingTier("Apartment", 9, 400f, Buildings + "Building_Residential_color02", 18f, 3),
+            new BuildingTier("Big Home", 10, 576f, Buildings + "Building_House_01_color03", 28f, 3),
+            new BuildingTier("Corner Store", 11, 700f, Buildings + "Building_Super Market", 24f, 4, Uptown, nearSide: true),
+            new BuildingTier("Coffee Shop", 12, 900f, Buildings + "Building_Coffee Shop", 20f, 4, Uptown, nearSide: true),
+            new BuildingTier("Bar", 13, 1152f, Buildings + "Building_Bar", 10f, 4, Uptown, nearSide: true),
+            new BuildingTier("Mansion", 14, 2304f, Buildings + "Building_House_04_color03", 42f, 5, Uptown, nearSide: true, landmark: true),
 
-            new BuildingTier("Gas Station", 15, 3000f, Buildings + "Building_Gas Station", 16f, 5, Downtown),
-            new BuildingTier("Diner", 16, 4608f, Buildings + "Building_Restaurant", 12f, 5, Downtown),
-            new BuildingTier("Bookstore", 17, 6500f, Buildings + "Building_Books Shop", 22f, 6, Downtown),
-            new BuildingTier("Department Store", 18, 9216f, Buildings + "Building_Clothing", 28f, 6, Downtown, nearSide: true),
-            new BuildingTier("Factory", 19, 18432f, Buildings + "Building_Factory", 26f, 7, Downtown, nearSide: true, landmark: true),
+            new BuildingTier("Gas Station", 15, 3000f, Buildings + "Building_Gas Station", 16f, 6, Downtown),
+            new BuildingTier("Diner", 16, 4608f, Buildings + "Building_Restaurant", 12f, 6, Downtown),
+            new BuildingTier("Bookstore", 17, 6500f, Buildings + "Building_Books Shop", 22f, 7, Downtown),
+            new BuildingTier("Department Store", 18, 9216f, Buildings + "Building_Clothing", 28f, 7, Downtown, nearSide: true),
+            new BuildingTier("Factory", 19, 18432f, Buildings + "Building_Factory", 26f, 8, Downtown, nearSide: true, landmark: true),
 
-            new BuildingTier("Office Tower", 20, 25000f, Buildings + "Building Sky_small_color02", 22f, 8, CityCenter),
-            new BuildingTier("High Rise", 21, 36864f, Buildings + "Building Sky_big_color03", 22f, 8, CityCenter),
-            new BuildingTier("Stadium", 22, 73728f, Buildings + "Building_Stadium", 60f, 9, CityCenter, nearSide: true, landmark: true),
-            new BuildingTier("SkyScraper", 23, 147456f, Buildings + "Building Sky_big_color01", 34f, 10, CityCenter, nearSide: true, landmark: true),
+            new BuildingTier("Office Tower", 20, 25000f, Buildings + "Building Sky_small_color02", 22f, 9, CityCenter),
+            new BuildingTier("High Rise", 21, 36864f, Buildings + "Building Sky_big_color03", 22f, 9, CityCenter),
+            new BuildingTier("Stadium", 22, 73728f, Buildings + "Building_Stadium", 60f, 10, CityCenter, nearSide: true, landmark: true),
+            new BuildingTier("SkyScraper", 23, 147456f, Buildings + "Building Sky_big_color01", 34f, 11, CityCenter, nearSide: true, landmark: true),
         };
 
         /// <summary>
@@ -169,35 +169,37 @@ namespace HouseFlippin.Core
         /// streets, so there's more than one way through a stage: a stage asks for a number of flips among
         /// its buildings (any copies count), and the houses still unlock in order.
         /// </summary>
-        public static int CopiesOf(BuildingTier tier) => tier.Landmark ? 2 : tier.Stage <= 2 ? 3 : 2;
+        public static int CopiesOf(BuildingTier tier) => tier.Landmark ? 2 : tier.Stage <= 3 ? 3 : 2;
 
         /// <summary>The stages that use the catalog buildings, in play order.</summary>
         public static LevelDefinition[] Stages()
         {
             return new[]
             {
-                Stage(0, "Moving Up", "Flip any 2: studios or family homes!", 120f),
-                Stage(1, "Room to Grow", "Flip any 2: duplexes or two-stories!", 120f),
-                Stage(2, "Going Up", "Flip any 2: apartments or big homes!", 150f),
-                Stage(3, "Main Street", "Flip any 3: corner stores, coffee shops or bars!", 180f),
-                Stage(4, "The Mansion", "Flip a mansion!", 150f),
-                Stage(5, "Gas & Grub", "Flip any 2: gas stations or diners!", 150f),
-                Stage(6, "Shopping Spree", "Flip any 2: bookstores or department stores!", 150f),
-                Stage(7, "Factory Floor", "Flip a factory!", 150f),
-                Stage(8, "Office Hours", "Flip any 2: office towers or high rises!", 180f),
-                Stage(9, "Game Day", "Flip a stadium!", 150f),
-                Stage(10, "Top of the World", "Flip a SkyScraper!", 180f),
+                Stage(0, "Moving In", "Flip 2 studios!", 120f, flips: 2),
+                Stage(1, "Moving Up", "Flip 2 family homes!", 120f, flips: 2),
+                Stage(2, "Room to Grow", "Flip any 2: duplexes or two-stories!", 120f),
+                Stage(3, "Going Up", "Flip any 2: apartments or big homes!", 150f),
+                Stage(4, "Main Street", "Flip any 3: corner stores, coffee shops or bars!", 180f),
+                Stage(5, "The Mansion", "Flip a mansion!", 150f),
+                Stage(6, "Gas & Grub", "Flip any 2: gas stations or diners!", 150f),
+                Stage(7, "Shopping Spree", "Flip any 2: bookstores or department stores!", 150f),
+                Stage(8, "Factory Floor", "Flip a factory!", 150f),
+                Stage(9, "Office Hours", "Flip any 2: office towers or high rises!", 180f),
+                Stage(10, "Game Day", "Flip a stadium!", 150f),
+                Stage(11, "Top of the World", "Flip a SkyScraper!", 180f),
             };
         }
 
-        private static LevelDefinition Stage(int stage, string name, string objective, float seconds)
+        /// <param name="flips">Flips needed; by default one per kind of building in the stage.</param>
+        private static LevelDefinition Stage(int stage, string name, string objective, float seconds, int flips = 0)
         {
             int count = 0;
             foreach (var tier in Tiers) if (tier.Stage == stage) count++;
             var goals = new int[count];
             int i = 0;
             foreach (var tier in Tiers) if (tier.Stage == stage) goals[i++] = tier.HouseNumber;
-            return new LevelDefinition(name, objective, goals, count, seconds);
+            return new LevelDefinition(name, objective, goals, flips > 0 ? flips : count, seconds);
         }
 
         /// <summary>The player's mass at a level, growing by <paramref name="massMultiplier"/> per level.</summary>
