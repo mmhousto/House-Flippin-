@@ -52,7 +52,7 @@ namespace HouseFlippin.Core
             new AchievementDef("SKYSCRAPER", "Top of the World", "Flip the SkyScraper.", false, s => s.HasFlippedHouse(SkyScraperHouseNumber)),
             // The Stadium is the last and biggest building: hidden, so the finale isn't spoiled.
             new AchievementDef("STADIUM", "Home Field Disadvantage", "Flip the Stadium, the biggest building in town.", true, s => s.HasFlippedHouse(StadiumHouseNumber)),
-            new AchievementDef("FINISHED", "Neighborhood Flipped", "Finish Story Mode.", false, s => s.Finished),
+            new AchievementDef("FINISHED", "City Flipped", "Finish Story Mode.", false, s => s.Finished),
         };
 
         public static AchievementDef Find(string id)

@@ -38,7 +38,7 @@ The GDD doesn't list the houses past the Mansion, so these are placeholders buil
 - **Starting backyards:** the starting houses' fences go round the backyard only: along the back, down both sides to the back of the house, and in to the house's back corners, so the house closes the yard and no fence runs into a house. A gate goes in the wider gap beside the house.
 - **Colliders follow the building:** instead of one box around the whole model, each building gets boxes where it stands tall (from rays cast down on the model), plus a thin slab under it that's lower than a step. Yards, lawns and low fences have no box of their own, so the Mansion's backyard can be walked in. The neighborhood houses get the same when the neighborhood is rebuilt.
 - **Growth:** from level 7, the player grows ×1.2 a level instead of ×1.5, so they're about 20–50 m tall at the SkyScraper instead of hundreds of metres. Flip force and mass are unchanged.
-- **Achievements:** Industrial Revolution (Factory), Top of the World (SkyScraper) and Home Field Disadvantage (the Stadium, the last building; hidden, and worth the most with Neighborhood Flipped).
+- **Achievements:** Industrial Revolution (Factory), Top of the World (SkyScraper) and Home Field Disadvantage (the Stadium, the last building; hidden, and worth the most with City Flipped).
 
 ### Game modes
 The main menu's Level Select is replaced by two modes:
@@ -86,7 +86,7 @@ The hero is a fed-up kid who has had enough and must flip something. The old rea
 | How you get them | Characters |
 | --- | --- |
 | Free (you start with these) | **Niko** (the default, with her angry face on), **Koko**, **Pink Niko** |
-| Achievements | **Foxy** (Growth Spurt), **Bubbles** (In a Hurry), **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Glow Niko** (Home Field Disadvantage), **Rosy Niko** (Flip Tycoon), **Space Badge** (Neighborhood Flipped) |
+| Achievements | **Foxy** (Growth Spurt), **Bubbles** (In a Hurry), **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Glow Niko** (Home Field Disadvantage), **Rosy Niko** (Flip Tycoon), **Space Badge** (City Flipped) |
 | Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Polka Niko** |
 | Store: Kung Fu Pack | **Xiao Mao**, **Xiong**, **Jiantou**, **Ci**, **Dashi**. Each one on its own, or all five in the pack. |
 
@@ -217,7 +217,7 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
   - Chain Reaction (a 5-flip combo), In a Hurry (clear a stage with half its time left)
   - Block Party (clear the whole block), Lifestyles of the Flipped (flip the Mansion; hidden)
   - Industrial Revolution (flip the Factory), Top of the World (flip the SkyScraper), Home Field Disadvantage (flip the Stadium, the last building; hidden)
-  - Neighborhood Flipped (finish the game)
+  - City Flipped (finish Story Mode)
 - **How they're tracked:** they're worked out from lifetime stats in the save (total flips, best combo, highest level, houses ever flipped and so on), so an achievement can't be missed.
   - Earned ones are saved and kept through New Game.
   - An unlock shows a message on the HUD.

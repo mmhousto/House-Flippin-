@@ -38,7 +38,7 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 | `houseflippin.achievement.factory` | Industrial Revolution | 75 | No | Flip the Factory. | You flipped the Factory. |
 | `houseflippin.achievement.skyscraper` | Top of the World | 75 | No | Flip the SkyScraper. | You flipped the SkyScraper. |
 | `houseflippin.achievement.stadium` | Home Field Disadvantage | 100 | **Yes** | Flip the Stadium, the biggest building in town. | You flipped the Stadium. |
-| `houseflippin.achievement.finished` | Neighborhood Flipped | 100 | No | Finish Story Mode. | You flipped the whole town, Stadium and all! |
+| `houseflippin.achievement.finished` | City Flipped | 100 | No | Finish Story Mode. | You flipped the whole city, Stadium and all! |
 
 Some achievements also unlock a kid in the game:
 
@@ -53,7 +53,7 @@ Some achievements also unlock a kid in the game:
 | Lifestyles of the Flipped | Sunny Niko |
 | Home Field Disadvantage | Glow Niko |
 | Flip Tycoon | Rosy Niko |
-| Neighborhood Flipped | Space Badge |
+| City Flipped | Space Badge |
 
 The same IDs in upper case (`FIRST_FLIP`, `FLIPS_100`, ...) are the **Steam** achievement API names.
 
