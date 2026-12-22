@@ -38,6 +38,52 @@ public class Flippable : MonoBehaviour
 
     private FlipCooldown Cooldown => cooldown ??= new FlipCooldown(flipCooldownSeconds);
 
+    /// <summary>Space round the building's outline where the player can flip it from, in meters.</summary>
+    public const float MinReach = 1.5f, MaxReach = 8f;
+
+    private void Awake()
+    {
+        FitReach();
+    }
+
+    /// <summary>
+    /// The flip zone: a box trigger round the whole object (its models and solid colliders) with room to
+    /// spare on every side and down to the ground, so it can be flipped from any side. It replaces the old
+    /// sphere, which sat round the middle of tall buildings and only reached the ground on some sides.
+    /// </summary>
+    private void FitReach()
+    {
+        bool any = false;
+        var local = new Bounds();
+        void Add(Bounds world)
+        {
+            var c = world.center;
+            var e = world.extents;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = transform.InverseTransformPoint(c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z));
+                if (!any) { local = new Bounds(corner, Vector3.zero); any = true; }
+                else local.Encapsulate(corner);
+            }
+        }
+        foreach (var r in GetComponentsInChildren<Renderer>())
+            if (r.enabled && !(r is ParticleSystemRenderer)) Add(r.bounds);
+        foreach (var c in GetComponentsInChildren<Collider>())
+            if (c.enabled && !c.isTrigger) Add(c.bounds);
+        if (!any) return;
+
+        foreach (var old in GetComponents<Collider>())
+            if (old.isTrigger) old.enabled = false;
+
+        var size = local.size;
+        float reach = Mathf.Clamp(Mathf.Max(size.x, size.z) * 0.12f, MinReach, MaxReach);
+        var zone = gameObject.AddComponent<BoxCollider>();
+        zone.isTrigger = true;
+        // Grown on every side, and down past the ground so it never starts above the player's feet.
+        zone.center = local.center - new Vector3(0f, reach * 0.5f, 0f);
+        zone.size = new Vector3(size.x + reach * 2f, size.y + reach * 2f, size.z + reach * 2f);
+    }
+
     // Start is called before the first frame update
     void Start()
     {

@@ -265,8 +265,14 @@ public class GameManager : MonoBehaviour
 
     /// <summary>
     /// The camera used from <see cref="followCameraFromStage"/> on and in Time Attack: follows the player,
-    /// turns with the look input and pulls back as they grow. Made once, starting from the current view.
+    /// and pulls back as they grow. Made once, always with the same settings (looking along +Z).
     /// </summary>
+    private const float FollowYaw = 0f;
+    private const float FollowPitch = 35f;
+    private const float FollowMinDistance = 6f;
+    private const float FollowLookHeight = 0.35f;
+    private const float FollowSeconds = 0f;
+
     private GameObject FollowCamera()
     {
         if (followCamera != null) return followCamera;
@@ -277,12 +283,13 @@ public class GameManager : MonoBehaviour
         var follow = followCamera.AddComponent<ScaledFollowCamera>();
         follow.target = player;
         follow.orbit = false; // a fixed angle: the camera only follows and zooms out as the player grows
-        follow.pitch = 30f;
-        follow.minDistance = 2.5f;
+        // Always the same view, whether the run started fresh, was reset or continued from a save.
+        follow.yaw = FollowYaw;
+        follow.pitch = FollowPitch;
+        follow.minDistance = FollowMinDistance;
         follow.distancePerHeight = 2.4f;
-        follow.lookHeight = 0.75f;
-        var view = Camera.main;
-        follow.yaw = view != null ? view.transform.eulerAngles.y : player != null ? player.eulerAngles.y : 0f;
+        follow.lookHeight = FollowLookHeight;
+        follow.followSeconds = FollowSeconds;
         followCamera.AddComponent<CameraOccluderHider>().target = player;
         cameraDirector.Manage(followCamera);
         return followCamera;
