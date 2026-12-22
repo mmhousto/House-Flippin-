@@ -233,6 +233,18 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
 
 This code has not been compiled against Steamworks.NET here.
 
+### Performance pass
+The town has about 8,000 placed objects (3,000 fence pieces, 1,500 trees, 840 road pieces, 480 street lights) and 1,460 flippables. Not profiled on hardware yet; these are the cheap wins that don't change how it plays:
+- **House Flippin > Optimize Scene (Performance)**, also run at the end of Build Districts. Safe to run again.
+  - Scenery that never moves (roads, fences, street lights, rocks, the shore) is marked **Batching Static**, so each material's copies are drawn together. Nothing that moves is touched (flippables, doors, anything with a Rigidbody or Animator, the player).
+  - Props under 1.2 m tall (fences, bushes, small rocks, pots) **stop casting shadows**.
+  - Everything up to 6 m (fences, bins, bushes, trees, small bonus buildings) gets a **cull distance**: hidden once it's under 1.2% of the screen's height. Big at the start, so nothing pops near you; it matters once the camera pulls back over the island.
+- **Shadows:** 2 cascades instead of 4 (every shadow caster was drawn four times), a 2048 shadow map instead of 4096, and shadows for extra lights off (the scene only has the sun). If shadows look worse near you, raise the resolution back first.
+- **Physics:** Automatic Box Pruning broadphase, made for big worlds with lots of colliders. Standing buildings don't interpolate; they start when launched.
+- **Scripts:** locked flippables no longer check every frame whether they've unlocked (1,400+ checks a frame); they're unlocked when a house is flipped.
+
+Still worth trying with the Profiler: the **GPU Resident Drawer** (Unity 6, needs the Forward+ renderer), which draws repeated meshes in very few calls and could replace static batching; and lowering MSAA from 4x to 2x on Steam Deck.
+
 ### Save migration
 Saves are now version 2. A version 1 save (from before the district levels were split up and put in size order) keeps its totals, player level, XP, achievements and Time Attack best, but drops the best times and checkpoints past the first district level and the flipped-building marks past the neighborhood, which would now point at the wrong levels and buildings. Continue then starts at the first district level at the furthest. Tests cover both old and new saves.
 
@@ -251,7 +263,7 @@ Needs you (accounts, files or a real device):
 - **Stores:** create the products, achievements and leaderboards in App Store Connect and Steamworks ([STORES.md](STORES.md)).
 - **Licenses:** check the packs marked _to confirm_ in `THIRD_PARTY_NOTICES.md`, and the voice lines.
 - **Balance in play:** the size order changed every building's weight and level. Play Uptown to City Center and tune the weights and timers in `BuildingCatalog` (the tests keep the size order and the balance rule).
-- **Performance:** profile on a low-end PC or Steam Deck, especially big flips in City Center and the filled island (hundreds of bonus buildings and trees). Static batching and the trees' shadows are the first things to look at.
+- **Performance:** run House Flippin > Optimize Scene and save, then profile on a low-end PC or Steam Deck, especially big flips in City Center with the camera pulled back. See "Performance pass" above for what's done and what to try next.
 - **Colour-blind pass** on the prompts and HUD in the editor. Nothing new relies on colour alone (the checklist ticks and strikes through, the arrow is a shape).
 - **Check the character models in play:** the arm T-pose fix is computed, not checked by eye. If arms look twisted, open the model's Avatar (Configure) and use Pose > Enforce T-Pose, then re-run the setup.
 - **Wider playtest:** Steam Playtest or a closed beta.
@@ -292,3 +304,4 @@ Tidying (optional):
 28. Walk up to a tall building (an office tower or the SkyScraper) from each side in turn, without running into it. The flip prompt should show from every side, a step or two before you touch it.
 29. Start level 4 or later, then reset (and separately, quit and Continue). The camera should face the same way every time: looking along +Z, tilted down 35°.
 30. With a save from before this change: Continue should start no further than level 5 (Moving In), with your player level and achievements kept. A new save should Continue from wherever you got to.
+31. Run House Flippin > Optimize Scene (Performance) and save. Play through: nothing that should move is stuck (flippables, doors, trees all still flip), no fence or bush vanishes close to you, and the Stats window (Game view) shows far fewer Batches than before, especially from far out in City Center.

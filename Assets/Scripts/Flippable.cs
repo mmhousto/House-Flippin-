@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Animations;
 using HouseFlippin.Core;
@@ -44,6 +45,9 @@ public class Flippable : MonoBehaviour
     private void Awake()
     {
         FitReach();
+        // Interpolating costs every frame; a standing building doesn't need it. Turned on at launch.
+        var body = Body;
+        if (body != null && body.isKinematic) body.interpolation = RigidbodyInterpolation.None;
     }
 
     /// <summary>
@@ -98,15 +102,39 @@ public class Flippable : MonoBehaviour
             lookAt.constraintActive = true;
             lookAt.enabled = false;
         }
-        canFlip = houseNumber <= 0;
+        canFlip = UnlockedNow();
+        if (!canFlip) Waiting.Add(this);
     }
 
-    private void Update()
+    private void OnDestroy() => Waiting.Remove(this);
+
+    /// <summary>
+    /// Locked flippables, checked again only when a house is flipped (<see cref="RefreshLocks"/>) instead of
+    /// every frame: there are well over a thousand of them in the town.
+    /// </summary>
+    private static readonly HashSet<Flippable> Waiting = new HashSet<Flippable>();
+    private static readonly List<Flippable> Unlocked = new List<Flippable>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => Waiting.Clear(); // for Enter Play Mode without a domain reload
+
+    private bool UnlockedNow()
     {
-        if (canFlip) return;
         var gameManager = GameManager.Instance;
-        if (houseNumber <= 0 || (gameManager != null && HouseProgress.IsUnlocked(houseNumber, gameManager.housesFlipped)))
-            canFlip = true;
+        return houseNumber <= 0 || (gameManager != null && HouseProgress.IsUnlocked(houseNumber, gameManager.housesFlipped));
+    }
+
+    /// <summary>Unlocks every waiting flippable whose house came up. Call after <c>housesFlipped</c> changes.</summary>
+    public static void RefreshLocks()
+    {
+        Unlocked.Clear();
+        foreach (var f in Waiting)
+            if (f == null || f.UnlockedNow()) Unlocked.Add(f);
+        foreach (var f in Unlocked)
+        {
+            Waiting.Remove(f);
+            if (f != null) f.canFlip = true;
+        }
     }
 
     /// <summary>True when the cooldown from the last flip is over.</summary>

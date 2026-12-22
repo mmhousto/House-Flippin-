@@ -120,6 +120,8 @@ public static partial class SimplePolyNeighborhood
         Step("Connecting the roads", () => ConnectRoads(player.transform, report));
         report.AppendLine().AppendLine("<b>Shore</b>");
         Step("The shore, streets and fill", () => BuildShore(player.transform, report));
+        report.AppendLine().AppendLine("<b>Performance</b>");
+        Step("Optimizing the scene", () => OptimizeSceneInto(report));
         if (failed > 0) report.Insert(0, $"{failed} step(s) went wrong: see the lines marked 'stopped with an error' and the Console.\n\n");
 
         Undo.CollapseUndoOperations(group);

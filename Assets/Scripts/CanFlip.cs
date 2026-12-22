@@ -335,6 +335,7 @@ public class CanFlip : MonoBehaviour
         StartCoroutine(IgnorePlayerWhileFlying(house, rb));
         // Houses used to catch on the yard fences and hang there: they go straight through them instead.
         if (big) IgnoreFences(house);
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.isKinematic = false;
         rb.AddExplosionForce(flipForce * flippable.launchScale, flippable.explosionPoint.position, flipRadius);
         Tumble(house, rb);
@@ -343,7 +344,10 @@ public class CanFlip : MonoBehaviour
 
         int timesBefore = flippable.RecordFlip();
         if (timesBefore == 0 && gameManager != null)
+        {
             HouseProgress.MarkFlipped(flippable.houseNumber, gameManager.housesFlipped);
+            Flippable.RefreshLocks();
+        }
         if (gameManager != null) gameManager.RegisterFlip(flippable, timesBefore);
     }
 

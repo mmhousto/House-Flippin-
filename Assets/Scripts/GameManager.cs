@@ -181,6 +181,7 @@ public class GameManager : MonoBehaviour
             foreach (int number in earlier.GoalHouseNumbers)
                 HouseProgress.MarkFlipped(number, housesFlipped);
         }
+        Flippable.RefreshLocks();
 
         CloseMenu();
         Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, true);
@@ -199,6 +200,7 @@ public class GameManager : MonoBehaviour
         timeAttack = new TimeAttackRun();
         if (housesFlipped != null)
             for (int i = 0; i < housesFlipped.Length; i++) housesFlipped[i] = true;
+        Flippable.RefreshLocks();
 
         // Start in the house like Story Mode: the player stays where the scene puts them.
         timeAttackSpawn = player != null ? player.position : Vector3.zero;
