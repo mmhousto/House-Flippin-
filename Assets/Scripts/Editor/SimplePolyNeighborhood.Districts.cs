@@ -487,7 +487,7 @@ public static partial class SimplePolyNeighborhood
         }
     }
 
-    /// <summary>Builds a bonus building as a Flippable prefab (no house number: flippable once the player is heavy enough).</summary>
+    /// <summary>Builds a bonus building as a Flippable prefab (no house number, so flippable once the player is heavy enough, unless it counts as a goal).</summary>
     private static GameObject SaveBonusPrefab(BonusBuilding bonus, Transform pivotTemplate, int layer, out Bounds footprint)
     {
         footprint = new Bounds(Vector3.zero, Vector3.one);
@@ -495,7 +495,9 @@ public static partial class SimplePolyNeighborhood
         if (model == null) return null;
         EnsureFolder(BuildingPrefabFolder);
 
-        var go = NewFlippable(bonus.Name, null, model, Vector3.zero, 0f, 1f, bonus.Mass, Flippable.PropNumber, null, pivotTemplate);
+        // Another of a goal building (the Cottage is a studio) counts toward that goal; the rest are plain bonus buildings.
+        int houseNumber = bonus.CountsAs != BonusBuilding.NoGoal ? bonus.CountsAs : Flippable.PropNumber;
+        var go = NewFlippable(bonus.Name, null, model, Vector3.zero, 0f, 1f, bonus.Mass, houseNumber, null, pivotTemplate);
         try
         {
             var visual = go.transform.GetChild(0);

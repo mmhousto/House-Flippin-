@@ -30,11 +30,11 @@ namespace HouseFlippin.Core
     /// </summary>
     public static class Achievements
     {
-        public const int MansionHouseNumber = 14;
+        public const int MansionHouseNumber = 18;
         public const int WholeBlockStage = 3;
-        public const int FactoryHouseNumber = 19;
-        public const int StadiumHouseNumber = 22;
-        public const int SkyScraperHouseNumber = 23;
+        public const int FactoryHouseNumber = 21;
+        public const int StadiumHouseNumber = 23;
+        public const int SkyScraperHouseNumber = 22;
 
         public static readonly AchievementDef[] All =
         {

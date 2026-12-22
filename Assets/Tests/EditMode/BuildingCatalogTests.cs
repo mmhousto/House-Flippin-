@@ -11,9 +11,9 @@ namespace HouseFlippin.Core.Tests
         public void TiersFormAnUnbrokenChainAfterTheSuburbanHouses()
         {
             var tiers = BuildingCatalog.Tiers;
-            Assert.AreEqual(19, tiers.Length, "Studio up to SkyScraper");
+            Assert.AreEqual(19, tiers.Length, "Studio up to the Stadium");
             Assert.AreEqual("Studio", tiers[0].Name);
-            Assert.AreEqual("SkyScraper", tiers[tiers.Length - 1].Name);
+            Assert.AreEqual("Stadium", tiers[tiers.Length - 1].Name);
             for (int i = 0; i < tiers.Length; i++)
             {
                 Assert.AreEqual(5 + i, tiers[i].HouseNumber, tiers[i].Name);
@@ -100,9 +100,40 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual("Moving In", stages[0].Name);
             CollectionAssert.AreEqual(new[] { 5 }, stages[0].GoalHouseNumbers, "studios only");
             Assert.AreEqual(2, stages[0].FlipsRequired, "two studios");
-            Assert.AreEqual("Moving Up", stages[1].Name);
-            CollectionAssert.AreEqual(new[] { 6 }, stages[1].GoalHouseNumbers, "family homes only");
-            Assert.AreEqual(2, stages[1].FlipsRequired);
+            var family = stages.First(s => s.Name == "Moving Up");
+            CollectionAssert.AreEqual(new[] { 8 }, family.GoalHouseNumbers, "family homes only");
+            Assert.AreEqual(2, family.FlipsRequired);
+        }
+
+        [Test]
+        public void EverythingGoesSmallestFirst()
+        {
+            var tiers = BuildingCatalog.Tiers;
+            for (int i = 1; i < tiers.Length; i++)
+                Assert.GreaterOrEqual(tiers[i].Size, tiers[i - 1].Size, $"{tiers[i].Name} is at least as big as {tiers[i - 1].Name}");
+
+            // Goal and bonus buildings together: a bigger building is never lighter than a smaller one.
+            var all = tiers.Select(t => (t.Name, t.Size, t.Mass))
+                .Concat(BuildingCatalog.Bonus.Select(b => (b.Name, b.Size, b.Mass)))
+                .OrderBy(b => b.Size).ThenBy(b => b.Mass).ToList();
+            for (int i = 1; i < all.Count; i++)
+                Assert.GreaterOrEqual(all[i].Mass, all[i - 1].Mass, $"{all[i].Name} ({all[i].Size:0} m³) vs {all[i - 1].Name} ({all[i - 1].Size:0} m³)");
+        }
+
+        [Test]
+        public void TheCottageIsAStudio()
+        {
+            var cottage = BuildingCatalog.Bonus.First(b => b.Name == "Cottage");
+            var studio = BuildingCatalog.Tiers.First(t => t.Name == "Studio");
+            Assert.AreEqual(studio.HouseNumber, cottage.CountsAs, "counts toward the studio goal");
+            Assert.AreEqual(studio.Mass, cottage.Mass);
+            Assert.AreEqual(studio.Size, cottage.Size);
+            foreach (var bonus in BuildingCatalog.Bonus.Where(b => b.CountsAs != BonusBuilding.NoGoal))
+            {
+                var tier = BuildingCatalog.Tiers.First(t => t.HouseNumber == bonus.CountsAs);
+                Assert.AreEqual(tier.Mass, bonus.Mass, bonus.Name + " weighs the same as the goal it counts for");
+                Assert.AreEqual(tier.District, bonus.District, bonus.Name);
+            }
         }
 
         [TestCase(1, 9f)]
@@ -184,7 +215,7 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual(1.5f, growth.ScaleMultiplierInto(GrowthTuning.LateGrowthLevel - 1), 0.0001f);
             Assert.AreEqual(1.2f, growth.ScaleMultiplierInto(GrowthTuning.LateGrowthLevel), 0.0001f);
             Assert.AreEqual(0.5f, growth.ScaleAtLevel(1, 0.5f), 0.0001f);
-            // Player height (1.8 m at scale 1) at the SkyScraper's level stays below its ~62 m.
+            // Player height (1.8 m at scale 1) at the last building's level stays below the SkyScraper's ~62 m.
             float height = 1.8f * growth.ScaleAtLevel(BuildingCatalog.LowestLevelFor(BuildingCatalog.Tiers[BuildingCatalog.Tiers.Length - 1].Mass), 0.5f);
             Assert.Less(height, 50f);
             Assert.Greater(height, 20f);

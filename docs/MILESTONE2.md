@@ -17,11 +17,12 @@ What the tool does:
 | Stage | Buildings | Weight (kg) | Lowest level that can flip it |
 |---|---|---|---|
 | Moving In | Studio (flip 2) | 96 | 5 |
-| Moving Up | Single Family (flip 2) | 144 | 5 |
-| Room to Grow | Duplex, 2 Story | 200, 288 | 6 |
-| Going Up | Apartment, Big Home | 400, 576 | 7 |
-| Main Street | Corner Store, Coffee Shop, Bar | 700, 900, 1152 | 8 |
-| The Mansion | Mansion | 2304 | 9 |
+| Night Out | Bar, Coffee Shop | 144, 200 | 5–6 |
+| Moving Up | Single Family (flip 2) | 288 | 6 |
+| Corner Shops | Corner Store, Diner | 400, 576 | 7 |
+| Room to Grow | Duplex, 2 Story, Gas Station | 700, 900, 1152 | 8 |
+
+(Milestone 3 reordered every building by size; see MILESTONE3.md for the full list.)
 
 - **Balance:** every stage clear gives at least one level, so the player always reaches a stage heavy enough to flip its buildings. Extra XP from props makes the flips come sooner. A unit test checks this rule.
 - **Launch force:** flip force grows by a fixed step per level, but weight doubles. Each building's `Flippable.launchScale` is set so its first flip gets the same push per kilogram as a suburban house at level 3, which is the flip that felt good in playtests.

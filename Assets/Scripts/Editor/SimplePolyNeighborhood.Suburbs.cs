@@ -22,6 +22,8 @@ public static partial class SimplePolyNeighborhood
     private const int SuburbHouseNumber = 4;
     private const float SuburbHouseMass = BuildingCatalog.ReferenceMass;
     private const float SuburbHouseWidth = 13f;
+    /// <summary>Largest a neighborhood house may be, in cubic meters: a bit under the Studio (BuildingTier.Size).</summary>
+    private static readonly float SuburbHouseMaxSize = BuildingCatalog.Tiers[0].Size * 0.9f;
     private const float SideYard = 4f;          // each side of a house, inside its lot
     private const float FrontYard = 8f;         // sidewalk to the house front
     private const float BackYard = 14f;
@@ -79,7 +81,15 @@ public static partial class SimplePolyNeighborhood
                 SuburbHouseMass, SuburbHouseNumber, player, pivotTemplate);
             var visual = go.transform.GetChild(0);
             var b = RendererBounds(visual.gameObject);
-            if (b.size.x > 0.01f) visual.localScale *= SuburbHouseWidth / b.size.x;
+            // At most the lot's house width, and never bigger than a Studio (the next building up), so the
+            // buildings always grow in size along the chain.
+            if (b.size.x > 0.01f)
+            {
+                float fit = SuburbHouseWidth / b.size.x;
+                float volume = b.size.x * b.size.y * b.size.z;
+                if (volume > 0.01f) fit = Mathf.Min(fit, Mathf.Pow(SuburbHouseMaxSize / volume, 1f / 3f));
+                visual.localScale *= fit;
+            }
             Settle(go.transform, visual, Vector3.zero);
             FitShapeColliders(go);
             PlacePivot(go.transform);

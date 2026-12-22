@@ -15,6 +15,8 @@ namespace HouseFlippin.Core
         public readonly string Model;
         /// <summary>Width across the front, in meters. The model is scaled evenly to fit.</summary>
         public readonly float Width;
+        /// <summary>How big it is once scaled to <see cref="Width"/>: its bounding box, in cubic meters. The chain goes smallest first.</summary>
+        public readonly float Size;
         /// <summary>Which of <see cref="BuildingCatalog.Stages"/> this building belongs to.</summary>
         public readonly int Stage;
         /// <summary>District it's built in (see <see cref="BuildingCatalog.Districts"/>).</summary>
@@ -24,9 +26,10 @@ namespace HouseFlippin.Core
         /// <summary>A landmark gets extra room around it.</summary>
         public readonly bool Landmark;
 
-        public BuildingTier(string name, int houseNumber, float mass, string model, float width, int stage,
+        public BuildingTier(string name, int houseNumber, float mass, string model, float width, float size, int stage,
             string district = BuildingCatalog.Uptown, bool nearSide = false, bool landmark = false)
         {
+            Size = size;
             District = district;
             NearSide = nearSide;
             Landmark = landmark;
@@ -50,13 +53,24 @@ namespace HouseFlippin.Core
         /// <summary>Simple Poly City prefab, relative to the pack's Prefab folder, without ".prefab".</summary>
         public readonly string Model;
         public readonly float Width;
+        /// <summary>Bounding box once scaled, in cubic meters (see <see cref="BuildingTier.Size"/>). Sets its weight.</summary>
+        public readonly float Size;
         public readonly float Mass;
         public readonly string District;
         /// <summary>A shop (in the rows that face the road from the town side) rather than a home.</summary>
         public readonly bool NearSide;
+        /// <summary>
+        /// The house number of the goal building this is another of (the same model in another colour), so it
+        /// counts toward that goal and unlocks with it; <see cref="NoGoal"/> for a plain bonus building.
+        /// </summary>
+        public readonly int CountsAs;
 
-        public BonusBuilding(string name, string model, float width, float mass, string district, bool nearSide)
+        public const int NoGoal = -1;
+
+        public BonusBuilding(string name, string model, float width, float size, float mass, string district, bool nearSide, int countsAs = NoGoal)
         {
+            Size = size;
+            CountsAs = countsAs;
             Name = name;
             Model = model;
             Width = width;
@@ -99,58 +113,63 @@ namespace HouseFlippin.Core
         /// <summary>Districts in play order. Each is built as its own block with a road.</summary>
         public static readonly string[] Districts = { Uptown, Downtown, CityCenter };
 
+        // Smallest first: each building is bigger than the one before it (Size, measured from the models at
+        // these widths), and twice as heavy every stage or two.
         public static readonly BuildingTier[] Tiers =
         {
-            new BuildingTier("Studio", 5, 96f, Buildings + "Building_House_02_color03", 12f, 0),
-            new BuildingTier("Single Family", 6, 144f, Buildings + "Building_House_01_color02", 18f, 1),
-            new BuildingTier("Duplex", 7, 200f, Buildings + "Building_House_04_color02", 24f, 2),
-            new BuildingTier("2 Story", 8, 288f, Buildings + "Building_House_03_color02", 22f, 2),
-            new BuildingTier("Apartment", 9, 400f, Buildings + "Building_Residential_color02", 18f, 3),
-            new BuildingTier("Big Home", 10, 576f, Buildings + "Building_House_01_color03", 28f, 3),
-            new BuildingTier("Corner Store", 11, 700f, Buildings + "Building_Super Market", 24f, 4, Uptown, nearSide: true),
-            new BuildingTier("Coffee Shop", 12, 900f, Buildings + "Building_Coffee Shop", 20f, 4, Uptown, nearSide: true),
-            new BuildingTier("Bar", 13, 1152f, Buildings + "Building_Bar", 10f, 4, Uptown, nearSide: true),
-            new BuildingTier("Mansion", 14, 2304f, Buildings + "Building_House_04_color03", 42f, 5, Uptown, nearSide: true, landmark: true),
+            new BuildingTier("Studio", 5, 96f, Buildings + "Building_House_02_color03", 12f, 658f, 0),
+            new BuildingTier("Bar", 6, 144f, Buildings + "Building_Bar", 10f, 1424f, 1, Uptown, nearSide: true),
+            new BuildingTier("Coffee Shop", 7, 200f, Buildings + "Building_Coffee Shop", 20f, 1859f, 1, Uptown, nearSide: true),
+            new BuildingTier("Single Family", 8, 288f, Buildings + "Building_House_01_color02", 18f, 2079f, 2),
+            new BuildingTier("Corner Store", 9, 400f, Buildings + "Building_Super Market", 24f, 2461f, 3, Uptown, nearSide: true),
+            new BuildingTier("Diner", 10, 576f, Buildings + "Building_Restaurant", 12f, 2461f, 3, Uptown, nearSide: true),
+            new BuildingTier("Duplex", 11, 700f, Buildings + "Building_House_04_color02", 24f, 2717f, 4),
+            new BuildingTier("2 Story", 12, 900f, Buildings + "Building_House_03_color02", 22f, 4952f, 4),
+            new BuildingTier("Gas Station", 13, 1152f, Buildings + "Building_Gas Station", 16f, 4961f, 4, Uptown, nearSide: true),
 
-            new BuildingTier("Gas Station", 15, 3000f, Buildings + "Building_Gas Station", 16f, 6, Downtown),
-            new BuildingTier("Diner", 16, 4608f, Buildings + "Building_Restaurant", 12f, 6, Downtown),
-            new BuildingTier("Bookstore", 17, 6500f, Buildings + "Building_Books Shop", 22f, 7, Downtown),
-            new BuildingTier("Department Store", 18, 9216f, Buildings + "Building_Clothing", 28f, 7, Downtown, nearSide: true),
-            new BuildingTier("Factory", 19, 18432f, Buildings + "Building_Factory", 26f, 8, Downtown, nearSide: true, landmark: true),
+            new BuildingTier("Apartment", 14, 2304f, Buildings + "Building_Residential_color02", 18f, 5395f, 5, Downtown),
+            new BuildingTier("Bookstore", 15, 3000f, Buildings + "Building_Books Shop", 22f, 7389f, 5, Downtown, nearSide: true),
+            new BuildingTier("Big Home", 16, 4608f, Buildings + "Building_House_01_color03", 28f, 7825f, 6, Downtown),
+            new BuildingTier("Office Tower", 17, 6500f, Buildings + "Building Sky_small_color02", 22f, 13936f, 7, Downtown),
+            new BuildingTier("Mansion", 18, 9216f, Buildings + "Building_House_04_color03", 42f, 14560f, 7, Downtown, nearSide: true, landmark: true),
+            new BuildingTier("High Rise", 19, 18432f, Buildings + "Building Sky_big_color03", 22f, 17404f, 8, Downtown),
 
-            new BuildingTier("Office Tower", 20, 25000f, Buildings + "Building Sky_small_color02", 22f, 9, CityCenter),
-            new BuildingTier("High Rise", 21, 36864f, Buildings + "Building Sky_big_color03", 22f, 9, CityCenter),
-            new BuildingTier("Stadium", 22, 73728f, Buildings + "Building_Stadium", 60f, 10, CityCenter, nearSide: true, landmark: true),
-            new BuildingTier("SkyScraper", 23, 147456f, Buildings + "Building Sky_big_color01", 34f, 11, CityCenter, nearSide: true, landmark: true),
+            new BuildingTier("Department Store", 20, 25000f, Buildings + "Building_Clothing", 28f, 21061f, 9, CityCenter, nearSide: true),
+            new BuildingTier("Factory", 21, 36864f, Buildings + "Building_Factory", 26f, 34091f, 9, CityCenter, nearSide: true, landmark: true),
+            new BuildingTier("SkyScraper", 22, 73728f, Buildings + "Building Sky_big_color01", 34f, 64243f, 10, CityCenter, nearSide: true, landmark: true),
+            new BuildingTier("Stadium", 23, 147456f, Buildings + "Building_Stadium", 60f, 90183f, 11, CityCenter, nearSide: true, landmark: true),
         };
 
         /// <summary>
         /// Bonus buildings for the extra streets, from the Simple Poly models the stages don't use. Each
         /// district's are about as heavy as its own buildings, so they become flippable along the way.
         /// </summary>
+        // Weights follow size: each is as heavy as a goal building its size would be (between the two goals
+        // it sits between), in the district where buildings that heavy are.
         public static readonly BonusBuilding[] Bonus =
         {
-            new BonusBuilding("Cottage", Buildings + "Building_House_02_color01", 12f, 72f, Uptown, false),
-            new BonusBuilding("Bungalow", Buildings + "Building_House_01_color01", 16f, 120f, Uptown, false),
-            new BonusBuilding("Townhouse", Buildings + "Building_House_03_color01", 20f, 240f, Uptown, false),
-            new BonusBuilding("Ranch House", Buildings + "Building_House_04_color01", 24f, 360f, Uptown, false),
-            new BonusBuilding("Condos", Buildings + "Building_Residential_color01", 18f, 480f, Uptown, false),
-            new BonusBuilding("Bakery", Buildings + "Building_Bakery", 14f, 300f, Uptown, true),
-            new BonusBuilding("Gift Shop", Buildings + "Building_Gift Shop", 14f, 450f, Uptown, true),
-            new BonusBuilding("Drug Store", Buildings + "Building_Drug Store", 18f, 640f, Uptown, true),
-            new BonusBuilding("Fruit Stand", Buildings + "Building_Fruits  Shop", 12f, 800f, Uptown, true),
+            // The Studio's model in another colour: it is a studio, and counts toward the studio goal.
+            new BonusBuilding("Cottage", Buildings + "Building_House_02_color01", 12f, 658f, 96f, Uptown, false, countsAs: 5),
+            new BonusBuilding("Pizza Place", Buildings + "Building_Pizza", 12f, 815f, 110f, Uptown, true),
+            new BonusBuilding("Chicken Shack", Buildings + "Building_Chicken Shop", 12f, 1340f, 140f, Uptown, true),
+            new BonusBuilding("Bakery", Buildings + "Building_Bakery", 14f, 1421f, 144f, Uptown, true),
+            new BonusBuilding("Bungalow", Buildings + "Building_House_01_color01", 16f, 1460f, 148f, Uptown, false),
+            new BonusBuilding("Gift Shop", Buildings + "Building_Gift Shop", 14f, 1498f, 153f, Uptown, true),
+            new BonusBuilding("Fruit Stand", Buildings + "Building_Fruits  Shop", 12f, 1658f, 175f, Uptown, true),
+            new BonusBuilding("Burger Joint", Buildings + "Building_Fast Food", 14f, 2203f, 320f, Uptown, true),
+            new BonusBuilding("Auto Shop", Buildings + "Building_Auto Service", 24f, 2395f, 380f, Uptown, true),
+            new BonusBuilding("Ranch House", Buildings + "Building_House_04_color01", 24f, 2717f, 700f, Uptown, false),
+            new BonusBuilding("Drug Store", Buildings + "Building_Drug Store", 18f, 3184f, 750f, Uptown, true),
+            new BonusBuilding("Music Store", Buildings + "Building_Music Store", 16f, 3288f, 760f, Uptown, true),
+            new BonusBuilding("Townhouse", Buildings + "Building_House_03_color01", 20f, 3721f, 800f, Uptown, false),
+            new BonusBuilding("Shoe Store", Buildings + "Building_Shoes Shop", 18f, 4047f, 830f, Uptown, true),
 
-            new BonusBuilding("Pizza Place", Buildings + "Building_Pizza", 12f, 2400f, Downtown, false),
-            new BonusBuilding("Chicken Shack", Buildings + "Building_Chicken Shop", 12f, 3200f, Downtown, false),
-            new BonusBuilding("Burger Joint", Buildings + "Building_Fast Food", 14f, 4000f, Downtown, false),
-            new BonusBuilding("Music Store", Buildings + "Building_Music Store", 16f, 5000f, Downtown, true),
-            new BonusBuilding("Shoe Store", Buildings + "Building_Shoes Shop", 18f, 7000f, Downtown, true),
-            new BonusBuilding("Auto Shop", Buildings + "Building_Auto Service", 24f, 12000f, Downtown, true),
+            new BonusBuilding("Condos", Buildings + "Building_Residential_color01", 18f, 5395f, 2304f, Downtown, false),
+            new BonusBuilding("Highrise Flats", Buildings + "Building_Residential_color03", 22f, 9851f, 5300f, Downtown, false),
+            new BonusBuilding("Office Block", Buildings + "Building Sky_small_color01", 22f, 13936f, 6500f, Downtown, true),
+            new BonusBuilding("Glass Tower", Buildings + "Building Sky_small_color03", 22f, 13936f, 6500f, Downtown, true),
 
-            new BonusBuilding("Office Block", Buildings + "Building Sky_small_color01", 22f, 20000f, CityCenter, false),
-            new BonusBuilding("Glass Tower", Buildings + "Building Sky_small_color03", 22f, 30000f, CityCenter, false),
-            new BonusBuilding("Bank Tower", Buildings + "Building Sky_big_color02", 24f, 48000f, CityCenter, true),
-            new BonusBuilding("Highrise Flats", Buildings + "Building_Residential_color03", 22f, 24000f, CityCenter, true),
+            new BonusBuilding("Bank Tower", Buildings + "Building Sky_big_color02", 24f, 22595f, 26500f, CityCenter, true),
         };
 
         /// <summary>Highest house number used by the catalog (size of GameManager.housesFlipped minus one).</summary>
@@ -169,7 +188,7 @@ namespace HouseFlippin.Core
         /// streets, so there's more than one way through a stage: a stage asks for a number of flips among
         /// its buildings (any copies count), and the houses still unlock in order.
         /// </summary>
-        public static int CopiesOf(BuildingTier tier) => tier.Landmark ? 2 : tier.Stage <= 3 ? 3 : 2;
+        public static int CopiesOf(BuildingTier tier) => tier.Landmark ? 2 : tier.Stage <= 4 ? 3 : 2;
 
         /// <summary>The stages that use the catalog buildings, in play order.</summary>
         public static LevelDefinition[] Stages()
@@ -177,17 +196,17 @@ namespace HouseFlippin.Core
             return new[]
             {
                 Stage(0, "Moving In", "Flip 2 studios!", 120f, flips: 2),
-                Stage(1, "Moving Up", "Flip 2 family homes!", 120f, flips: 2),
-                Stage(2, "Room to Grow", "Flip any 2: duplexes or two-stories!", 120f),
-                Stage(3, "Going Up", "Flip any 2: apartments or big homes!", 150f),
-                Stage(4, "Main Street", "Flip any 3: corner stores, coffee shops or bars!", 180f),
-                Stage(5, "The Mansion", "Flip a mansion!", 150f),
-                Stage(6, "Gas & Grub", "Flip any 2: gas stations or diners!", 150f),
-                Stage(7, "Shopping Spree", "Flip any 2: bookstores or department stores!", 150f),
-                Stage(8, "Factory Floor", "Flip a factory!", 150f),
-                Stage(9, "Office Hours", "Flip any 2: office towers or high rises!", 180f),
-                Stage(10, "Game Day", "Flip a stadium!", 150f),
-                Stage(11, "Top of the World", "Flip a SkyScraper!", 180f),
+                Stage(1, "Night Out", "Flip any 2: bars or coffee shops!", 120f),
+                Stage(2, "Moving Up", "Flip 2 family homes!", 120f, flips: 2),
+                Stage(3, "Corner Shops", "Flip any 2: corner stores or diners!", 150f),
+                Stage(4, "Room to Grow", "Flip any 3: duplexes, two-stories or gas stations!", 180f),
+                Stage(5, "Going Up", "Flip any 2: apartments or bookstores!", 150f),
+                Stage(6, "Living Large", "Flip 2 big homes!", 150f, flips: 2),
+                Stage(7, "The Mansion", "Flip any 2: office towers or mansions!", 180f),
+                Stage(8, "Sky High", "Flip 2 high rises!", 150f, flips: 2),
+                Stage(9, "Big Business", "Flip any 2: department stores or factories!", 180f),
+                Stage(10, "Top of the World", "Flip a SkyScraper!", 180f),
+                Stage(11, "Game Day", "Flip the Stadium, the biggest of them all!", 180f),
             };
         }
 

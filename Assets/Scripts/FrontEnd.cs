@@ -142,7 +142,7 @@ public class FrontEnd : MonoBehaviour
         var panel = NewScreen("Story Mode", true);
         var column = Column(panel, "STORY MODE");
         var about = NewText("About", column, 28, TextAlignmentOptions.Center);
-        about.text = "Flip your way from your first home to the SkyScraper.\nYour progress is saved at the start of every stage.";
+        about.text = "Flip your way from your first home to the Stadium.\nYour progress is saved at the start of every stage.";
         about.color = new Color(1f, 1f, 1f, 0.75f);
         Size(about, 760f, 90f);
 
