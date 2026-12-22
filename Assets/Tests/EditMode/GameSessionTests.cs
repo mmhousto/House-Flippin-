@@ -170,7 +170,12 @@ namespace HouseFlippin.Core.Tests
 
             var session = new GameSession(levels);
             session.Begin();
-            session.RegisterFlip(0, 1);                    // dollhouse
+            session.RegisterFlip(0, 1);                    // first dollhouse
+            Assert.AreEqual(SessionState.Playing, session.State, "level 1 needs both dollhouses");
+            session.RegisterFlip(0, 1);                    // the same one again doesn't count
+            Assert.AreEqual(SessionState.Playing, session.State);
+            session.RegisterFlip(0, 5);                    // second dollhouse
+            Assert.AreEqual(SessionState.LevelComplete, session.State);
             session.AdvanceLevel();
             session.RegisterFlip(1, 2);                    // playhouse
             Assert.AreEqual(SessionState.Playing, session.State);

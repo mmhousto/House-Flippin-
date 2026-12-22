@@ -466091,11 +466091,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelStage
   displayName: Home Sweet Home
-  objective: Flip the dollhouse!
+  objective: Flip both dollhouses!
   levelCamera: {fileID: 2144881408}
   spawnPoint: {fileID: 0}
   goalHouseNumbers: 00000000i
-  flipsRequired: 1
+  flipsRequired: 2
   timeLimitSeconds: 90
 --- !u!1 &887884403
 GameObject:

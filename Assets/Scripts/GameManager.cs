@@ -43,6 +43,9 @@ public class GameManager : MonoBehaviour
     [Tooltip("From this stage on (0 = the first), the camera follows the player, can be turned with the mouse or right stick, and pulls back as they grow. Earlier stages keep their own cameras.")]
     public int followCameraFromStage = 3;
 
+    [Tooltip("From this stage on (0 = the first), a ring under the player has an arrow pointing at the nearest goal not yet flipped. 4 = level 5.")]
+    public int objectiveMarkerFromStage = ObjectivePointer.DefaultFromStage;
+
     [Tooltip("Length of a Time Attack run, in seconds.")]
     public float timeAttackSeconds = TimeAttackRun.DefaultSeconds;
 
@@ -75,6 +78,14 @@ public class GameManager : MonoBehaviour
     public bool IsTimeAttack => timeAttack != null;
 
     public GameSession Session => session;
+
+    /// <summary>The stage being played right now (Story or Time Attack), or -1 between stages and in the menus.</summary>
+    public int ActiveStage => IsTimeAttack
+        ? (timeAttack.IsRunning ? timeAttack.Stage : -1)
+        : (session != null && session.State == SessionState.Playing ? session.LevelIndex : -1);
+
+    /// <summary>True once the player has flipped this object in this run (so it no longer needs pointing at).</summary>
+    public bool HasFlipped(Flippable flippable) => flippable != null && flipIds.ContainsKey(flippable);
     public PlayerProgression Progression => progression;
     /// <summary>The player's level (1 and up), raised by earning XP.</summary>
     public int PlayerLevel => progression.Level;
@@ -115,6 +126,7 @@ public class GameManager : MonoBehaviour
         ControlBindings.Load();
         SaveStore.ApplySettings();
         if (music != null) MusicPlayer.Create(transform, music);
+        ObjectiveMarker.Create(this);
         frontEnd = FrontEnd.Create(session.LevelAt, session.LevelCount);
         frontEnd.Resumed += OnResumed;
         AchievementService.Unlocked += OnAchievement;
