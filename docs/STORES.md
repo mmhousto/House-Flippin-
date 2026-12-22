@@ -36,9 +36,9 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 | `houseflippin.achievement.whole_block` | Block Party | 50 | No | Flip every house on the block. | You flipped every house on the block. |
 | `houseflippin.achievement.mansion` | Lifestyles of the Flipped | 50 | **Yes** | Flip the Mansion. | You flipped the Mansion. |
 | `houseflippin.achievement.factory` | Industrial Revolution | 75 | No | Flip the Factory. | You flipped the Factory. |
-| `houseflippin.achievement.stadium` | Home Field Disadvantage | 75 | **Yes** | Flip the Stadium. | You flipped the Stadium. |
-| `houseflippin.achievement.skyscraper` | Top of the World | 100 | No | Flip the SkyScraper. | You flipped the SkyScraper. |
-| `houseflippin.achievement.finished` | Neighborhood Flipped | 100 | No | Finish the game. | You flipped the whole neighborhood! |
+| `houseflippin.achievement.skyscraper` | Top of the World | 75 | No | Flip the SkyScraper. | You flipped the SkyScraper. |
+| `houseflippin.achievement.stadium` | Home Field Disadvantage | 100 | **Yes** | Flip the Stadium, the biggest building in town. | You flipped the Stadium. |
+| `houseflippin.achievement.finished` | Neighborhood Flipped | 100 | No | Finish Story Mode. | You flipped the whole town, Stadium and all! |
 
 Some achievements also unlock a kid in the game:
 

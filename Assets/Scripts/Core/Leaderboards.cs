@@ -97,8 +97,8 @@ namespace HouseFlippin.Core
                 case "FIRST_FLIP": return 10;
                 case "FLIPS_100": case "LEVEL_5": case "COMBO_5": return 25;
                 case "LEVEL_10": case "SPEEDY": case "WHOLE_BLOCK": case "MANSION": return 50;
-                case "FLIPS_1000": case "FACTORY": case "STADIUM": return 75;
-                case "SKYSCRAPER": case "FINISHED": return 100;
+                case "FLIPS_1000": case "FACTORY": case "SKYSCRAPER": return 75;
+                case "STADIUM": case "FINISHED": return 100;
                 default: return 0;
             }
         }

@@ -45,6 +45,19 @@ namespace HouseFlippin.Core.Tests
         }
 
         [Test]
+        public void TheStadiumIsTheLastBuildingAchievement()
+        {
+            var tiers = BuildingCatalog.Tiers;
+            Assert.AreEqual(tiers[tiers.Length - 1].HouseNumber, Achievements.StadiumHouseNumber, "the Stadium is flipped last");
+            var ids = Achievements.All.Select(a => a.Id).ToList();
+            Assert.Less(ids.IndexOf("SKYSCRAPER"), ids.IndexOf("STADIUM"));
+            Assert.AreEqual(ids.Count - 2, ids.IndexOf("STADIUM"), "only finishing comes after it");
+            Assert.AreEqual(100, AchievementPlatforms.Points("STADIUM"));
+            Assert.Less(AchievementPlatforms.Points("SKYSCRAPER"), AchievementPlatforms.Points("STADIUM"));
+            Assert.IsTrue(Achievements.Find("STADIUM").Hidden);
+        }
+
+        [Test]
         public void HouseAchievementsMatchTheCatalog()
         {
             string NameOf(int house) => BuildingCatalog.Tiers.Single(t => t.HouseNumber == house).Name;

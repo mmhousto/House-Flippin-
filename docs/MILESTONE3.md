@@ -38,7 +38,7 @@ The GDD doesn't list the houses past the Mansion, so these are placeholders buil
 - **Starting backyards:** the starting houses' fences go round the backyard only: along the back, down both sides to the back of the house, and in to the house's back corners, so the house closes the yard and no fence runs into a house. A gate goes in the wider gap beside the house.
 - **Colliders follow the building:** instead of one box around the whole model, each building gets boxes where it stands tall (from rays cast down on the model), plus a thin slab under it that's lower than a step. Yards, lawns and low fences have no box of their own, so the Mansion's backyard can be walked in. The neighborhood houses get the same when the neighborhood is rebuilt.
 - **Growth:** from level 7, the player grows ×1.2 a level instead of ×1.5, so they're about 20–50 m tall at the SkyScraper instead of hundreds of metres. Flip force and mass are unchanged.
-- **Achievements:** Industrial Revolution (Factory), Home Field Disadvantage (Stadium; hidden) and Top of the World (SkyScraper).
+- **Achievements:** Industrial Revolution (Factory), Top of the World (SkyScraper) and Home Field Disadvantage (the Stadium, the last building; hidden, and worth the most with Neighborhood Flipped).
 
 ### Game modes
 The main menu's Level Select is replaced by two modes:
@@ -216,7 +216,7 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
   - Growth Spurt (Lv 5), Big Deal (Lv 10)
   - Chain Reaction (a 5-flip combo), In a Hurry (clear a stage with half its time left)
   - Block Party (clear the whole block), Lifestyles of the Flipped (flip the Mansion; hidden)
-  - Industrial Revolution (flip the Factory), Home Field Disadvantage (flip the Stadium; hidden), Top of the World (flip the SkyScraper)
+  - Industrial Revolution (flip the Factory), Top of the World (flip the SkyScraper), Home Field Disadvantage (flip the Stadium, the last building; hidden)
   - Neighborhood Flipped (finish the game)
 - **How they're tracked:** they're worked out from lifetime stats in the save (total flips, best combo, highest level, houses ever flipped and so on), so an achievement can't be missed.
   - Earned ones are saved and kept through New Game.
@@ -278,7 +278,7 @@ Tidying (optional):
 2. Time Attack: start a run. You should start in the house with its fixed camera. Flip the house goal, then the backyard (including the toy play house): the camera should move on with each stage, you should grow, and the follow camera should take over at The Whole Block. Check the score, combo points, the 3:00 clock and the result card (new best, play again, menu).
 3. Check the Stats screen layout with all the stages listed.
 4. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
-5. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and SkyScraper, and each stage can be cleared in time.
+5. Play from Uptown to the Stadium. Check that the cameras frame the SkyScraper and the Stadium, and each stage can be cleared in time.
 6. Run Set Up Characters and Pets and read the report. Every kid should be set up, with materials converted. Start a New Game: Niko should be the default, with her angry face. Try Koko and Pink Niko: each should walk, run, jump and flip with their arms at their sides, and no pack script should log errors. Locked kids should show how to unlock them. Foxy and the others should be locked. Earn Chain Reaction (5-flip combo) and Badge should unlock. Step through the kids with the arrows, LB/RB and a mouse drag across the model: each should turn slowly below its name. Open Pet and do the same.
 7. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
 8. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
