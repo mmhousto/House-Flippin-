@@ -97,7 +97,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1235791709617714814}
   serializedVersion: 5
-  m_Mass: 5000
+  m_Mass: 760
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -133,7 +133,7 @@ MonoBehaviour:
   canFlip: 0
   houseNumber: -1
   flipCooldownSeconds: 5
-  launchScale: 42.613636
+  launchScale: 8.90625
 --- !u!65 &139287331862658800
 BoxCollider:
   m_ObjectHideFlags: 0
