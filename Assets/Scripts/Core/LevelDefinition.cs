@@ -44,7 +44,7 @@ namespace HouseFlippin.Core
                 new LevelDefinition("The Backyard", "Flip the playhouse and the shed!", new[] { 1, 2 }, 2, 90f),
                 new LevelDefinition("Over the Fence", "Flip the tree house, then a neighbor's house!", new[] { 3, 4 }, 2, 120f),
                 new LevelDefinition("The Whole Block", "Flip every house on the block!", new[] { 4 }, 6, 180f),
-                new LevelDefinition("Neighborhood Flipped!", "You flipped them all!", new int[0], 0, 0f),
+                new LevelDefinition("City Flipped!", "You flipped them all!", new int[0], 0, 0f),
             };
         }
     }

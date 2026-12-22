@@ -719597,7 +719597,7 @@ GameObject:
   - component: {fileID: 1305435075}
   - component: {fileID: 1305435076}
   m_Layer: 0
-  m_Name: 'Level 5: Neighborhood Flipped!'
+  m_Name: 'Level 5: City Flipped!'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -719630,7 +719630,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29af6ee75e2a42258e32711852cf116f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelStage
-  displayName: Neighborhood Flipped!
+  displayName: City Flipped!
   objective: You flipped them all!
   levelCamera: {fileID: 1956476017}
   spawnPoint: {fileID: 0}

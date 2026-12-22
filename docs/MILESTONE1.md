@@ -82,7 +82,7 @@ Without step 2 the game still runs, using the built-in levels and the original f
 | 2 | The Backyard | Flip the playhouse and the shed (houses 1 and 2) | 90 s |
 | 3 | Over the Fence | Flip the tree house, then a neighbor's house (3, then 4) | 120 s |
 | 4 | The Whole Block | Flip all six suburban houses (house 4 × 6) | 180 s |
-| 5 | Neighborhood Flipped! | Finale | – |
+| 5 | City Flipped! (was Neighborhood Flipped!) | Finale | – |
 
 Same flow as the prototype, now written as data instead of special cases keyed on object names. The first level is called "dollhouse" on screen instead of "Barbie" (see the trademark note in the roadmap).
 
