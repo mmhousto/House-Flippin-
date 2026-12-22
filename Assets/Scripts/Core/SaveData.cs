@@ -18,7 +18,16 @@ namespace HouseFlippin.Core
     /// </summary>
     public sealed class SaveData
     {
-        public const int CurrentVersion = 1;
+        /// <summary>
+        /// 2: the district levels were split up and put in size order, so stage indexes from 4 on and house
+        /// numbers from 5 on mean something else than in version 1 (see <see cref="SaveCodec.MigrateFromV1"/>).
+        /// </summary>
+        public const int CurrentVersion = 2;
+
+        /// <summary>Stages 0 to this one are the same in every version (the starting neighborhood and the first district level).</summary>
+        public const int StableStages = 5;
+        /// <summary>House numbers below this are the same in every version (the neighborhood's houses).</summary>
+        public const int StableHouses = 5;
         public const int MaxStages = 64;
 
         public int Version = CurrentVersion;
@@ -199,7 +208,29 @@ namespace HouseFlippin.Core
             // Only achievements this game knows, each once; anything else in the file is dropped.
             foreach (var item in MiniJson.Array(obj, "achievements"))
                 if (item is string id && Achievements.IsKnown(id)) save.AddAchievement(id);
+            if (version < 2) MigrateFromV1(save);
+            save.Version = SaveData.CurrentVersion;
             return true;
+        }
+
+        /// <summary>
+        /// Version 1 saves came from before the district levels were reordered: their best times and
+        /// checkpoints past the first district level, and their flipped-building marks past the
+        /// neighborhood, would land on the wrong levels and buildings. Those are dropped (Continue starts
+        /// at the first district level at the furthest); everything else (totals, level, XP, achievements,
+        /// Time Attack best) is kept.
+        /// </summary>
+        public static void MigrateFromV1(SaveData save)
+        {
+            int keep = Math.Min(SaveData.StableStages, save.BestTimes.Length);
+            if (save.BestTimes.Length > keep) Array.Resize(ref save.BestTimes, keep);
+            keep = Math.Min(SaveData.StableStages, save.Checkpoints.Length);
+            if (save.Checkpoints.Length > keep) Array.Resize(ref save.Checkpoints, keep);
+            if (save.HighestStage >= keep) save.HighestStage = keep - 1;
+            while (save.HighestStage >= 0 && !save.Checkpoints[save.HighestStage].Reached) save.HighestStage--;
+            save.FlippedHouses &= (1L << SaveData.StableHouses) - 1;
+            save.Finished = false; // the story has more levels now
+            save.BestStoryTime = 0f; // a full run is a different length
         }
 
         public static string WriteSettings(SettingsData s)

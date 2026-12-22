@@ -233,6 +233,9 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
 
 This code has not been compiled against Steamworks.NET here.
 
+### Save migration
+Saves are now version 2. A version 1 save (from before the district levels were split up and put in size order) keeps its totals, player level, XP, achievements and Time Attack best, but drops the best times and checkpoints past the first district level and the flipped-building marks past the neighborhood, which would now point at the wrong levels and buildings. Continue then starts at the first district level at the furthest. Tests cover both old and new saves.
+
 ### Accessibility
 Options now has an **Accessibility** screen:
 - **Screen shake** (moved here from Options).
@@ -242,15 +245,21 @@ Options now has an **Accessibility** screen:
 Controls can be rebound under Options > Controls (Milestone 2).
 
 ## Still to do
-- **Replace the made-up content** with the GDD's houses, areas and characters when they're written. Only the catalogs need to change.
+Needs you (accounts, files or a real device):
+- **Music:** `GameManager.music` is still empty. One chill looping track (Milestone 2's last open item).
+- **Steam:** a Steam App ID and Steamworks.NET to switch on achievements, leaderboards and DLC (the hooks are ready).
+- **Stores:** create the products, achievements and leaderboards in App Store Connect and Steamworks ([STORES.md](STORES.md)).
+- **Licenses:** check the packs marked _to confirm_ in `THIRD_PARTY_NOTICES.md`, and the voice lines.
+- **Balance in play:** the size order changed every building's weight and level. Play Uptown to City Center and tune the weights and timers in `BuildingCatalog` (the tests keep the size order and the balance rule).
+- **Performance:** profile on a low-end PC or Steam Deck, especially big flips in City Center and the filled island (hundreds of bonus buildings and trees). Static batching and the trees' shadows are the first things to look at.
+- **Colour-blind pass** on the prompts and HUD in the editor. Nothing new relies on colour alone (the checklist ticks and strikes through, the arrow is a shape).
 - **Check the character models in play:** the arm T-pose fix is computed, not checked by eye. If arms look twisted, open the model's Avatar (Configure) and use Pose > Enforce T-Pose, then re-run the setup.
-- **The other imported packs** (SimplePoly Town, Low Poly City Asset Pack) use Built-in Standard materials and will render pink in URP. Convert them with Window > Rendering > Render Pipeline Converter before using them. The `com.unity.postprocessing` package (Post Processing v2) came in with one of them. URP doesn't use it, so it can be removed.
-- **Balance Downtown and City Center:** the weights and timers are a first guess. Play them through and tune them in `BuildingCatalog`.
-- **Accessibility, the rest:**
-  - Subtitles: the only voice line ("DO A FLIP!") already shows on screen as text. Big flips play a random take from the Do A Flip Voices list on FlipJuice (DoAFlip_01 and DoAFlip_02_louder now), never the same one twice in a row, at the effects volume.
-  - A full colour-blind pass on prompts in the editor. The new screens never use colour alone to show state.
-- **Performance:** profile on a low-end PC or Steam Deck, especially Uptown's big flips with post-processing on.
 - **Wider playtest:** Steam Playtest or a closed beta.
+
+Tidying (optional):
+- **Unused packs:** SimplePoly Town, Low Poly City Asset Pack and Floreswa aren't used by the game. SimplePoly Town and Low Poly City use Built-in materials (pink in URP). Delete them, or convert them with Window > Rendering > Render Pipeline Converter before using them.
+- **Post Processing v2** (`com.unity.postprocessing`) came in with a pack. URP doesn't use it and no script does; remove it in the Package Manager.
+- **Replace the made-up content** with the GDD's houses, areas and characters when they're written. Only the catalogs need to change.
 
 ## To test in the editor
 1. Story Mode: play through The Backyard and Over the Fence (still shots), then The Whole Block. The camera should switch to the follow camera, stay at a fixed angle (the mouse shouldn't turn it), and pull back each time you grow. Walk behind a building: it should disappear while it's in the way.
@@ -282,3 +291,4 @@ Controls can be rebound under Options > Controls (Milestone 2).
 27. On Room to Grow: the arrow should point at a duplex even if a two-story or gas station is closer. Flip it and the arrow should move to a two-story, then a gas station. The objective should read "Flip" with Duplex, 2 Story and Gas Station below, each ticked off as it's flipped.
 28. Walk up to a tall building (an office tower or the SkyScraper) from each side in turn, without running into it. The flip prompt should show from every side, a step or two before you touch it.
 29. Start level 4 or later, then reset (and separately, quit and Continue). The camera should face the same way every time: looking along +Z, tilted down 35°.
+30. With a save from before this change: Continue should start no further than level 5 (Moving In), with your player level and achievements kept. A new save should Continue from wherever you got to.

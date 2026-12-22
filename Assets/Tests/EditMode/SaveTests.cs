@@ -97,7 +97,7 @@ namespace HouseFlippin.Core.Tests
         [Test]
         public void EditedValues_AreClamped()
         {
-            string json = "{\"version\":1,\"highestStage\":500,\"playerLevel\":-7,\"totalXp\":-1," +
+            string json = "{\"version\":2,\"highestStage\":500,\"playerLevel\":-7,\"totalXp\":-1," +
                           "\"bestTimes\":[\"x\",-4,1e30],\"checkpoints\":[{\"reached\":true,\"level\":1e9,\"x\":1e12},7]}";
             Assert.IsTrue(SaveCodec.TryRead(json, out var save));
             Assert.AreEqual(2, save.HighestStage, "clamped to the stages actually in the file");
@@ -114,7 +114,7 @@ namespace HouseFlippin.Core.Tests
         [Test]
         public void TooManyStages_AreCut()
         {
-            var sb = new System.Text.StringBuilder("{\"version\":1,\"bestTimes\":[");
+            var sb = new System.Text.StringBuilder("{\"version\":2,\"bestTimes\":[");
             for (int i = 0; i < 500; i++) sb.Append(i == 0 ? "1" : ",1");
             sb.Append("]}");
             Assert.IsTrue(SaveCodec.TryRead(sb.ToString(), out var save));
@@ -207,5 +207,51 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual("MENU", ButtonGlyphs.Pause(DeviceFamily.Touch));
             Assert.AreEqual("Tap FLIP!", ButtonGlyphs.FlipPrompt(DeviceFamily.Touch));
         }
-    }
+    
+        [Test]
+        public void OldSavesDropWhatMovedWhenTheLevelsWereReordered()
+        {
+            var old = new SaveData { TotalFlips = 321, PlayerLevel = 12, BestTimeAttack = 9000, BestStoryTime = 1500f, Finished = true };
+            for (int stage = 0; stage < 10; stage++)
+            {
+                old.ReachStage(stage, stage + 1, 0, stage, 0f, 0f);
+                old.RecordTime(stage, 30f + stage);
+            }
+            old.MarkHouseFlipped(0);
+            old.MarkHouseFlipped(4);
+            old.MarkHouseFlipped(14); // the Mansion's number in version 1
+            old.AddAchievement("FIRST_FLIP");
+            string json = SaveCodec.Write(old).Replace("\"version\":" + SaveData.CurrentVersion, "\"version\":1");
+
+            Assert.IsTrue(SaveCodec.TryRead(json, out var save));
+            Assert.AreEqual(SaveData.CurrentVersion, save.Version);
+            Assert.AreEqual(SaveData.StableStages, save.Checkpoints.Length, "checkpoints after the first district level are dropped");
+            Assert.AreEqual(SaveData.StableStages, save.BestTimes.Length);
+            Assert.AreEqual(SaveData.StableStages - 1, save.HighestStage, "Continue starts at the first district level");
+            Assert.AreEqual(33f, save.BestTime(3), 0.001f, "the neighborhood's times are kept");
+            Assert.IsTrue(save.HasFlippedHouse(0));
+            Assert.IsTrue(save.HasFlippedHouse(4));
+            Assert.IsFalse(save.HasFlippedHouse(14), "district house numbers changed");
+            Assert.IsFalse(save.Finished, "the story has more levels now");
+            Assert.AreEqual(0f, save.BestStoryTime);
+            Assert.AreEqual(321, save.TotalFlips);
+            Assert.AreEqual(12, save.PlayerLevel);
+            Assert.AreEqual(9000, save.BestTimeAttack);
+            Assert.IsTrue(save.HasAchievement("FIRST_FLIP"));
+        }
+
+        [Test]
+        public void CurrentSavesAreNotMigrated()
+        {
+            var now = new SaveData();
+            for (int stage = 0; stage < 10; stage++) now.ReachStage(stage, 1, 0, 0f, 0f, 0f);
+            now.MarkHouseFlipped(18);
+            now.Finished = true;
+            Assert.IsTrue(SaveCodec.TryRead(SaveCodec.Write(now), out var save));
+            Assert.AreEqual(10, save.Checkpoints.Length);
+            Assert.AreEqual(9, save.HighestStage);
+            Assert.IsTrue(save.HasFlippedHouse(18));
+            Assert.IsTrue(save.Finished);
+        }
+}
 }

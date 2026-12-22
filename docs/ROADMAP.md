@@ -82,13 +82,15 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 
 ## Milestone 3: Beta (all content, feature complete)
 
-- [x] **All 24 houses**, up to the SkyScraper, across Uptown, Downtown and City Center (made-up for now; built by House Flippin > Build Districts, see [MILESTONE3.md](MILESTONE3.md)). Still needs balancing in play.
+- [x] **All 24 houses**, smallest to biggest (Studio up to the Stadium), across Uptown, Downtown and City Center (made-up for now; built by House Flippin > Build Districts, see [MILESTONE3.md](MILESTONE3.md)). Still needs balancing in play.
 - [x] **A town to explore**: every building two or three times, two roads a district with cross streets (more than one way through each stage), shape-fitted colliders, and an island shore as the map edge (no invisible walls).
 - [x] Character select: 22 fed-up kids from the imported packs (Niko, Koko and Pink Niko free, 10 unlocked by achievements, 4 store-only, and the 5 Kung Fu kids sold alone or as a pack), shown one at a time with a 3D preview. Pick a pet from Animals FREE on its own screen in the same style. Run House Flippin > Set Up Characters and Pets once.
 - [ ] Turn on the store: the App Store products and Steam DLC listed in [STORES.md](STORES.md).
 - [x] Leaderboards (Steam and Game Center) with an in-game screen. Still needs the boards created in App Store Connect and Steamworks ([STORES.md](STORES.md)).
 - [x] Touch controls, safe areas and controller-friendly menus for iOS.
-- [x] All streets connected into one road network (House Flippin > Connect Roads).
+- [x] All streets connected into one road network and paved with the pack's road pieces; the whole island filled with streets, bonus buildings and trees.
+- [x] Objective checklist and an arrow to the nearest goal you can flip (from level 5).
+- [x] Save migration: saves from before the level reorder load safely (version 2).
 - [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
 - [ ] Steam achievements. The 13 achievements, the screen and the save are done, with a Steam hook ready (see [MILESTONE3.md](MILESTONE3.md)). Still needs a Steam App ID and Steamworks.NET.
 - [ ] **Accessibility:** hold to flip, screen-flash and screen-shake toggles and rebinding are done. Still to do: an editor pass on colour-blind-safe prompts (the only voice line is already shown as on-screen text).
@@ -111,7 +113,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 ### Legal and naming check before release
 - **"Barbie"** is a registered Mattel trademark. Rename the first level, for example to "Dollhouse", in all shipped text and assets.
 - **"MalWart"** is a parody of a real retailer's name. Consider a more distinct name to avoid store-review or legal friction.
-- Check every third-party asset's license allows commercial use. Keep a `THIRD_PARTY_NOTICES.md` listing each asset and its license.
+- Check every third-party asset's license allows commercial use. `THIRD_PARTY_NOTICES.md` lists every pack; the ones marked _to confirm_ still need checking against where they came from.
 
 ## After 1.0
 

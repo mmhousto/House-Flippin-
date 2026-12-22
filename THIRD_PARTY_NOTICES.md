@@ -1,12 +1,32 @@
 # Third-party notices
 
-Assets in this project made by others, and their licences. Add a row for each new one before release
-(see docs/ROADMAP.md, "Legal and naming check").
+Every third-party asset in the project, and the license it's used under. **This is a first draft:**
+anything marked _to confirm_ is a guess from the folder name and must be checked against where it was
+actually bought or downloaded (the Asset Store's "My Assets" page shows the license for Asset Store
+packs) before release. Assets the shipped game doesn't use can be deleted rather than listed.
 
-| Asset | Author | Licence | Where |
-| --- | --- | --- | --- |
-| Lilita One (font) | Juan Montoreano | SIL Open Font License 1.1 (`Assets/Fonts/LilitaOne/OFL.txt`) | `Assets/Fonts/LilitaOne` |
-| Liberation Sans (fallback font) | Red Hat / TextMesh Pro | SIL Open Font License 1.1 | `Assets/TextMesh Pro/Fonts` |
+| Asset | Folder | Used in the game | License | Checked |
+|---|---|---|---|---|
+| Lilita One font (Juan Montoreano) | `Assets/Fonts/LilitaOne` | Yes: all text | SIL Open Font License 1.1 (`OFL.txt` in the folder) | Yes |
+| Liberation Sans (Red Hat; TextMesh Pro's default font) | `Assets/TextMesh Pro/Fonts` | Fallback only | SIL Open Font License 1.1 (`LiberationSans - OFL.txt`) | Yes |
+| Starter Assets: Third Person (Unity) | `Assets/StarterAssets` | Yes: player controller and input | Unity Companion License (`license.txt` in the folder) | Yes |
+| SimplePoly City: Low Poly Assets | `Assets/SimplePoly City - Low Poly Assets` | Yes: buildings, roads, props, trees | Unity Asset Store Standard EULA | _to confirm_ |
+| Animals FREE (ithappy) | `Assets/ithappy` | Yes: pets | Unity Asset Store Standard EULA | _to confirm_ |
+| Niko & Capyta | `Assets/Niko&Capyta` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
+| Teddy Kid Suit | `Assets/TeddySuitKid` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
+| Teddy Kid Suit 2099 | `Assets/TeddySuitKid2099` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
+| Kung Fu Pack | `Assets/Kung Fu Pack` | Yes: paid characters (loaded by the character setup) | _to confirm_ | _to confirm_ |
+| Floreswa | `Assets/Floreswa` | Not referenced by GameScene or the prefabs | _to confirm_ | _to confirm_ |
+| Suburban Structure Kit | `Assets/Suburban Structure Kit` | Yes: 2 of its assets are used in GameScene | _to confirm_ | _to confirm_ |
+| SimplePoly: Town Pack | `Assets/SimplePoly - Town Pack` | Not used (Built-in materials) | _to confirm_ | _to confirm_ |
+| Low Poly City Asset Pack | `Assets/LowPolyCityAssetPack` | Not used (Built-in materials) | _to confirm_ | _to confirm_ |
+| "Do a Flip" voice lines | `Assets/Audio` | Yes: big flips | _to confirm (recorded for the game?)_ | _to confirm_ |
 
-Still to fill in: the Asset Store packs (SimplePoly, Niko & Capyta, TeddySuitKid, TeddySuitKid2099,
-Kung Fu Pack, Animals FREE, Starter Assets) under the Unity Asset Store EULA, and the voice lines.
+## Notes
+- The Unity Asset Store Standard EULA allows the assets in a shipped game but not redistributing them
+  as assets, so the repository should stay private (or the packs left out of a public one).
+- The Unity Companion License covers use with Unity only, which the game is.
+- The SIL Open Font License lets the font ship with the game; keep `OFL.txt` with it and don't sell the
+  font on its own.
+- Game Center, StoreKit and Steamworks are platform services, not bundled assets; Steamworks.NET (MIT)
+  will need a line here once it's added.
