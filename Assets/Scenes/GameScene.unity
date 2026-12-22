@@ -273090,6 +273090,10 @@ PrefabInstance:
       propertyPath: m_Mass
       value: 9
       objectReference: {fileID: 0}
+    - target: {fileID: 5524997155655567382, guid: fa2f4fffb2dfe694ba87389974893aae, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7978918176587701178, guid: fa2f4fffb2dfe694ba87389974893aae, type: 3}
       propertyPath: pushLayers.m_Bits
       value: 4294967295
@@ -943089,6 +943093,7 @@ MonoBehaviour:
   music: {fileID: 0}
   skipMenusInEditor: 0
   followCameraFromStage: 3
+  objectiveMarkerFromStage: 4
   timeAttackSeconds: 180
   timeAttackGrowthXp: 2
   fallResetHeight: -25
