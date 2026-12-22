@@ -167,7 +167,8 @@ public static partial class SimplePolyNeighborhood
                 house.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
                 var hb = RendererBounds(house.gameObject);
                 var want = Point(mid, front - facing * (FrontYard + houseDepth * 0.5f));
-                house.transform.position += new Vector3(want.x - hb.center.x, 0f, want.z - hb.center.z);
+                // Down onto the ground too: the houses are made at height 0, and the ground isn't always there.
+                house.transform.position += new Vector3(want.x - hb.center.x, groundY - hb.min.y, want.z - hb.center.z);
                 AimPivotAt(house, player);
 
                 var lotRect = Area(lotStart, lotStart + lotWidth, Mathf.Min(front, back), Mathf.Max(front, back));
