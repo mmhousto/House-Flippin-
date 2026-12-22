@@ -196,15 +196,15 @@ namespace HouseFlippin.Core
             return new[]
             {
                 Stage(0, "Moving In", "Flip 2 studios!", 120f, flips: 2),
-                Stage(1, "Night Out", "Flip any 2: bars or coffee shops!", 120f),
+                Stage(1, "Night Out", "Flip a bar and a coffee shop!", 120f),
                 Stage(2, "Moving Up", "Flip 2 family homes!", 120f, flips: 2),
-                Stage(3, "Corner Shops", "Flip any 2: corner stores or diners!", 150f),
-                Stage(4, "Room to Grow", "Flip any 3: duplexes, two-stories or gas stations!", 180f),
-                Stage(5, "Going Up", "Flip any 2: apartments or bookstores!", 150f),
+                Stage(3, "Corner Shops", "Flip a corner store and a diner!", 150f),
+                Stage(4, "Room to Grow", "Flip a duplex, a two-story and a gas station!", 180f),
+                Stage(5, "Going Up", "Flip an apartment and a bookstore!", 150f),
                 Stage(6, "Living Large", "Flip 2 big homes!", 150f, flips: 2),
-                Stage(7, "The Mansion", "Flip any 2: office towers or mansions!", 180f),
+                Stage(7, "The Mansion", "Flip an office tower and a mansion!", 180f),
                 Stage(8, "Sky High", "Flip 2 high rises!", 150f, flips: 2),
-                Stage(9, "Big Business", "Flip any 2: department stores or factories!", 180f),
+                Stage(9, "Big Business", "Flip a department store and a factory!", 180f),
                 Stage(10, "Top of the World", "Flip a SkyScraper!", 180f),
                 Stage(11, "Game Day", "Flip the Stadium, the biggest of them all!", 180f),
             };

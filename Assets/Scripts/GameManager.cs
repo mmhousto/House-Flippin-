@@ -634,7 +634,8 @@ public class GameManager : MonoBehaviour
     {
         var definition = session.CurrentLevel;
         if (definition == null || session.State == SessionState.Finished) return;
-        Hud.SetObjective(definition.Objective, session.Progress, definition.FlipsRequired);
+        var flips = session.Flips;
+        Hud.SetChecklist(ObjectiveChecklist.Build(definition, flips.CountFor));
     }
 
     private void OnTimeUp()

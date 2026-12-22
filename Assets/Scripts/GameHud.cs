@@ -77,7 +77,7 @@ public class GameHud : MonoBehaviour
         timerText.text = string.Empty;
 
         objectiveText = NewText("Objective", rect, 34, TextAlignmentOptions.TopLeft);
-        Anchor(objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(36f, -30f), new Vector2(760f, 120f), new Vector2(0f, 1f));
+        Anchor(objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(36f, -30f), new Vector2(760f, 460f), new Vector2(0f, 1f));
 
         BuildXpBar(rect);
 
@@ -236,6 +236,21 @@ public class GameHud : MonoBehaviour
     public void SetObjective(string objective, int done, int required)
     {
         objectiveText.text = required > 1 ? $"{objective}  <color=#FFD133>{done}/{required}</color>" : objective;
+    }
+
+    /// <summary>"Flip" with a line for each building the level needs, ticked and struck through once flipped.</summary>
+    public void SetChecklist(System.Collections.Generic.IReadOnlyList<HouseFlippin.Core.ChecklistItem> items)
+    {
+        var text = new System.Text.StringBuilder("Flip");
+        foreach (var item in items)
+        {
+            text.Append("\n<size=80%>");
+            text.Append(item.Done
+                ? $"<color=#7CFC00>[X]  <s>{item.Name}</s></color>"
+                : $"<color=#FFFFFFB0>[  ]</color>  {item.Name}");
+            text.Append("</size>");
+        }
+        objectiveText.text = text.ToString();
     }
 
     // ---------- Transient messages ----------

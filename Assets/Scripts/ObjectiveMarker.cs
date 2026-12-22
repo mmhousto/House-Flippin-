@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// A ring on the ground round the player with an arrow pointing at the nearest goal that hasn't been
-/// flipped yet, from <see cref="GameManager.objectiveMarkerFromStage"/> on (level 5, once the town is
+/// flipped yet and can be flipped now (unlocked, and the player is heavy enough), from <see cref="GameManager.objectiveMarkerFromStage"/> on (level 5, once the town is
 /// big enough to get lost in). Made at run time by the GameManager; nothing to set up in the scene.
 /// </summary>
 public class ObjectiveMarker : MonoBehaviour
@@ -18,6 +18,7 @@ public class ObjectiveMarker : MonoBehaviour
     private GameManager game;
     private Transform player;
     private CharacterController body;
+    private Rigidbody playerBody;
     private Transform ring, arrow;
     private readonly List<Flippable> candidates = new List<Flippable>();
     private readonly List<float> xs = new List<float>(), zs = new List<float>();
@@ -120,6 +121,7 @@ public class ObjectiveMarker : MonoBehaviour
         if (found == null) return false;
         player = found.transform;
         body = found.GetComponent<CharacterController>();
+        playerBody = found.GetComponent<Rigidbody>();
         return true;
     }
 
@@ -141,6 +143,7 @@ public class ObjectiveMarker : MonoBehaviour
         foreach (var f in candidates)
         {
             if (f == null || !f.isActiveAndEnabled || game.HasFlipped(f)) continue;
+            if (!CanFlipNow(f)) continue; // locked (an earlier building comes first) or still too heavy
             var p = Center(f);
             points.Add(p);
             xs.Add(p.x);
@@ -149,6 +152,15 @@ public class ObjectiveMarker : MonoBehaviour
         var feet = player.position;
         int i = ObjectivePointer.Nearest(feet.x, feet.z, xs, zs);
         return i >= 0 ? points[i] : (Vector3?)null;
+    }
+
+    /// <summary>True if the player could flip it right now: unlocked in the chain and heavy enough.</summary>
+    private bool CanFlipNow(Flippable f)
+    {
+        if (!f.canFlip) return false;
+        if (playerBody == null) playerBody = player.GetComponent<Rigidbody>();
+        var body = f.Body;
+        return playerBody == null || body == null || FlipRules.CanFlip(playerBody.mass, body.mass, true);
     }
 
     private static Vector3 Center(Flippable f)
