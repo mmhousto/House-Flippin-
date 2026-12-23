@@ -57,7 +57,9 @@ Play now has Story Mode, Daily Challenge, Time Attack and Frenzy. The rules are 
 timed run (`TimeAttackRun`) with different `RunRules`.
 - **Stars:** every timed story stage has up to 3 stars from its best clear time: 1 for a clear, 2 with a quarter
   of the time left, 3 with half left (16 stages, 48 stars). They show on the stage-clear card (with the time the
-  next star needs) and on **Story Mode > Stages**, which replays any stage you've reached from its checkpoint.
+  next star needs) and on **Story Mode > Stages**, which replays any stage you've ever reached or cleared, even
+  after a New Game, at the size you had there. A replay is one stage: it doesn't change the story's progress or
+  checkpoints, and clearing it goes back to Stages.
   Older saves get their stars from their best times. Stars and the totals are in Stats.
 - **Twists** (Time Attack and Frenzy, picked on their screen): Low Gravity (3 stars), Speedy (8), Bouncy (15),
   Mega Flips (24) and Giant (34). They can be combined. Runs with twists don't save a best or go to the
@@ -70,7 +72,7 @@ timed run (`TimeAttackRun`) with different `RunRules`.
   goal (one per 6 seconds). Buildings come back as in Frenzy. Play it as often as you like: the day's best score
   goes to a daily leaderboard, and playing on consecutive days builds a streak (shown on its screen and in Stats).
   A clock turned back can't rewrite an earlier day.
-- New Game keeps stars, bests and the streak, like the other stats.
+- New Game keeps stars, bests, the streak and where each stage was reached (for replays), like the other stats.
 
 ### Follow camera
 - From The Whole Block (`followCameraFromStage` = 3 on the GameManager) and in Time Attack, one camera follows the player at a fixed angle (30° down, facing the way the last stage camera faced). It can't be turned, and it pulls back as you grow.
@@ -348,3 +350,4 @@ Tidying (optional):
 39. Twists: on Time Attack, pick Twists, turn on Low Gravity (and later the others). Jumps float, flipped buildings drift, and the banner names the twist. The result card says the run is just for fun, and the best score doesn't change. Back on the main menu, gravity is normal again.
 40. Frenzy: starts at The Whole Block, a few levels bigger, 2:00 on the clock. Flip a house, keep moving: after 15 seconds it's back in place. Stand in its spot and it waits for you to move.
 41. Daily Challenge: the screen shows today's date, start level, twist and goal, and when the next one comes. Play it: the HUD shows the goal's progress, and the result card the streak. Play tomorrow and the streak is 2; skip a day and it's back to 1. On iOS the score goes to the Daily Challenge board.
+42. Replays after a New Game: with stages cleared, start a New Game, then open Story Mode > Stages. Every stage cleared before is listed and plays at the size you had there; clearing one goes back to Stages, and Continue still starts the new story at the beginning.

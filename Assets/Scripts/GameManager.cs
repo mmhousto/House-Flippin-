@@ -82,6 +82,9 @@ public class GameManager : MonoBehaviour
     /// <summary>Flipped buildings waiting to go back where they stood (Frenzy and the Daily Challenge).</summary>
     private readonly System.Collections.Generic.List<(Flippable flippable, float at)> respawns = new System.Collections.Generic.List<(Flippable, float)>();
 
+    /// <summary>Playing one stage from Story Mode > Stages: no checkpoints are saved, and clearing it ends the replay.</summary>
+    private bool replaying;
+
     /// <summary>True during a timed run (Time Attack, Frenzy or the Daily Challenge) rather than story mode.</summary>
     public bool IsTimeAttack => timeAttack != null;
 
@@ -172,6 +175,7 @@ public class GameManager : MonoBehaviour
         switch (entry)
         {
             case GameFlow.Entry.Play:
+                replaying = GameFlow.NextIsReplay;
                 BeginStage(GameFlow.NextStage, GameFlow.NextFromCheckpoint);
                 break;
             case GameFlow.Entry.TimeAttack:
@@ -179,7 +183,8 @@ public class GameManager : MonoBehaviour
                 break;
             case GameFlow.Entry.MainMenu:
                 OpenMenu();
-                frontEnd.ShowMain(this);
+                if (GameFlow.NextMenuStage >= 0) frontEnd.ShowStagesFromReplay(this, GameFlow.NextMenuStage);
+                else frontEnd.ShowMain(this);
                 break;
             default:
                 OpenMenu();
@@ -193,14 +198,23 @@ public class GameManager : MonoBehaviour
     {
         stage = Mathf.Clamp(stage, 0, Mathf.Max(0, session.LevelCount - 1));
         var save = SaveStore.Save;
-        bool restore = fromCheckpoint && stage > 0 && stage < save.Checkpoints.Length && save.Checkpoints[stage].Reached;
+        StageCheckpoint checkpoint = default;
+        bool restore = fromCheckpoint && stage > 0 &&
+                       (replaying ? save.TryGetReplayStart(stage, out checkpoint)
+                                  : stage < save.Checkpoints.Length && (checkpoint = save.Checkpoints[stage]).Reached);
 
         if (restore)
         {
-            var checkpoint = save.Checkpoints[stage];
             progression.Restore(checkpoint.PlayerLevel, checkpoint.Xp, save.TotalXp);
             if (Flipper != null) Flipper.ApplyLevelsInstant(progression.Level - 1);
             MovePlayer(new Vector3(checkpoint.X, checkpoint.Y, checkpoint.Z));
+        }
+        else if (replaying && stage > 0)
+        {
+            // Cleared in an old save that kept no start: a size to match the stage, at its spawn point.
+            progression.Restore(1 + stage, 0, save.TotalXp);
+            if (Flipper != null) Flipper.ApplyLevelsInstant(stage);
+            if (stage < spawnPoints.Length && spawnPoints[stage] != null) MovePlayer(spawnPoints[stage].position + Vector3.up * 0.5f);
         }
 
         // Earlier stages count as done, so the houses they unlock stay unlocked.
@@ -418,7 +432,9 @@ public class GameManager : MonoBehaviour
         TimeController.Instance.Paused = true;
         SetPlayerControl(false);
         frontEnd.ShowPause(
-            IsTimeAttack ? (System.Action)GameFlow.RunAgain : () => GameFlow.Play(session.LevelIndex, true),
+            IsTimeAttack ? (System.Action)GameFlow.RunAgain
+            : replaying ? () => GameFlow.Replay(session.LevelIndex)
+            : () => GameFlow.Play(session.LevelIndex, true),
             GameFlow.ToMainMenu);
     }
 
@@ -665,6 +681,13 @@ public class GameManager : MonoBehaviour
             var save = SaveStore.Save;
             save.RecordTime(result.LevelIndex, result.Seconds);
             save.TotalXp = System.Math.Max(save.TotalXp, progression.TotalXp);
+            if (replaying)
+            {
+                // A replay is one stage: back to Stages with the new time and stars.
+                SaveStore.WriteSave();
+                GameFlow.ToStages(result.LevelIndex);
+                yield break;
+            }
             session.AdvanceLevel();
             OnLevelStarted(false);
         }
@@ -699,7 +722,7 @@ public class GameManager : MonoBehaviour
         SetStageCamera(index, first);
 
         if (player != null) levelStartPosition = player.position;
-        SaveCheckpoint(index);
+        if (!replaying) SaveCheckpoint(index);
 
         if (session.State == SessionState.Finished)
         {

@@ -39,6 +39,11 @@ namespace HouseFlippin.Core
         public bool Finished;
         public float[] BestTimes = new float[0];
         public StageCheckpoint[] Checkpoints = new StageCheckpoint[0];
+        /// <summary>
+        /// Where each stage started the last time it was reached, kept through New Game, so any stage ever reached can
+        /// be replayed from Story Mode > Stages (<see cref="CanReplay"/>) even after the story is started again.
+        /// </summary>
+        public StageCheckpoint[] StageStarts = new StageCheckpoint[0];
         /// <summary>Most things flipped in one combo.</summary>
         public int BestCombo;
         /// <summary>Highest Time Attack score.</summary>
@@ -140,6 +145,8 @@ namespace HouseFlippin.Core
             if (stage < 0 || stage >= MaxStages) return;
             EnsureStages(stage + 1);
             Checkpoints[stage] = new StageCheckpoint { Reached = true, PlayerLevel = Math.Max(1, playerLevel), Xp = Math.Max(0, xp), X = x, Y = y, Z = z };
+            if (StageStarts.Length <= stage) Array.Resize(ref StageStarts, stage + 1);
+            StageStarts[stage] = Checkpoints[stage];
             if (stage > HighestStage) HighestStage = stage;
             if (playerLevel > PlayerLevel) PlayerLevel = playerLevel;
         }
@@ -155,6 +162,47 @@ namespace HouseFlippin.Core
         }
 
         public bool IsUnlocked(int stage) => stage == 0 || (stage > 0 && stage < Checkpoints.Length && Checkpoints[stage].Reached);
+
+        /// <summary>Reached in this story or an earlier one, or cleared before (an older save): it can be replayed.</summary>
+        public bool CanReplay(int stage) =>
+            IsUnlocked(stage) || (stage >= 0 && stage < StageStarts.Length && StageStarts[stage].Reached) || BestTime(stage) > 0f;
+
+        /// <summary>The best start for a replay: this story's checkpoint, else the last one from any story.</summary>
+        public bool TryGetReplayStart(int stage, out StageCheckpoint start)
+        {
+            if (stage > 0 && stage < Checkpoints.Length && Checkpoints[stage].Reached) { start = Checkpoints[stage]; return true; }
+            if (stage > 0 && stage < StageStarts.Length && StageStarts[stage].Reached) { start = StageStarts[stage]; return true; }
+            start = default;
+            return false;
+        }
+
+        /// <summary>
+        /// A fresh story that keeps everything earned: lifetime stats, best times, stars, Time Attack, Frenzy and
+        /// Daily Challenge records, achievements and where every stage was reached (for replays).
+        /// </summary>
+        public SaveData NewGame()
+        {
+            return new SaveData
+            {
+                TotalFlips = TotalFlips,
+                BestTimes = (float[])BestTimes.Clone(),
+                StageStarts = (StageCheckpoint[])StageStarts.Clone(),
+                BestCombo = BestCombo,
+                BestTimeAttack = BestTimeAttack,
+                BestStoryTime = BestStoryTime,
+                FastClear = FastClear,
+                FlippedHouses = FlippedHouses,
+                EarnedAchievements = new List<string>(EarnedAchievements),
+                Stars = (int[])Stars.Clone(),
+                BestFrenzy = BestFrenzy,
+                DailyDay = DailyDay,
+                DailyBest = DailyBest,
+                DailyGoalMet = DailyGoalMet,
+                DailyStreak = DailyStreak,
+                BestDailyStreak = BestDailyStreak,
+                DailyGoals = DailyGoals,
+            };
+        }
 
         public float BestTime(int stage) => stage >= 0 && stage < BestTimes.Length ? BestTimes[stage] : 0f;
 
@@ -226,14 +274,32 @@ namespace HouseFlippin.Core
             w.EndArray().BeginArray("bestTimes");
             foreach (var t in save.BestTimes) w.Item(t);
             w.EndArray().BeginArray("checkpoints");
-            foreach (var c in save.Checkpoints)
-            {
-                w.BeginObject()
-                    .Field("reached", c.Reached).Field("level", c.PlayerLevel).Field("xp", c.Xp)
-                    .Field("x", c.X).Field("y", c.Y).Field("z", c.Z)
-                    .EndObject();
-            }
+            foreach (var c in save.Checkpoints) WriteCheckpoint(w, c);
+            w.EndArray().BeginArray("stageStarts");
+            foreach (var c in save.StageStarts) WriteCheckpoint(w, c);
             return w.EndArray().EndObject().ToString();
+        }
+
+        private static void WriteCheckpoint(MiniJson.Writer w, StageCheckpoint c)
+        {
+            w.BeginObject()
+                .Field("reached", c.Reached).Field("level", c.PlayerLevel).Field("xp", c.Xp)
+                .Field("x", c.X).Field("y", c.Y).Field("z", c.Z)
+                .EndObject();
+        }
+
+        private static StageCheckpoint ReadCheckpoint(object item)
+        {
+            if (!(item is Dictionary<string, object> c)) return default;
+            return new StageCheckpoint
+            {
+                Reached = MiniJson.Bool(c, "reached", false),
+                PlayerLevel = (int)Clamp(MiniJson.Number(c, "level", 1), 1, MaxLevel),
+                Xp = (int)Clamp(MiniJson.Number(c, "xp", 0), 0, int.MaxValue / 4),
+                X = (float)Clamp(MiniJson.Number(c, "x", 0), -MaxCoordinate, MaxCoordinate),
+                Y = (float)Clamp(MiniJson.Number(c, "y", 0), -MaxCoordinate, MaxCoordinate),
+                Z = (float)Clamp(MiniJson.Number(c, "z", 0), -MaxCoordinate, MaxCoordinate),
+            };
         }
 
         /// <summary>Reads a save. Returns false (with a fresh save) if the text is not a usable save.</summary>
@@ -256,17 +322,16 @@ namespace HouseFlippin.Core
 
             save.Checkpoints = new StageCheckpoint[stages];
             for (int i = 0; i < stages && i < checkpoints.Count; i++)
+                save.Checkpoints[i] = ReadCheckpoint(checkpoints[i]);
+
+            // Saves from before replays kept their own: start from this story's checkpoints.
+            var starts = MiniJson.Array(obj, "stageStarts");
+            int startCount = Math.Min(SaveData.MaxStages, Math.Max(starts.Count, stages));
+            save.StageStarts = new StageCheckpoint[startCount];
+            for (int i = 0; i < startCount; i++)
             {
-                if (!(checkpoints[i] is Dictionary<string, object> c)) continue;
-                save.Checkpoints[i] = new StageCheckpoint
-                {
-                    Reached = MiniJson.Bool(c, "reached", false),
-                    PlayerLevel = (int)Clamp(MiniJson.Number(c, "level", 1), 1, MaxLevel),
-                    Xp = (int)Clamp(MiniJson.Number(c, "xp", 0), 0, int.MaxValue / 4),
-                    X = (float)Clamp(MiniJson.Number(c, "x", 0), -MaxCoordinate, MaxCoordinate),
-                    Y = (float)Clamp(MiniJson.Number(c, "y", 0), -MaxCoordinate, MaxCoordinate),
-                    Z = (float)Clamp(MiniJson.Number(c, "z", 0), -MaxCoordinate, MaxCoordinate),
-                };
+                var start = i < starts.Count ? ReadCheckpoint(starts[i]) : default;
+                save.StageStarts[i] = start.Reached || i >= stages ? start : save.Checkpoints[i];
             }
 
             save.HighestStage = (int)Clamp(MiniJson.Number(obj, "highestStage", -1), -1, stages - 1);
@@ -311,6 +376,8 @@ namespace HouseFlippin.Core
             keep = Math.Min(SaveData.StableStages, save.Checkpoints.Length);
             if (save.Checkpoints.Length > keep) Array.Resize(ref save.Checkpoints, keep);
             if (save.HighestStage >= keep) save.HighestStage = keep - 1;
+            keep = Math.Min(SaveData.StableStages, save.StageStarts.Length);
+            if (save.StageStarts.Length > keep) Array.Resize(ref save.StageStarts, keep);
             keep = Math.Min(SaveData.StableStages, save.Stars.Length);
             if (save.Stars.Length > keep) Array.Resize(ref save.Stars, keep);
             while (save.HighestStage >= 0 && !save.Checkpoints[save.HighestStage].Reached) save.HighestStage--;

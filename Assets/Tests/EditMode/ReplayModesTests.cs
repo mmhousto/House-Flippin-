@@ -53,6 +53,47 @@ namespace HouseFlippin.Core.Tests
             CollectionAssert.AreEqual(new[] { 3, 0, 2 }, edited.Stars);
         }
 
+        [Test]
+        public void StagesReachedInAnEarlierStoryCanStillBeReplayed()
+        {
+            var save = new SaveData();
+            save.ReachStage(5, 6, 10, 1f, 2f, 3f);
+            save.RecordTime(5, 40f);
+            save.RecordStars(5, 3);
+            save.BestFrenzy = 900;
+            save.RecordDaily(300, 50, true);
+
+            var fresh = save.NewGame();
+            Assert.IsFalse(fresh.HasProgress);
+            Assert.IsFalse(fresh.IsUnlocked(5), "the new story starts over");
+            Assert.IsTrue(fresh.CanReplay(5), "but the stage can be replayed");
+            Assert.IsTrue(fresh.TryGetReplayStart(5, out var start));
+            Assert.AreEqual(6, start.PlayerLevel);
+            Assert.AreEqual(3f, start.Z);
+            Assert.AreEqual(3, fresh.StarsFor(5));
+            Assert.AreEqual(900, fresh.BestFrenzy);
+            Assert.AreEqual(1, fresh.DailyStreak);
+            Assert.AreEqual(1, fresh.DailyGoals);
+            Assert.IsFalse(fresh.CanReplay(6));
+
+            Assert.IsTrue(SaveCodec.TryRead(SaveCodec.Write(fresh), out var loaded));
+            Assert.IsTrue(loaded.CanReplay(5));
+            Assert.IsTrue(loaded.TryGetReplayStart(5, out var again));
+            Assert.AreEqual(6, again.PlayerLevel);
+        }
+
+        [Test]
+        public void OlderSavesCanReplayWhatTheyReachedOrCleared()
+        {
+            // No "stageStarts" yet: this story's checkpoints count, and a best time alone does too.
+            Assert.IsTrue(SaveCodec.TryRead("{\"version\":2,\"bestTimes\":[10,0,0,55],\"checkpoints\":[{\"reached\":true},{\"reached\":true,\"level\":3}]}", out var old));
+            Assert.IsTrue(old.TryGetReplayStart(1, out var start));
+            Assert.AreEqual(3, start.PlayerLevel);
+            Assert.IsTrue(old.CanReplay(3));
+            Assert.IsFalse(old.TryGetReplayStart(3, out _));
+            Assert.IsFalse(old.CanReplay(2));
+        }
+
         // ---------- Twists ----------
 
         [Test]

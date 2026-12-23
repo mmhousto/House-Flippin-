@@ -39,18 +39,7 @@ public static class SaveStore
     /// <summary>Starts a new game: progress is reset; records (best times, lifetime stats, achievements) are kept.</summary>
     public static void NewGame()
     {
-        var old = Save;
-        save = new SaveData
-        {
-            TotalFlips = old.TotalFlips,
-            BestTimes = (float[])old.BestTimes.Clone(),
-            BestCombo = old.BestCombo,
-            BestTimeAttack = old.BestTimeAttack,
-            BestStoryTime = old.BestStoryTime,
-            FastClear = old.FastClear,
-            FlippedHouses = old.FlippedHouses,
-            EarnedAchievements = new System.Collections.Generic.List<string>(old.EarnedAchievements),
-        };
+        save = Save.NewGame();
         WriteSave();
     }
 

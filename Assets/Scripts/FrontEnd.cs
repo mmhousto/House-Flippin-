@@ -226,9 +226,24 @@ public class FrontEnd : MonoBehaviour
                 pick, () => ShowStory(back));
         });
         first ??= newGame;
-        if (save.HasProgress) AddButton(column, $"Stages  <size=70%>({save.TotalStars} / {StageStars.Possible(Stages())} stars)</size>", () => ShowStages(() => ShowStory(back), ContinueStage(save)));
+        if (HasReplays(save)) AddButton(column, $"Stages  <size=70%>({save.TotalStars} / {StageStars.Possible(Stages())} stars)</size>", () => ShowStages(() => ShowStory(back), ContinueStage(save)));
         AddButton(column, "Back", back);
         Open(panel, back, first);
+    }
+
+    private bool HasReplays(SaveData save)
+    {
+        for (int i = 0; i < stageCount; i++)
+            if (StageStars.HasStars(stageAt(i)) && save.CanReplay(i)) return true;
+        return false;
+    }
+
+    /// <summary>After a replay: Stages, with Back going to Story Mode and on to the main menu.</summary>
+    public void ShowStagesFromReplay(GameManager game, int stage)
+    {
+        Action main = () => ShowMain(game);
+        Action play = () => ShowPlay(main);
+        ShowStages(() => ShowStory(play), stage);
     }
 
     private LevelDefinition[] Stages()
@@ -247,7 +262,7 @@ public class FrontEnd : MonoBehaviour
         var save = SaveStore.Save;
         var playable = new List<int>();
         for (int i = 0; i < stageCount; i++)
-            if (StageStars.HasStars(stageAt(i)) && save.IsUnlocked(i)) playable.Add(i);
+            if (StageStars.HasStars(stageAt(i)) && save.CanReplay(i)) playable.Add(i);
         if (playable.Count == 0) { back(); return; }
         int at = playable.IndexOf(index);
         if (at < 0) at = 0;
@@ -276,7 +291,7 @@ public class FrontEnd : MonoBehaviour
         total.textWrappingMode = TextWrappingModes.Normal;
         Size(total, 780f, 90f);
 
-        AddButton(column, "Play", () => GameFlow.Play(stage, true));
+        AddButton(column, "Play", () => GameFlow.Replay(stage));
         AddButton(column, "Back", back);
         pageStep = step;
         Open(panel, back, stepper);
