@@ -216,6 +216,7 @@ public static class StoreArt
         Directory.CreateDirectory(folder);
         var report = new StringBuilder($"Saved to {folder}:\n\n");
         var missing = new List<string>();
+        var notes = new List<string>();
 
         var rig = new GameObject("Kid Store Art Rig") { hideFlags = HideFlags.HideAndDontSave };
         rig.transform.position = new Vector3(0f, -8000f, 0f);
@@ -251,7 +252,8 @@ public static class StoreArt
                     built.AddRange(KidConfetti(camera, middle, kids.Count == 1 ? 110 : 160, confettiMaterial));
                     if (kids.Count == 1)
                     {
-                        built.Add(Kid(camera, kids[0], middle, 0.66f, 22f, controller, 0.28f));
+                        built.Add(Kid(camera, kids[0], middle, 0.66f, 22f, controller, 0.28f, out var note));
+                        notes.Add(note);
                     }
                     else
                     {
@@ -263,7 +265,8 @@ public static class StoreArt
                             bool centre = Mathf.Abs(u - 0.5f) < 0.01f;
                             float height = centre ? 0.5f : 0.42f;
                             float turn = Mathf.Lerp(30f, -30f, u);
-                            var kid = Kid(camera, kids[k], new Vector2(x, centre ? 0.6f : 0.57f), height, turn, controller, 0.16f + 0.05f * k);
+                            var kid = Kid(camera, kids[k], new Vector2(x, centre ? 0.6f : 0.57f), height, turn, controller, 0.16f + 0.05f * k, out var note);
+                            notes.Add(note);
                             if (!centre) kid.transform.position += camera.transform.forward * 2f; // behind the middle one
                             built.Add(kid);
                         }
@@ -273,6 +276,7 @@ public static class StoreArt
                     Canvas.ForceUpdateCanvases();
                     File.WriteAllBytes(Path.Combine(folder, file + ".png"), Render(camera, rt));
                     report.AppendLine($"• {file}: {product.Name} ({product.Id})");
+                    if (kids.Count == 1) report.AppendLine("    " + notes[notes.Count - 1]);
                 }
                 finally
                 {
@@ -407,12 +411,20 @@ public static class StoreArt
     /// where it's put; then measured from the posed mesh, and sized and placed.
     /// </summary>
     private static GameObject Kid(Camera camera, GameObject prefab, Vector2 at, float height, float turn, RuntimeAnimatorController controller, float flipSeconds)
+        => Kid(camera, prefab, at, height, turn, controller, flipSeconds, out _);
+
+    private static GameObject Kid(Camera camera, GameObject prefab, Vector2 at, float height, float turn, RuntimeAnimatorController controller, float flipSeconds, out string note)
     {
         var kid = Copy(prefab, camera.transform.parent);
         kid.transform.localPosition = Vector3.zero;
         kid.transform.rotation = Quaternion.Euler(0f, 180f + turn, 0f);
-        Pose(kid, controller, flipSeconds);
+        string posed = Pose(kid, controller, flipSeconds);
         var bounds = VisibleBounds(kid);
+        var renderers = kid.GetComponentsInChildren<Renderer>().Where(r => r.enabled && !(r is ParticleSystemRenderer)).ToList();
+        var pink = renderers.SelectMany(r => r.sharedMaterials).Where(m => m == null || m.shader == null || !m.shader.name.StartsWith("Universal Render Pipeline"))
+            .Select(m => m == null ? "(none)" : m.shader.name).Distinct().ToList();
+        note = $"{prefab.name}: {posed}; {renderers.Count} renderers; posed size {bounds.size.x:0.##} x {bounds.size.y:0.##} x {bounds.size.z:0.##}" +
+               (pink.Count > 0 ? $"; non-URP shaders: {string.Join(", ", pink)}" : string.Empty);
         float scale = height * VisibleHeight(camera, KidDepth) / Mathf.Max(0.01f, bounds.size.y);
         kid.transform.localScale *= scale;
         bounds = VisibleBounds(kid);
@@ -425,10 +437,13 @@ public static class StoreArt
     private static readonly int FlipId = Animator.StringToHash("Flip");
     private static readonly int MotionSpeedId = Animator.StringToHash("MotionSpeed");
 
-    private static void Pose(GameObject kid, RuntimeAnimatorController controller, float flipSeconds)
+    private static string Pose(GameObject kid, RuntimeAnimatorController controller, float flipSeconds)
     {
         var animator = kid.GetComponentInChildren<Animator>(true);
-        if (controller == null || animator == null || animator.avatar == null || !animator.avatar.isHuman) return;
+        if (controller == null) return "not posed: the Starter Assets controller is missing";
+        if (animator == null) return "not posed: no Animator";
+        if (animator.avatar == null) return $"not posed: the Animator on {animator.name} has no avatar";
+        if (!animator.avatar.isHuman) return $"not posed: {animator.avatar.name} isn't a humanoid avatar";
         animator.enabled = true;
         animator.runtimeAnimatorController = controller;
         animator.applyRootMotion = false;
@@ -442,6 +457,7 @@ public static class StoreArt
         // Step through the flip in small steps (one big step can skip the transition).
         for (float t = 0f; t < flipSeconds; t += 1f / 60f) animator.Update(1f / 60f);
         // Left enabled: nothing ticks an Animator in edit mode, so the pose holds for the render.
+        return $"posed with {animator.avatar.name} on {animator.name}";
     }
 
     // ---------- Helpers ----------
