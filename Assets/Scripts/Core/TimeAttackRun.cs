@@ -26,12 +26,12 @@ namespace HouseFlippin.Core
         // Distinct objects flipped this run, by house number.
         private readonly Dictionary<int, HashSet<int>> _flipped = new Dictionary<int, HashSet<int>>();
 
-        public void Start(float seconds = DefaultSeconds)
+        public void Start(float seconds = DefaultSeconds, int startStage = 0)
         {
             if (seconds <= 0f || float.IsNaN(seconds) || float.IsInfinity(seconds)) seconds = DefaultSeconds;
             Score = 0;
             Flips = 0;
-            Stage = 0;
+            Stage = Math.Max(0, startStage);
             _flipped.Clear();
             IsOver = false;
             Timer.Start(seconds);
@@ -92,6 +92,38 @@ namespace HouseFlippin.Core
             if (save == null || Score <= save.BestTimeAttack) return false;
             save.BestTimeAttack = Score;
             return true;
+        }
+
+        /// <summary>
+        /// Records the run for its mode: the Time Attack or Frenzy best (ranked runs only), or the day's Daily
+        /// Challenge (score, goal and streak). Returns true for a new best.
+        /// </summary>
+        public bool Record(SaveData save, RunRules rules)
+        {
+            if (save == null || rules == null) return false;
+            switch (rules.Mode)
+            {
+                case RunMode.Daily:
+                    return save.RecordDaily(rules.Day, Score, rules.FlipGoal > 0 && Flips >= rules.FlipGoal);
+                case RunMode.Frenzy:
+                    if (!rules.Ranked || Score <= save.BestFrenzy) return false;
+                    save.BestFrenzy = Score;
+                    return true;
+                default:
+                    return rules.Ranked && RecordBest(save);
+            }
+        }
+
+        /// <summary>The best score to compare this run with.</summary>
+        public static long BestFor(SaveData save, RunRules rules)
+        {
+            if (save == null || rules == null) return 0;
+            switch (rules.Mode)
+            {
+                case RunMode.Daily: return save.DailyDay == rules.Day ? save.DailyBest : 0;
+                case RunMode.Frenzy: return save.BestFrenzy;
+                default: return save.BestTimeAttack;
+            }
         }
     }
 }

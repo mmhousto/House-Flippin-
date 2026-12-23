@@ -43,6 +43,8 @@ public class GameHud : MonoBehaviour
     private Coroutine cardRoutine;
     private int lastTimerSecond = -1;
 
+    private StarRow cardStars;
+
     public static GameHud Create()
     {
         var root = new GameObject("Game HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -115,6 +117,9 @@ public class GameHud : MonoBehaviour
         cardFooter = NewText("Footer", card, 30, TextAlignmentOptions.Center);
         Anchor(cardFooter.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(860f, 60f), new Vector2(0.5f, 0f));
         cardFooter.color = new Color(1f, 1f, 1f, 0.75f);
+        cardStars = StarRow.Create(card, 64f);
+        Anchor((RectTransform)cardStars.transform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), ((RectTransform)cardStars.transform).sizeDelta, new Vector2(0.5f, 1f));
+        cardStars.gameObject.SetActive(false);
         card.gameObject.SetActive(false);
     }
 
@@ -282,14 +287,23 @@ public class GameHud : MonoBehaviour
 
     // ---------- Cards ----------
 
-    public void ShowStageClear(string stageName, float seconds, int fromLevel, int toLevel, int stageXp, int timeBonusXp)
+    /// <param name="stars">Stars for this clear (0 = the stage has none).</param>
+    /// <param name="starNote">A line about the stars: a new best, or what the next star needs.</param>
+    public void ShowStageClear(string stageName, float seconds, int fromLevel, int toLevel, int stageXp, int timeBonusXp, int stars = 0, string starNote = null)
     {
         string levels = toLevel > fromLevel ? $"Lv {fromLevel}  >  <color=#FFD133>Lv {toLevel}</color>" : $"Lv {toLevel}";
         string bonus = timeBonusXp > 0 ? $"   Time bonus +{timeBonusXp} XP" : string.Empty;
+        string note = string.IsNullOrEmpty(starNote) ? string.Empty : $"\n<size=30><color=#FFD133>{starNote}</color></size>";
         ShowCard("LEVEL UP!",
-            $"{levels}\n<size=34>{stageName} cleared in {HouseFlippin.Core.LevelTimer.Format(seconds)}\nStage bonus +{stageXp} XP{bonus}</size>",
-            string.Empty);
+            $"{levels}\n<size=34>{stageName} cleared in {HouseFlippin.Core.LevelTimer.Format(seconds)}\nStage bonus +{stageXp} XP{bonus}</size>{note}",
+            stars > 0 ? HouseFlippin.Core.StageStars.Describe(stars) : string.Empty);
         cardTitle.color = new Color(1f, 0.82f, 0.2f);
+        if (stars > 0)
+        {
+            cardStars.Set(stars);
+            cardStars.gameObject.SetActive(true);
+            cardBody.rectTransform.anchoredPosition = new Vector2(0f, -50f);
+        }
     }
 
     public void ShowTimeUp(string retryPrompt)
@@ -305,13 +319,15 @@ public class GameHud : MonoBehaviour
             footer);
     }
 
-    public void ShowTimeAttackResult(long score, int flips, int playerLevel, long previousBest, bool newBest, string footer)
+    /// <param name="extra">Extra lines under the score (Daily goal and streak, or why the run doesn't count).</param>
+    public void ShowTimeAttackResult(long score, int flips, int playerLevel, long previousBest, bool newBest, string footer, string extra = null)
     {
         string best = newBest
             ? (previousBest > 0 ? $"<color=#FFD133>New best!</color>  (was {previousBest:N0})" : "<color=#FFD133>New best!</color>")
-            : $"Best {previousBest:N0}";
+            : previousBest > 0 ? $"Best {previousBest:N0}" : string.Empty;
+        string lines = string.IsNullOrEmpty(extra) ? string.Empty : "\n" + extra;
         ShowCard("TIME!",
-            $"Score {score:N0}\n<size=34>{flips} flips, reached Lv {playerLevel}\n{best}</size>",
+            $"Score {score:N0}\n<size=34>{flips} flips, reached Lv {playerLevel}\n{best}{lines}</size>",
             footer);
         cardTitle.color = new Color(1f, 0.82f, 0.2f);
     }
@@ -325,6 +341,8 @@ public class GameHud : MonoBehaviour
 
     private void ShowCard(string title, string body, string footer)
     {
+        cardStars.gameObject.SetActive(false);
+        cardBody.rectTransform.anchoredPosition = new Vector2(0f, -10f);
         cardTitle.text = title;
         cardTitle.color = Color.white;
         cardBody.text = body;

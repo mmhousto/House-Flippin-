@@ -156,7 +156,9 @@ public class FrontEnd : MonoBehaviour
         var column = Column(panel, "PLAY");
         Action again = () => ShowPlay(back);
         var story = AddButton(column, "Story Mode", () => ShowStory(again));
+        AddButton(column, "Daily Challenge", () => ShowDaily(again));
         AddButton(column, "Time Attack", () => ShowTimeAttack(again));
+        AddButton(column, "Frenzy", () => ShowFrenzy(again));
         AddButton(column, "Back", back);
         Open(panel, back, story);
     }
@@ -224,27 +226,189 @@ public class FrontEnd : MonoBehaviour
                 pick, () => ShowStory(back));
         });
         first ??= newGame;
+        if (save.HasProgress) AddButton(column, $"Stages  <size=70%>({save.TotalStars} / {StageStars.Possible(Stages())} stars)</size>", () => ShowStages(() => ShowStory(back), ContinueStage(save)));
         AddButton(column, "Back", back);
         Open(panel, back, first);
+    }
+
+    private LevelDefinition[] Stages()
+    {
+        var stages = new LevelDefinition[stageCount];
+        for (int i = 0; i < stageCount; i++) stages[i] = stageAt(i);
+        return stages;
+    }
+
+    /// <summary>
+    /// Replay any stage you've reached, from its checkpoint, for a better time and more stars. One star for a
+    /// clear, two with a quarter of the time left, three with half.
+    /// </summary>
+    private void ShowStages(Action back, int index)
+    {
+        var save = SaveStore.Save;
+        var playable = new List<int>();
+        for (int i = 0; i < stageCount; i++)
+            if (StageStars.HasStars(stageAt(i)) && save.IsUnlocked(i)) playable.Add(i);
+        if (playable.Count == 0) { back(); return; }
+        int at = playable.IndexOf(index);
+        if (at < 0) at = 0;
+        int count = playable.Count;
+        int stage = playable[at];
+        var level = stageAt(stage);
+
+        var panel = NewScreen("Stages", true);
+        var column = Column(panel, "STAGES");
+        Action<int> step = d => ShowStages(back, playable[((at + d) % count + count) % count]);
+        var stepper = Stepper(column, $"Level {stage + 1}: {SafeName(level.Name)}", $"{at + 1} / {count}", step);
+
+        int stars = save.StarsFor(stage);
+        StarRow.Create(column, 84f).Set(stars);
+        float best = save.BestTime(stage);
+        var info = NewText("Info", column, 30, TextAlignmentOptions.Center);
+        string next = stars < StageStars.Max
+            ? $"\n<size=85%><color=#FFFFFFAA>{StageStars.Describe(stars)}. {stars + 1} stars: clear it in {LevelTimer.Format(StageStars.TimeFor(level, stars + 1))}</color></size>"
+            : $"\n<size=85%><color=#FFD133>{StageStars.Describe(stars)}. Perfect!</color></size>";
+        info.text = $"{SafeName(level.Objective)}\nBest time  <color=#FFD133>{(best > 0f ? LevelTimer.Format(best) : "--:--")}</color>  of {LevelTimer.Format(level.TimeLimitSeconds)}{next}";
+        info.textWrappingMode = TextWrappingModes.Normal;
+        Size(info, 780f, 200f);
+
+        var total = NewText("Total", column, 28, TextAlignmentOptions.Center);
+        total.text = $"Stars  <color=#FFD133>{save.TotalStars} / {StageStars.Possible(Stages())}</color>{NextTwistHint(save.TotalStars)}";
+        total.textWrappingMode = TextWrappingModes.Normal;
+        Size(total, 780f, 90f);
+
+        AddButton(column, "Play", () => GameFlow.Play(stage, true));
+        AddButton(column, "Back", back);
+        pageStep = step;
+        Open(panel, back, stepper);
+    }
+
+    private static string NextTwistHint(int stars)
+    {
+        foreach (var twist in Twists.All)
+            if (stars < twist.StarsToUnlock)
+                return $"\n<size=85%><color=#FFFFFFAA>{twist.StarsToUnlock} stars unlocks the {twist.Name} twist</color></size>";
+        return "\n<size=85%><color=#FFFFFFAA>Every twist unlocked!</color></size>";
     }
 
     /// <summary>Time Attack: the whole town, a few minutes, as many points as you can.</summary>
     private void ShowTimeAttack(Action back)
     {
         var save = SaveStore.Save;
-        var panel = NewScreen("Time Attack", true);
-        var column = Column(panel, "TIME ATTACK");
         float seconds = GameManager.Instance != null ? GameManager.Instance.timeAttackSeconds : TimeAttackRun.DefaultSeconds;
-        var about = NewText("About", column, 28, TextAlignmentOptions.Center);
-        about.text = $"Start at Lv 1 with every house unlocked.\nFlip as much as you can in {LevelTimer.Format(seconds)}. Combos score more!";
-        about.color = new Color(1f, 1f, 1f, 0.75f);
-        Size(about, 760f, 90f);
-        var best = NewText("Best", column, 36, TextAlignmentOptions.Center);
-        best.text = save.BestTimeAttack > 0 ? $"Best score  <color=#FFD133>{save.BestTimeAttack:N0}</color>" : "No score yet";
-        Size(best, 760f, 60f);
-        var start = AddButton(column, "Start", GameFlow.TimeAttack);
+        ShowRunScreen("TIME ATTACK", back, () => ShowTimeAttack(back),
+            $"Start at Lv 1 with every house unlocked.\nFlip as much as you can in {LevelTimer.Format(seconds)}. Combos score more!",
+            save.BestTimeAttack, twists => RunRules.TimeAttack(seconds, twists));
+    }
+
+    /// <summary>Frenzy: start bigger at Level 4, two minutes, and flipped buildings come back.</summary>
+    private void ShowFrenzy(Action back)
+    {
+        ShowRunScreen("FRENZY", back, () => ShowFrenzy(back),
+            $"Start at Level {RunRules.FrenzyStartStage + 1}, Lv {RunRules.FrenzyStartLevel}. {LevelTimer.Format(RunRules.FrenzySeconds)} on the clock.\nFlipped buildings come back after {RunRules.RespawnSeconds:0} seconds, so keep flipping!",
+            SaveStore.Save.BestFrenzy, RunRules.Frenzy);
+    }
+
+    /// <summary>The Time Attack and Frenzy screen: what it is, the best score, the twists and Start.</summary>
+    private void ShowRunScreen(string heading, Action back, Action again, string about, long best, Func<Twist, RunRules> rules)
+    {
+        var settings = SaveStore.Settings;
+        var save = SaveStore.Save;
+        var twists = Twists.Unlocked(settings.Twists, save.TotalStars);
+        var panel = NewScreen(heading, true);
+        var column = Column(panel, heading);
+        var aboutText = NewText("About", column, 28, TextAlignmentOptions.Center);
+        aboutText.text = about;
+        aboutText.color = new Color(1f, 1f, 1f, 0.75f);
+        aboutText.textWrappingMode = TextWrappingModes.Normal;
+        Size(aboutText, 780f, 110f);
+        var bestText = NewText("Best", column, 36, TextAlignmentOptions.Center);
+        bestText.text = best > 0 ? $"Best score  <color=#FFD133>{best:N0}</color>" : "No score yet";
+        Size(bestText, 760f, 60f);
+        var start = AddButton(column, "Start", () => GameFlow.Run(rules(twists)));
+        bool anyUnlocked = Twists.Unlocked((Twist)~0, save.TotalStars) != Twist.None;
+        var twistButton = AddButton(column, $"Twists: <color=#FFD133>{Twists.Label(twists)}</color>", () => ShowTwists(again));
+        if (!anyUnlocked)
+        {
+            twistButton.interactable = false;
+            twistButton.GetComponentInChildren<TextMeshProUGUI>().text = $"<color=#FFFFFF88>Twists: earn {Twists.All[0].StarsToUnlock} stars in Story Mode</color>";
+        }
+        if (twists != Twist.None)
+        {
+            var note = NewText("Note", column, 24, TextAlignmentOptions.Center);
+            note.text = "<color=#FFFFFFAA>Runs with twists are just for fun: no best score or leaderboard.</color>";
+            Size(note, 780f, 40f);
+        }
         AddButton(column, "Back", back);
         Open(panel, back, start);
+    }
+
+    /// <summary>Turn twists on and off. Locked ones say how many stars they need.</summary>
+    private void ShowTwists(Action back)
+    {
+        var settings = SaveStore.Settings;
+        int stars = SaveStore.Save.TotalStars;
+        var panel = NewScreen("Twists", true);
+        var column = CompactColumn(panel, "TWISTS");
+        Selectable first = null;
+        foreach (var def in Twists.All)
+        {
+            var twist = def.Twist;
+            if (!Twists.IsUnlocked(twist, stars))
+            {
+                var locked = AddButton(column, $"<color=#FFFFFF88>{def.Name}  <size=70%>({def.StarsToUnlock} stars, you have {stars})</size></color>", null);
+                locked.interactable = false;
+                continue;
+            }
+            var toggle = AddToggle(column, def.Name, (settings.Twists & twist) != 0, on =>
+            {
+                settings.Twists = on ? settings.Twists | twist : settings.Twists & ~twist;
+                SaveStore.WriteSettings();
+            });
+            first ??= toggle;
+        }
+        var about = NewText("About", column, 24, TextAlignmentOptions.Center);
+        about.text = "<color=#FFFFFFAA>" + string.Join("\n", Array.ConvertAll(Twists.All, t => $"{t.Name}: {t.Description}")) + "</color>";
+        about.textWrappingMode = TextWrappingModes.Normal;
+        Size(about, 780f, 170f);
+        var backButton = AddButton(column, "Back", back);
+        Open(panel, back, first ?? backButton);
+    }
+
+    /// <summary>The Daily Challenge: today's rules, the goal, your streak and today's best.</summary>
+    private void ShowDaily(Action back)
+    {
+        var save = SaveStore.Save;
+        var now = DateTime.UtcNow;
+        int today = DailyChallenge.DayNumber(now);
+        var rules = DailyChallenge.For(today);
+        var start = stageAt(Mathf.Clamp(rules.StartStage, 0, Mathf.Max(0, stageCount - 1)));
+
+        var panel = NewScreen("Daily Challenge", true);
+        var column = Column(panel, "DAILY CHALLENGE");
+        var about = NewText("About", column, 30, TextAlignmentOptions.Center);
+        about.text =
+            $"<color=#FFFFFFAA>{DailyChallenge.DateOf(today):d MMMM yyyy}</color>\n" +
+            $"Start at Level {rules.StartStage + 1}{(start != null ? ": " + SafeName(start.Name) : "")}, Lv {rules.StartLevel}\n" +
+            $"Twist: <color=#FFD133>{Twists.Label(rules.Twists)}</color>\n" +
+            $"Goal: flip <color=#FFD133>{rules.FlipGoal}</color> things in {LevelTimer.Format(rules.Seconds)}";
+        about.textWrappingMode = TextWrappingModes.Normal;
+        Size(about, 780f, 200f);
+
+        bool playedToday = save.DailyDay == today;
+        int streak = save.CurrentDailyStreak(today);
+        var status = NewText("Status", column, 28, TextAlignmentOptions.Center);
+        string todayLine = playedToday
+            ? $"Today's best  <color=#FFD133>{save.DailyBest:N0}</color>{(save.DailyGoalMet ? "   <color=#7CFC00>Goal beaten!</color>" : "")}"
+            : "Not played yet today";
+        var left = DailyChallenge.DateOf(today + 1) - now;
+        status.text = $"{todayLine}\nStreak  <color=#FFD133>{streak} day{(streak == 1 ? "" : "s")}</color>   <size=80%><color=#FFFFFFAA>(best {save.BestDailyStreak})</color></size>\n" +
+                      $"<size=80%><color=#FFFFFFAA>New challenge in {(int)left.TotalHours}h {left.Minutes:00}m</color></size>";
+        status.textWrappingMode = TextWrappingModes.Normal;
+        Size(status, 780f, 150f);
+
+        var play = AddButton(column, playedToday ? "Play Again" : "Play", () => GameFlow.Run(rules));
+        AddButton(column, "Back", back);
+        Open(panel, back, play);
     }
 
     public void ShowPause(Action restartStage, Action mainMenu)
@@ -925,7 +1089,7 @@ public class FrontEnd : MonoBehaviour
         var column = Column(panel, "STATS");
 
         // Two aligned columns (label, value) so nothing runs into the heading or the Back button.
-        var summary = NewText("Summary", column, 32, TextAlignmentOptions.Left);
+        var summary = NewText("Summary", column, 28, TextAlignmentOptions.Left);
         var lines = new System.Text.StringBuilder();
         void Line(string label, string value) => lines.AppendLine($"{label}<pos=58%>{value}");
         Line("Highest level", $"<color=#FFD133>Lv {save.PlayerLevel}</color>");
@@ -933,9 +1097,12 @@ public class FrontEnd : MonoBehaviour
         Line("Things flipped", $"{save.TotalFlips:N0}");
         Line("Best combo", save.BestCombo > 0 ? $"x{save.BestCombo}" : "-");
         Line("Time Attack best", save.BestTimeAttack > 0 ? $"{save.BestTimeAttack:N0}" : "-");
+        Line("Frenzy best", save.BestFrenzy > 0 ? $"{save.BestFrenzy:N0}" : "-");
+        Line("Stars", $"<color=#FFD133>{save.TotalStars}</color> / {StageStars.Possible(Stages())}");
+        Line("Daily streak", $"{save.CurrentDailyStreak(DailyChallenge.DayNumber(DateTime.UtcNow))}  <size=80%>(best {save.BestDailyStreak}, {save.DailyGoals} goals)</size>");
         Line("Story finished", save.Finished ? "Yes!" : "Not yet");
         summary.text = lines.ToString().TrimEnd();
-        Size(summary, 760f, 270f);
+        Size(summary, 760f, 330f);
 
         var heading = NewText("Best times", column, 30, TextAlignmentOptions.Left);
         heading.text = "<b>Best times</b>";

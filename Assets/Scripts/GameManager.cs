@@ -76,10 +76,28 @@ public class GameManager : MonoBehaviour
     private PlayerInput playerInput;
     private GameObject followCamera;
     private TimeAttackRun timeAttack;
+    private RunRules runRules;
     private Vector3 timeAttackSpawn;
 
-    /// <summary>True during a Time Attack run (rather than story mode).</summary>
+    /// <summary>Flipped buildings waiting to go back where they stood (Frenzy and the Daily Challenge).</summary>
+    private readonly System.Collections.Generic.List<(Flippable flippable, float at)> respawns = new System.Collections.Generic.List<(Flippable, float)>();
+
+    /// <summary>True during a timed run (Time Attack, Frenzy or the Daily Challenge) rather than story mode.</summary>
     public bool IsTimeAttack => timeAttack != null;
+
+    /// <summary>The rules of the timed run being played, or null in Story Mode.</summary>
+    public RunRules Run => runRules;
+
+    /// <summary>The story stages in order.</summary>
+    public LevelDefinition[] Stages
+    {
+        get
+        {
+            var stages = new LevelDefinition[session.LevelCount];
+            for (int i = 0; i < stages.Length; i++) stages[i] = session.LevelAt(i);
+            return stages;
+        }
+    }
 
     public GameSession Session => session;
 
@@ -120,13 +138,17 @@ public class GameManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (instance == this) RunTwists.ResetAll();
         AchievementService.Unlocked -= OnAchievement;
         if (instance == this) instance = null;
     }
 
     private void Start()
     {
+        RunTwists.ResetAll();
         FindPlayer();
+        // Saves from before stars existed get them from their best times.
+        StageStars.Refresh(SaveStore.Save, Stages);
         ControlBindings.Load();
         SaveStore.ApplySettings();
         ObjectiveMarker.Create(this);
@@ -205,21 +227,57 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void BeginTimeAttack()
     {
+        runRules = GameFlow.NextRun ?? RunRules.TimeAttack(timeAttackSeconds, Twist.None);
         timeAttack = new TimeAttackRun();
         if (housesFlipped != null)
             for (int i = 0; i < housesFlipped.Length; i++) housesFlipped[i] = true;
         Flippable.RefreshLocks();
 
-        // Start in the house like Story Mode: the player stays where the scene puts them.
+        // Time Attack starts in the house like Story Mode; Frenzy and some dailies start further on, bigger.
+        int startStage = Mathf.Clamp(runRules.StartStage, 0, Mathf.Max(0, session.LevelCount - 2));
+        int extraLevels = runRules.ExtraLevels;
+        if (extraLevels > 0)
+        {
+            progression.Restore(1 + extraLevels, 0, 0);
+            if (Flipper != null) Flipper.ApplyLevelsInstant(extraLevels);
+        }
+        if (startStage > 0 && startStage < spawnPoints.Length && spawnPoints[startStage] != null)
+            MovePlayer(spawnPoints[startStage].position + Vector3.up * 0.5f);
         timeAttackSpawn = player != null ? player.position : Vector3.zero;
         levelStartPosition = timeAttackSpawn;
+        RunTwists.Apply(runRules.Twists, player);
 
         CloseMenu();
         Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, true);
-        timeAttack.Start(timeAttackSeconds);
+        timeAttack.Start(runRules.Seconds, startStage);
         SetTimeAttackStage(true);
         Hud.SetObjective(TimeAttackObjective(), 0, 0);
-        Hud.ShowLevelBanner("Time Attack", $"Flip as much as you can in {LevelTimer.Format(timeAttack.Timer.TimeLimit)}!");
+        string twists = runRules.Twists != Twist.None ? $"\n<size=80%><color=#FFD133>{Twists.Label(runRules.Twists)}</color></size>" : string.Empty;
+        string goal = runRules.FlipGoal > 0 ? $"Flip {runRules.FlipGoal} things in {LevelTimer.Format(runRules.Seconds)}!" : $"Flip as much as you can in {LevelTimer.Format(runRules.Seconds)}!";
+        Hud.ShowLevelBanner(runRules.Title, goal + twists);
+    }
+
+    /// <summary>Frenzy and the Daily Challenge: flipped things go back where they stood after a while.</summary>
+    private void UpdateRespawns()
+    {
+        if (respawns.Count == 0 || !timeAttack.IsRunning) return;
+        float now = Time.time;
+        float radius = 1f;
+        if (player != null)
+        {
+            var controller = player.GetComponent<CharacterController>();
+            if (controller != null) radius = controller.radius * Mathf.Abs(player.lossyScale.x);
+        }
+        for (int i = respawns.Count - 1; i >= 0; i--)
+        {
+            var (flippable, at) = respawns[i];
+            if (flippable == null) { respawns.RemoveAt(i); continue; }
+            if (now < at) continue;
+            // Not on top of the player: try again in a moment.
+            if (player != null && flippable.HomeBlocked(player.position, radius)) { respawns[i] = (flippable, now + 2f); continue; }
+            respawns.RemoveAt(i);
+            flippable.ReturnHome();
+        }
     }
 
     /// <summary>Points the camera, room cameras and fall-reset spot at the stage the run has reached.</summary>
@@ -235,9 +293,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Called for every Time Attack flip: clearing a stage's goal moves on and levels up, as in Story Mode.</summary>
     private void TimeAttackHouseFlipped(Flippable flippable, int id)
     {
-        var stages = new LevelDefinition[session.LevelCount];
-        for (int i = 0; i < stages.Length; i++) stages[i] = session.LevelAt(i);
-        int cleared = timeAttack.RegisterHouse(flippable.houseNumber, id, stages);
+        int cleared = timeAttack.RegisterHouse(flippable.houseNumber, id, Stages);
         if (cleared <= 0) return;
 
         int fromLevel = progression.Level;
@@ -251,24 +307,50 @@ public class GameManager : MonoBehaviour
 
     private string TimeAttackObjective()
     {
-        long best = SaveStore.Save.BestTimeAttack;
-        return $"Score <color=#FFD133>{timeAttack.Score:N0}</color>" + (best > 0 ? $"   <size=75%>Best {best:N0}</size>" : string.Empty);
+        long best = runRules.Ranked ? TimeAttackRun.BestFor(SaveStore.Save, runRules) : 0;
+        string text = $"Score <color=#FFD133>{timeAttack.Score:N0}</color>" + (best > 0 ? $"   <size=75%>Best {best:N0}</size>" : string.Empty);
+        if (runRules.FlipGoal > 0)
+        {
+            bool met = timeAttack.Flips >= runRules.FlipGoal;
+            text += met
+                ? $"\n<color=#7CFC00>[X]  Goal: {runRules.FlipGoal} flips</color>"
+                : $"\n[  ]  Goal: {timeAttack.Flips} / {runRules.FlipGoal} flips";
+        }
+        return text;
     }
 
     private void EndTimeAttack()
     {
         var save = SaveStore.Save;
-        long previousBest = save.BestTimeAttack;
-        bool newBest = timeAttack.RecordBest(save);
+        long previousBest = runRules.Ranked ? TimeAttackRun.BestFor(save, runRules) : 0;
+        bool goalWasMet = runRules.Mode == RunMode.Daily && save.DailyDay == runRules.Day && save.DailyGoalMet;
+        bool newBest = timeAttack.Record(save, runRules);
         NoteLevel();
         SaveStore.WriteSave();
-        LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.TimeAttack, timeAttack.Score);
+        int today = DailyChallenge.DayNumber(System.DateTime.UtcNow);
+        // A daily played past midnight is the old day's: it would land on the new day's board.
+        if (runRules.Ranked && (runRules.Mode != RunMode.Daily || runRules.Day == today))
+            LeaderboardService.Submit(runRules.LeaderboardId, timeAttack.Score);
         LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.TotalFlips, save.TotalFlips);
+        AchievementService.Check();
         TimeController.Instance.Paused = true;
         Juice?.PlaySuccess();
+
+        string extra;
+        if (runRules.Mode == RunMode.Daily)
+        {
+            bool met = timeAttack.Flips >= runRules.FlipGoal;
+            extra = (met ? $"<color=#7CFC00>Goal beaten!</color>" : $"Goal: {runRules.FlipGoal} flips") +
+                    $"   Streak: {save.CurrentDailyStreak(today)} day{(save.CurrentDailyStreak(today) == 1 ? "" : "s")}";
+            if (met && !goalWasMet) Hud.ShowHint("<color=#FFD133>Daily goal beaten!</color> Come back tomorrow for a new one.", 3f);
+        }
+        else
+        {
+            extra = runRules.Ranked ? null : $"<color=#FFFFFFAA>{Twists.Label(runRules.Twists)}: just for fun, no best or leaderboard</color>";
+        }
         var device = InputGlyphs.Current;
         Hud.ShowTimeAttackResult(timeAttack.Score, timeAttack.Flips, progression.Level, previousBest, newBest,
-            $"{ButtonGlyphs.Retry(device)}: play again          {ButtonGlyphs.Pause(device)}: main menu");
+            $"{ButtonGlyphs.Retry(device)}: play again          {ButtonGlyphs.Pause(device)}: main menu", extra);
     }
 
     // ---------- Cameras ----------
@@ -336,7 +418,7 @@ public class GameManager : MonoBehaviour
         TimeController.Instance.Paused = true;
         SetPlayerControl(false);
         frontEnd.ShowPause(
-            IsTimeAttack ? (System.Action)GameFlow.TimeAttack : () => GameFlow.Play(session.LevelIndex, true),
+            IsTimeAttack ? (System.Action)GameFlow.RunAgain : () => GameFlow.Play(session.LevelIndex, true),
             GameFlow.ToMainMenu);
     }
 
@@ -427,6 +509,7 @@ public class GameManager : MonoBehaviour
         if (IsTimeAttack)
         {
             if (timeAttack.Tick(Time.deltaTime)) EndTimeAttack();
+            UpdateRespawns();
             if (Hud.SetTimer(timeAttack.IsRunning || timeAttack.IsOver ? timeAttack.Timer.Remaining : float.PositiveInfinity))
                 Juice?.PlayTick();
         }
@@ -479,6 +562,13 @@ public class GameManager : MonoBehaviour
         {
             id = flipIds.Count;
             flipIds[flippable] = id;
+        }
+
+        RunTwists.OnLaunched(flippable);
+        if (IsTimeAttack && timeAttack.IsRunning && runRules.RespawnAfter > 0f)
+        {
+            respawns.RemoveAll(r => r.flippable == flippable);
+            respawns.Add((flippable, Time.time + runRules.RespawnAfter));
         }
 
         bool scoring = IsTimeAttack ? timeAttack.IsRunning : session.State == SessionState.Playing || session.State == SessionState.LevelComplete;
@@ -555,7 +645,13 @@ public class GameManager : MonoBehaviour
             int stageXp = progression.FillToNextLevel();
             int timeBonus = FlipScoring.TimeBonus(result.SecondsLeft);
             progression.AddXp(timeBonus);
-            Hud.ShowStageClear(session.CurrentLevel.Name, result.Seconds, fromLevel, progression.Level, stageXp, timeBonus);
+            var saveNow = SaveStore.Save;
+            int stars = StageStars.For(session.CurrentLevel, result.Seconds);
+            int starsBefore = saveNow.TotalStars;
+            string starNote = StarNote(session.CurrentLevel, result.LevelIndex, stars, saveNow);
+            saveNow.RecordStars(result.LevelIndex, stars);
+            Hud.ShowStageClear(session.CurrentLevel.Name, result.Seconds, fromLevel, progression.Level, stageXp, timeBonus, stars, starNote);
+            AnnounceTwistUnlocks(starsBefore, saveNow.TotalStars);
             Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, false);
             Juice?.PlaySuccess();
             if (progression.Level > fromLevel && Flipper != null) Flipper.LevelUp(progression.Level - fromLevel);
@@ -573,6 +669,25 @@ public class GameManager : MonoBehaviour
             OnLevelStarted(false);
         }
         showingResult = false;
+    }
+
+    /// <summary>A line for the stage-clear card: more stars than before, or how fast the next star needs.</summary>
+    private static string StarNote(LevelDefinition stage, int index, int stars, SaveData save)
+    {
+        if (stars <= 0) return null;
+        int before = save.StarsFor(index);
+        if (stars > before && before > 0) return "New star record!";
+        if (stars >= StageStars.Max) return null;
+        float next = StageStars.TimeFor(stage, Mathf.Max(stars, before) + 1);
+        return next > 0f ? $"Clear it in {LevelTimer.Format(next)} for {Mathf.Max(stars, before) + 1} stars" : null;
+    }
+
+    /// <summary>Says which twists the new stars unlocked.</summary>
+    private void AnnounceTwistUnlocks(int starsBefore, int starsNow)
+    {
+        foreach (var twist in Twists.All)
+            if (starsBefore < twist.StarsToUnlock && starsNow >= twist.StarsToUnlock)
+                Hud.ShowHint($"<color=#FFD133>Twist unlocked:</color> {twist.Name}\n<size=75%>Try it in Time Attack or Frenzy.</size>", 3.5f);
     }
 
     private void OnLevelStarted(bool first)
@@ -674,7 +789,7 @@ public class GameManager : MonoBehaviour
         if (IsTimeAttack)
         {
             if (!timeAttack.IsOver) return;
-            if (retry) GameFlow.TimeAttack();
+            if (retry) GameFlow.RunAgain();
             else if (menu) GameFlow.ToMainMenu();
             return;
         }

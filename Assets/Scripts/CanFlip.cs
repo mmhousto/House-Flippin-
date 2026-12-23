@@ -125,6 +125,9 @@ public class CanFlip : MonoBehaviour
 
     [SerializeField]
     private float flipForce = 500f;
+
+    /// <summary>Twists (see <see cref="RunTwists"/>): flip force, and how much each level adds to speed and jump.</summary>
+    public static float ForceScale = 1f, SpeedScale = 1f, JumpScale = 1f;
     [SerializeField]
     private float flipRadius = 5f;
 
@@ -182,9 +185,9 @@ public class CanFlip : MonoBehaviour
         _rb.mass *= growth.MassMultiplier;
         flipRadius += growth.FlipRadiusStep;
         flipForce += growth.FlipForceStep;
-        _playerController.MoveSpeed += growth.MoveSpeedStep;
-        _playerController.SprintSpeed += growth.SprintSpeedStep;
-        _playerController.JumpHeight += growth.JumpHeightStep;
+        _playerController.MoveSpeed += growth.MoveSpeedStep * SpeedScale;
+        _playerController.SprintSpeed += growth.SprintSpeedStep * SpeedScale;
+        _playerController.JumpHeight += growth.JumpHeightStep * JumpScale;
     }
 
     // ---------- What to flip ----------
@@ -337,7 +340,7 @@ public class CanFlip : MonoBehaviour
         if (big) IgnoreFences(house);
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.isKinematic = false;
-        rb.AddExplosionForce(flipForce * flippable.launchScale, flippable.explosionPoint.position, flipRadius);
+        rb.AddExplosionForce(flipForce * ForceScale * flippable.launchScale, flippable.explosionPoint.position, flipRadius);
         Tumble(house, rb);
         flippable.EnableDisableLookAt(false);
         _juice.OnHouseLaunched(house, big);

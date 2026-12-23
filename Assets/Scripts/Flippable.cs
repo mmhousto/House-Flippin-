@@ -42,8 +42,16 @@ public class Flippable : MonoBehaviour
     /// <summary>Space round the building's outline where the player can flip it from, in meters.</summary>
     public const float MinReach = 1.5f, MaxReach = 8f;
 
+    private Vector3 homePosition;
+    private Quaternion homeRotation;
+    private bool homeKinematic;
+    private Bounds homeBounds;
+
     private void Awake()
     {
+        homePosition = transform.position;
+        homeRotation = transform.rotation;
+        homeKinematic = Body != null && Body.isKinematic;
         FitReach();
         // Interpolating costs every frame; a standing building doesn't need it. Turned on at launch.
         var body = Body;
@@ -75,6 +83,8 @@ public class Flippable : MonoBehaviour
         foreach (var c in GetComponentsInChildren<Collider>())
             if (c.enabled && !c.isTrigger) Add(c.bounds);
         if (!any) return;
+
+        homeBounds = new Bounds(transform.TransformPoint(local.center), Vector3.Scale(local.size, transform.lossyScale));
 
         foreach (var old in GetComponents<Collider>())
             if (old.isTrigger) old.enabled = false;
@@ -157,6 +167,42 @@ public class Flippable : MonoBehaviour
         TimesFlipped++;
         flipped = true;
         return before;
+    }
+
+    /// <summary>True when something is standing where this object stood (it can't come back yet).</summary>
+    public bool HomeBlocked(Vector3 point, float radius)
+    {
+        var b = homeBounds;
+        b.Expand(radius * 2f);
+        return b.size != Vector3.zero && b.Contains(point);
+    }
+
+    /// <summary>
+    /// Puts it back where it stood, still and solid, with its repeat-flip count cleared so it's worth full XP
+    /// again (Frenzy and the Daily Challenge). Also brings back things that sank in the sea.
+    /// </summary>
+    public void ReturnHome()
+    {
+        gameObject.SetActive(true);
+        var body = Body;
+        if (body != null)
+        {
+            if (!body.isKinematic)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
+            body.isKinematic = homeKinematic;
+            body.interpolation = RigidbodyInterpolation.None;
+            body.position = homePosition;
+            body.rotation = homeRotation;
+        }
+        transform.SetPositionAndRotation(homePosition, homeRotation);
+        var trunk = GetComponent<TrunkCollider>();
+        if (trunk != null) trunk.UseTrunk();
+        TimesFlipped = 0;
+        flipped = false;
+        Physics.SyncTransforms();
     }
 
     public void EnableDisableLookAt(bool newState)

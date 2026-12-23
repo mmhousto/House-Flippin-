@@ -51,6 +51,21 @@ namespace HouseFlippin.Core
         public long FlippedHouses;
         /// <summary>IDs of earned achievements (see <see cref="Achievements"/>).</summary>
         public List<string> EarnedAchievements = new List<string>();
+        /// <summary>Stars per Story Mode stage (0-3, see <see cref="StageStars"/>); only ever goes up.</summary>
+        public int[] Stars = new int[0];
+        /// <summary>Highest Frenzy score (runs without twists).</summary>
+        public long BestFrenzy;
+        /// <summary>The last day a Daily Challenge was played (<see cref="DailyChallenge.DayNumber"/>); -1 = never.</summary>
+        public int DailyDay = -1;
+        /// <summary>Best score in that day's challenge.</summary>
+        public long DailyBest;
+        /// <summary>That day's flip goal was beaten.</summary>
+        public bool DailyGoalMet;
+        /// <summary>Days in a row with a Daily Challenge played, up to <see cref="DailyDay"/>.</summary>
+        public int DailyStreak;
+        public int BestDailyStreak;
+        /// <summary>Daily Challenge goals beaten, all time.</summary>
+        public int DailyGoals;
 
         public bool HasProgress => HighestStage >= 0;
 
@@ -65,6 +80,54 @@ namespace HouseFlippin.Core
             houseNumber >= 0 && houseNumber <= MaxHouseNumber && (FlippedHouses & (1L << houseNumber)) != 0;
 
         public bool HasAchievement(string id) => EarnedAchievements.Contains(id);
+
+        public int StarsFor(int stage) => stage >= 0 && stage < Stars.Length ? Stars[stage] : 0;
+
+        public int TotalStars
+        {
+            get { int n = 0; foreach (int s in Stars) n += s; return n; }
+        }
+
+        /// <summary>Keeps the most stars earned on a stage. Returns true if it went up.</summary>
+        public bool RecordStars(int stage, int stars)
+        {
+            if (stage < 0 || stage >= MaxStages) return false;
+            stars = Math.Max(0, Math.Min(StageStars.Max, stars));
+            if (stars <= StarsFor(stage)) return false;
+            if (Stars.Length <= stage) Array.Resize(ref Stars, stage + 1);
+            Stars[stage] = stars;
+            return true;
+        }
+
+        /// <summary>The streak as it stands today: it's broken once a whole day passes without a challenge.</summary>
+        public int CurrentDailyStreak(int today) => DailyDay >= 0 && today - DailyDay <= 1 && today >= DailyDay ? DailyStreak : 0;
+
+        /// <summary>
+        /// Records a Daily Challenge run for <paramref name="day"/>: the day's best score and goal, the streak
+        /// (one more for the next day, back to 1 after a gap) and goals beaten. Returns true for the day's best.
+        /// A run for an earlier day than the last one played (a clock turned back) changes nothing.
+        /// </summary>
+        public bool RecordDaily(int day, long score, bool goalMet)
+        {
+            if (day < 0 || day < DailyDay) return false;
+            score = Math.Max(0, score);
+            if (day != DailyDay)
+            {
+                DailyStreak = DailyDay >= 0 && day == DailyDay + 1 ? DailyStreak + 1 : 1;
+                DailyDay = day;
+                DailyBest = 0;
+                DailyGoalMet = false;
+            }
+            if (DailyStreak > BestDailyStreak) BestDailyStreak = DailyStreak;
+            if (goalMet && !DailyGoalMet)
+            {
+                DailyGoalMet = true;
+                DailyGoals++;
+            }
+            if (score <= DailyBest) return false;
+            DailyBest = score;
+            return true;
+        }
 
         public void AddAchievement(string id)
         {
@@ -114,6 +177,8 @@ namespace HouseFlippin.Core
         public float Brightness;
         /// <summary>Hold the flip button for a moment instead of tapping it (fewer accidental flips).</summary>
         public bool HoldToFlip;
+        /// <summary>Twists picked for Time Attack and Frenzy (only unlocked ones are used).</summary>
+        public Twist Twists;
         /// <summary>White screen flashes on big flips. Off for players sensitive to flashing.</summary>
         public bool ScreenFlashes = true;
         /// <summary>The chosen character's ID from <see cref="CharacterCatalog"/>. Always a known ID.</summary>
@@ -147,7 +212,16 @@ namespace HouseFlippin.Core
                 .Field("bestStoryTime", save.BestStoryTime)
                 .Field("fastClear", save.FastClear)
                 .Field("flippedHouses", save.FlippedHouses)
-                .BeginArray("achievements");
+                .Field("bestFrenzy", save.BestFrenzy)
+                .Field("dailyDay", save.DailyDay)
+                .Field("dailyBest", save.DailyBest)
+                .Field("dailyGoalMet", save.DailyGoalMet)
+                .Field("dailyStreak", save.DailyStreak)
+                .Field("bestDailyStreak", save.BestDailyStreak)
+                .Field("dailyGoals", save.DailyGoals)
+                .BeginArray("stars");
+            foreach (var n in save.Stars) w.Item(n);
+            w.EndArray().BeginArray("achievements");
             foreach (var id in save.EarnedAchievements) w.Item(id);
             w.EndArray().BeginArray("bestTimes");
             foreach (var t in save.BestTimes) w.Item(t);
@@ -208,6 +282,16 @@ namespace HouseFlippin.Core
             // Only achievements this game knows, each once; anything else in the file is dropped.
             foreach (var item in MiniJson.Array(obj, "achievements"))
                 if (item is string id && Achievements.IsKnown(id)) save.AddAchievement(id);
+            var stars = MiniJson.Array(obj, "stars");
+            for (int i = 0; i < stars.Count && i < SaveData.MaxStages; i++)
+                if (stars[i] is double n) save.RecordStars(i, (int)Clamp(n, 0, StageStars.Max));
+            save.BestFrenzy = (long)Clamp(MiniJson.Number(obj, "bestFrenzy", 0), 0, 1e12);
+            save.DailyDay = (int)Clamp(MiniJson.Number(obj, "dailyDay", -1), -1, 1e6);
+            save.DailyBest = (long)Clamp(MiniJson.Number(obj, "dailyBest", 0), 0, 1e12);
+            save.DailyGoalMet = MiniJson.Bool(obj, "dailyGoalMet", false);
+            save.DailyStreak = (int)Clamp(MiniJson.Number(obj, "dailyStreak", 0), 0, 1e6);
+            save.BestDailyStreak = (int)Clamp(MiniJson.Number(obj, "bestDailyStreak", 0), save.DailyStreak, 1e6);
+            save.DailyGoals = (int)Clamp(MiniJson.Number(obj, "dailyGoals", 0), 0, 1e6);
             if (version < 2) MigrateFromV1(save);
             save.Version = SaveData.CurrentVersion;
             return true;
@@ -227,6 +311,8 @@ namespace HouseFlippin.Core
             keep = Math.Min(SaveData.StableStages, save.Checkpoints.Length);
             if (save.Checkpoints.Length > keep) Array.Resize(ref save.Checkpoints, keep);
             if (save.HighestStage >= keep) save.HighestStage = keep - 1;
+            keep = Math.Min(SaveData.StableStages, save.Stars.Length);
+            if (save.Stars.Length > keep) Array.Resize(ref save.Stars, keep);
             while (save.HighestStage >= 0 && !save.Checkpoints[save.HighestStage].Reached) save.HighestStage--;
             save.FlippedHouses &= (1L << SaveData.StableHouses) - 1;
             save.Finished = false; // the story has more levels now
@@ -244,6 +330,7 @@ namespace HouseFlippin.Core
                 .Field("fullscreen", s.Fullscreen)
                 .Field("brightness", s.Brightness)
                 .Field("holdToFlip", s.HoldToFlip)
+                .Field("twists", (int)HouseFlippin.Core.Twists.Normalize(s.Twists))
                 .Field("screenFlashes", s.ScreenFlashes)
                 .Field("character", CharacterCatalog.Normalize(s.Character))
                 .Field("pet", PetCatalog.Normalize(s.Pet))
@@ -261,6 +348,7 @@ namespace HouseFlippin.Core
             s.Fullscreen = MiniJson.Bool(obj, "fullscreen", s.Fullscreen);
             s.Brightness = (float)Clamp(MiniJson.Number(obj, "brightness", s.Brightness), -1, 1);
             s.HoldToFlip = MiniJson.Bool(obj, "holdToFlip", s.HoldToFlip);
+            s.Twists = HouseFlippin.Core.Twists.Normalize((Twist)(int)Clamp(MiniJson.Number(obj, "twists", 0), 0, 1 << 20));
             s.ScreenFlashes = MiniJson.Bool(obj, "screenFlashes", s.ScreenFlashes);
             // Only a known ID is kept, so an edited file can't name anything the game doesn't ship.
             s.Character = CharacterCatalog.Normalize(obj.TryGetValue("character", out var c) ? c as string : null);

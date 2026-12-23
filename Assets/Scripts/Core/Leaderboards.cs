@@ -50,6 +50,9 @@ namespace HouseFlippin.Core
         public const string StoryTime = "STORY_TIME";
         public const string HighestLevel = "HIGHEST_LEVEL";
         public const string TotalFlips = "TOTAL_FLIPS";
+        public const string Frenzy = "FRENZY";
+        /// <summary>A recurring board in App Store Connect that resets every day.</summary>
+        public const string Daily = "DAILY";
 
         public static readonly LeaderboardDef[] All =
         {
@@ -57,6 +60,8 @@ namespace HouseFlippin.Core
             new LeaderboardDef(StoryTime, "Fastest Story", "Quickest time to finish Story Mode.", false, ScoreFormat.Centiseconds, "FastestStory"),
             new LeaderboardDef(HighestLevel, "Biggest Kid", "Highest level reached.", true, ScoreFormat.Integer, "HighestLevel"),
             new LeaderboardDef(TotalFlips, "Most Flips", "Things flipped, all time.", true, ScoreFormat.Integer, "TotalFlips"),
+            new LeaderboardDef(Frenzy, "Frenzy", "Most points in one 2-minute Frenzy run.", true, ScoreFormat.Integer, "Frenzy"),
+            new LeaderboardDef(Daily, "Daily Challenge", "Today's best Daily Challenge scores. Resets every day.", true, ScoreFormat.Integer, "Daily"),
         };
 
         public static LeaderboardDef Find(string id)
@@ -75,6 +80,9 @@ namespace HouseFlippin.Core
                 case StoryTime: return save.BestStoryTime > 0f ? ToCentiseconds(save.BestStoryTime) : (long?)null;
                 case HighestLevel: return save.PlayerLevel;
                 case TotalFlips: return save.TotalFlips > 0 ? save.TotalFlips : (long?)null;
+                case Frenzy: return save.BestFrenzy > 0 ? save.BestFrenzy : (long?)null;
+                // Only today's: an old day's score would land on today's board.
+                case Daily: return null;
                 default: return null;
             }
         }
@@ -98,7 +106,8 @@ namespace HouseFlippin.Core
                 case "FLIPS_100": case "LEVEL_5": case "COMBO_5": return 25;
                 case "LEVEL_10": case "SPEEDY": case "WHOLE_BLOCK": case "MANSION": return 50;
                 case "FLIPS_1000": case "FACTORY": case "STADIUM": return 75;
-                case "SKYSCRAPER": case "FINISHED": return 100;
+                case "SKYSCRAPER": case "FINISHED": case "SUPERSTAR": return 100;
+                case "DAILY_STREAK": return 50;
                 default: return 0;
             }
         }

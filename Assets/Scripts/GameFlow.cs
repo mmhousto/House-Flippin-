@@ -1,3 +1,4 @@
+using HouseFlippin.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,6 +21,8 @@ public static class GameFlow
     public static int NextStage { get; private set; }
     /// <summary>Start from the saved checkpoint (size and position) rather than from scratch.</summary>
     public static bool NextFromCheckpoint { get; private set; }
+    /// <summary>The rules of the timed run to start (Time Attack, Frenzy or the Daily Challenge).</summary>
+    public static RunRules NextRun { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -27,6 +30,7 @@ public static class GameFlow
         NextEntry = Entry.Title;
         NextStage = 0;
         NextFromCheckpoint = false;
+        NextRun = null;
     }
 
     public static void Play(int stage, bool fromCheckpoint)
@@ -37,13 +41,17 @@ public static class GameFlow
         Reload();
     }
 
-    /// <summary>Starts a Time Attack run (fresh town, Lv 1, every house unlocked).</summary>
-    public static void TimeAttack()
+    /// <summary>Starts a timed run (Time Attack, Frenzy or the Daily Challenge) in a fresh town, every house unlocked.</summary>
+    public static void Run(RunRules rules)
     {
         NextEntry = Entry.TimeAttack;
+        NextRun = rules;
         NextFromCheckpoint = false;
         Reload();
     }
+
+    /// <summary>The same run again (Retry).</summary>
+    public static void RunAgain() => Run(NextRun);
 
     public static void ToMainMenu()
     {

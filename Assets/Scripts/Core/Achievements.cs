@@ -36,6 +36,8 @@ namespace HouseFlippin.Core
         public const int StadiumHouseNumber = 22;
         /// <summary>The last building in Story Mode.</summary>
         public const int SkyScraperHouseNumber = 23;
+        public const int SuperstarStars = 40;
+        public const int StreakDays = 7;
 
         public static readonly AchievementDef[] All =
         {
@@ -53,6 +55,8 @@ namespace HouseFlippin.Core
             // The SkyScraper is the last and biggest building: hidden, so the finale isn't spoiled.
             new AchievementDef("SKYSCRAPER", "Top of the World", "Flip the SkyScraper, the biggest building in town.", true, s => s.HasFlippedHouse(SkyScraperHouseNumber)),
             new AchievementDef("FINISHED", "City Flipped", "Finish Story Mode.", false, s => s.Finished),
+            new AchievementDef("SUPERSTAR", "Superstar", $"Earn {SuperstarStars} stars in Story Mode.", false, s => s.TotalStars >= SuperstarStars),
+            new AchievementDef("DAILY_STREAK", "Every Day I'm Flippin'", $"Play the Daily Challenge {StreakDays} days in a row.", false, s => s.BestDailyStreak >= StreakDays),
         };
 
         public static AchievementDef Find(string id)

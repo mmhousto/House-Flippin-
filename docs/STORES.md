@@ -23,7 +23,7 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 
 - *Achievable more than once:* **No** for all of them.
 - **Image:** 512x512 or 1024x1024 PNG (needed for each one).
-- **Points:** they total **710**, under Apple's 1,000 limit.
+- **Points:** they total **860**, under Apple's 1,000 limit.
 
 | Achievement ID | Reference name / title | Points | Hidden | Pre-earned description | Earned description |
 | --- | --- | ---: | --- | --- | --- |
@@ -40,6 +40,8 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 | `houseflippin.achievement.stadium` | Home Field Disadvantage | 75 | No | Flip the Stadium. | You flipped the Stadium. |
 | `houseflippin.achievement.skyscraper` | Top of the World | 100 | **Yes** | Flip the SkyScraper, the biggest building in town. | You flipped the SkyScraper. |
 | `houseflippin.achievement.finished` | City Flipped | 100 | No | Finish Story Mode. | You flipped the whole city, SkyScraper and all! |
+| `houseflippin.achievement.superstar` | Superstar | 100 | No | Earn 40 stars in Story Mode. | You earned 40 stars. |
+| `houseflippin.achievement.daily_streak` | Every Day I'm Flippin' | 50 | No | Play the Daily Challenge 7 days in a row. | You played the Daily Challenge 7 days in a row. |
 
 Some achievements also unlock a kid in the game:
 
@@ -72,6 +74,14 @@ Add these under *Leaderboards*.
 | `houseflippin.leaderboard.story_time` | Fastest Story | Elapsed time, to the hundredth of a second | Low to high | 1,000 to 1,000,000,000 | `FastestStory` |
 | `houseflippin.leaderboard.highest_level` | Biggest Kid | Integer | High to low | 1 to 1,000 | `HighestLevel` |
 | `houseflippin.leaderboard.total_flips` | Most Flips | Integer | High to low | 1 to 100,000,000 | `TotalFlips` |
+| `houseflippin.leaderboard.frenzy` | Frenzy | Integer | High to low | 1 to 10,000,000 | `Frenzy` |
+| `houseflippin.leaderboard.daily` | Daily Challenge | Integer | High to low | 1 to 10,000,000 | `Daily` |
+
+**Daily Challenge is a Recurring leaderboard,** not Classic: start date any midnight UTC, duration **1 day**,
+repeating, so it starts empty every day at the same moment the game's challenge changes (midnight UTC). The
+game only sends a score from that day's challenge. Someone who turns their device's clock back gets a
+different day's challenge, but the score still lands on today's board; there is no way to stop that without
+a server, so treat it as a friendly board.
 
 What each board measures:
 
@@ -79,6 +89,8 @@ What each board measures:
 - **Fastest Story:** quickest time to finish Story Mode. It is sent in hundredths of a second, which is the Game Center elapsed-time format.
 - **Biggest Kid:** highest level reached.
 - **Most Flips:** things flipped, all time.
+- **Frenzy:** most points in one 2-minute Frenzy run (runs with twists don't count).
+- **Daily Challenge:** best score in today's challenge.
 
 The score range is optional. It makes Game Center drop impossible scores, so set it.
 
@@ -197,6 +209,8 @@ The game creates them on first use with the right sort order. You can also make 
 | `FastestStory` | Ascending | Time (milliseconds) |
 | `HighestLevel` | Descending | Numeric |
 | `TotalFlips` | Descending | Numeric |
+| `Frenzy` | Descending | Numeric |
+| `Daily` | Descending | Numeric (Steam has no daily reset: clear it from the game or skip this board on Steam) |
 
 Fastest Story is uploaded in milliseconds on Steam. The game converts it.
 

@@ -92,9 +92,11 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [x] Objective checklist and an arrow to the nearest goal you can flip (from level 5).
 - [x] Save migration: saves from before the level reorder load safely (version 2).
 - [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
-- [x] Achievements: the 13 achievements, the screen and the save, sent to Game Center on iOS. (Steam is on hold, below.)
+- [x] Achievements: the 15 achievements, the screen and the save, sent to Game Center on iOS. (Steam is on hold, below.)
 - [ ] **Accessibility:** hold to flip, screen-flash and screen-shake toggles and rebinding are done. Still to do: an editor pass on colour-blind-safe prompts (the only voice line is already shown as on-screen text).
 - [ ] **Performance:** a steady 60 fps on an older iPhone and a low-end PC. Profile physics when large houses break apart.
+- [x] **Replayability:** stars per story stage (and a Stages screen to replay them), twists unlocked by stars (Low Gravity, Speedy, Bouncy, Mega Flips, Giant), Frenzy (start at Level 4, buildings come back) and a Daily Challenge with a streak and a daily leaderboard. Still to balance in play.
+- [ ] **Online multiplayer** (later): Frenzy rules online, quick join into a random match, join mid-round, scores at the end, next round after a 15-second countdown, flip other players to stun them. Planned on Unity's Multiplayer Services (Netcode for GameObjects, distributed authority, Relay; no dedicated server). Needs a Unity Cloud project, a privacy policy and new App Privacy answers.
 - [x] **Builds:** Windows and Linux build jobs in CI with GameCI `unity-builder`, attached to tagged releases (`.github/workflows/release.yml`).
 - [ ] **Wider playtest:** a TestFlight beta.
 

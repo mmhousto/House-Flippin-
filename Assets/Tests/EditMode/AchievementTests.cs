@@ -52,7 +52,7 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual("Stadium", tiers[tiers.Length - 2].Name, "the Stadium just before it");
             var ids = Achievements.All.Select(a => a.Id).ToList();
             Assert.Less(ids.IndexOf("STADIUM"), ids.IndexOf("SKYSCRAPER"));
-            Assert.AreEqual(ids.Count - 2, ids.IndexOf("SKYSCRAPER"), "only finishing comes after it");
+            Assert.AreEqual(ids.IndexOf("FINISHED") - 1, ids.IndexOf("SKYSCRAPER"), "finishing comes right after it");
             Assert.AreEqual(100, AchievementPlatforms.Points("SKYSCRAPER"));
             Assert.Less(AchievementPlatforms.Points("STADIUM"), AchievementPlatforms.Points("SKYSCRAPER"));
             Assert.IsTrue(Achievements.Find("SKYSCRAPER").Hidden);
