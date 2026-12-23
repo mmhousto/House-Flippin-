@@ -74,40 +74,45 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [x] **Houses up to Mansion:** built by House Flippin > Build Uptown (see [MILESTONE2.md](MILESTONE2.md)). Originally planned as: Studio, Single Family, Duplex, 2 Story, Apartment, Big Home, Corner Store, Coffee Shop, Bar, Mansion. SimplePoly City already has `Building_House_01–04`, `Building_Residential`, `Building_Coffee Shop`, `Building_Bar`, `Building_Super Market` and the `Building Sky` prefabs.
 - [x] Turn every building into a `Flippable` prefab with one box collider, not `EnableConvex` on detailed meshes. This keeps physics fast as buildings get bigger. They're saved as prefabs that nest the pack model (`Assets/Prefabs/Buildings`), not prefab variants.
 - [x] Camera framing that scales with the player's size (`ScaledFollowCamera`, used by the Uptown stages; stages 1–4 keep their still shots).
-- [x] **Front end:** title screen ("press any button"), main menu (Story Mode / Time Attack / Character / Options / Stats / Achievements / Leaderboards / Quit, hidden on mobile) and pause menu.
+- [x] **Front end:** title screen ("press any button"), main menu (Play / Player / Store / Options / Credits / Quit, Quit hidden on mobile; Play has Story Mode and Time Attack, Player has Character, Stats, Achievements and Leaderboards), Credits and pause menu.
 - [x] **Options:** master, music and SFX volume, brightness, screen shake, fullscreen and control rebinding (see [MILESTONE2.md](MILESTONE2.md)). The other accessibility items are in Milestone 3.
 - [x] **Save and load:** progress, best times, player level and XP, written as JSON to `Application.persistentDataPath`. Keep serialization in Core so it can be tested.
 - [x] **Input:** proper button glyphs per device (Keyboard, Xbox, PlayStation, Switch) and the GDD layout (shoulder buttons to flip).
-- [ ] **Music:** one chill looping track per area, to fit the GDD's "fun, vibrant, chill". The player is built (`GameManager.music`); the track itself is still needed.
+- [x] **Music and sound:** "Friendly Town" on the menus and "Adventure Game Loop" in play (Cyberwave-Orchestra), and Universfield's cartoon sound effects and menu click, all from Pixabay and credited.
 
 ## Milestone 3: Beta (all content, feature complete)
 
 - [x] **All 24 houses**, smallest to biggest (Studio up to the SkyScraper), across Uptown, Downtown and City Center (made-up for now; built by House Flippin > Build Districts, see [MILESTONE3.md](MILESTONE3.md)). Still needs balancing in play.
 - [x] **A town to explore**: every building two or three times, two roads a district with cross streets (more than one way through each stage), shape-fitted colliders, and an island shore as the map edge (no invisible walls).
 - [x] Character select: 23 fed-up kids from the imported packs (Niko, Koko and Pink Niko free, 10 unlocked by achievements, 5 store-only, and the 5 Kung Fu kids sold alone or as a pack), shown one at a time with a 3D preview. Pick a pet from Animals FREE on its own screen in the same style. Run House Flippin > Set Up Characters and Pets once.
-- [ ] Turn on the store: the App Store products and Steam DLC listed in [STORES.md](STORES.md).
+- [x] In-game store on iOS (Unity IAP 5, Store screen, Restore Purchases). Products are in App Store Connect; still to test with a Sandbox account.
 - [x] Leaderboards (Steam and Game Center) with an in-game screen. Still needs the boards created in App Store Connect and Steamworks ([STORES.md](STORES.md)).
 - [x] Touch controls, safe areas and controller-friendly menus for iOS.
 - [x] All streets connected into one road network and paved with the pack's road pieces; the whole island filled with streets, bonus buildings and trees.
 - [x] Objective checklist and an arrow to the nearest goal you can flip (from level 5).
 - [x] Save migration: saves from before the level reorder load safely (version 2).
 - [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
-- [ ] Steam achievements. The 13 achievements, the screen and the save are done, with a Steam hook ready (see [MILESTONE3.md](MILESTONE3.md)). Still needs a Steam App ID and Steamworks.NET.
+- [x] Achievements: the 13 achievements, the screen and the save, sent to Game Center on iOS. (Steam is on hold, below.)
 - [ ] **Accessibility:** hold to flip, screen-flash and screen-shake toggles and rebinding are done. Still to do: an editor pass on colour-blind-safe prompts (the only voice line is already shown as on-screen text).
-- [ ] **Performance:** a steady 60 fps on a low-end PC or Steam Deck. Profile physics when large houses break apart.
+- [ ] **Performance:** a steady 60 fps on an older iPhone and a low-end PC. Profile physics when large houses break apart.
 - [x] **Builds:** Windows and Linux build jobs in CI with GameCI `unity-builder`, attached to tagged releases (`.github/workflows/release.yml`).
-- [ ] **Wider playtest:** Steam Playtest or a closed beta through key distribution.
+- [ ] **Wider playtest:** a TestFlight beta.
 
-## 1.0 Release (Steam and iOS first)
+## 1.0 Release (iOS first; Steam on hold)
 
 - [ ] iOS: set the bundle ID, turn on Game Center and In-App Purchase, add the achievements, leaderboards and products in App Store Connect (Apple ID 1636753802, all listed in [STORES.md](STORES.md)), test with a Sandbox account, then TestFlight.
-- [ ] iOS: an iOS build job in CI (GameCI builds the Xcode project; signing and upload need a Mac runner or Xcode Cloud).
+- [x] iOS: an iOS build job in CI (GameCI builds the Xcode project, kept as a workflow artifact). Signing and upload still need a Mac or Xcode Cloud.
 - [ ] iOS: App Store listing, screenshots for each iPhone and iPad size, the age rating questionnaire, and the App Privacy answers. With no analytics or accounts that is "Data Not Collected"; Game Center and purchases are handled by Apple.
-- [ ] Steam store page: capsule art featuring Niko and Koko, screenshots, a 30–60 s trailer built around the flip moment, and tags (Puzzle, Casual, Physics, Funny).
-- [ ] A "Coming Soon" page live at least two to three months ahead, to collect wishlists.
+- [ ] A 30–60 s trailer built around the flip moment, for the App Store preview and social posts.
+
+### On hold: Steam
+Everything is ready to switch on later and nothing in the game depends on it (see [STORES.md](STORES.md#steam)):
+- [ ] Steam App ID and Steamworks.NET (turns on the achievement, leaderboard and DLC hooks).
+- [ ] Steam store page: capsule art featuring Niko and Koko (Capture Store Art makes it), screenshots, the trailer and tags (Puzzle, Casual, Physics, Funny), live as "Coming Soon" two to three months ahead.
+- [ ] DLC for the store kids and the two packs as Steam bundles.
 - [ ] Press kit and influencer keys.
 - [ ] A privacy policy only if the game collects data. If it has no accounts and no analytics, the GDD's "Account Deletion" option isn't needed for 1.0.
-- [ ] Release-candidate checklist: no errors in the Player log, save migration tested, a full playthrough on minimum spec, and all CI checks green on `main`.
+- [ ] Release-candidate checklist: no errors in the Player log, save migration tested, a full playthrough on an older iPhone, and all CI checks green on `main`.
 - [ ] Tag `v1.0.0` on `main`. CI builds and attaches the release.
 
 ### Legal and naming check before release

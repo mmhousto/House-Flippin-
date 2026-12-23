@@ -60,7 +60,7 @@ Tests that need scenes, physics or MonoBehaviours go in a PlayMode test assembly
 
 ## Release builds
 
-`.github/workflows/release.yml` builds Windows and Linux players with GameCI `unity-builder`. It uses the same license secrets and `UNITY_CI_VERSION` variable as the Unity tests job.
+`.github/workflows/release.yml` builds Windows and Linux players, and the iOS Xcode project, with GameCI `unity-builder`. The Xcode project is kept as the workflow artifact **Xcode-iOS** (14 days) and never attached to the release: download it on a Mac, open it in Xcode, sign it with your team and upload it to App Store Connect (or point Xcode Cloud at it). It uses the same license secrets and `UNITY_CI_VERSION` variable as the Unity tests job.
 
 - **Tagged releases:** push a tag like `v0.2.0` from `main` and the workflow builds both players. It then zips them and attaches them to a GitHub release for that tag.
   - The release is created as a pre-release with generated notes. Edit it on GitHub to change that, for example for 1.0.

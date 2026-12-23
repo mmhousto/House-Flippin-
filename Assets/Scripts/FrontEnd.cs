@@ -735,7 +735,7 @@ public class FrontEnd : MonoBehaviour
         string mine = $"Your best<pos=62%><color=#FFD133>{(best.HasValue && best.Value > 0 ? board.FormatScore(best.Value) : "-")}</color>";
         if (!online)
         {
-            rows.text = $"{mine}\n\n<size=80%><color=#FFFFFFAA>Sign in to {PlatformHint()} to see how you rank.</color></size>";
+            rows.text = $"{mine}\n\n<size=80%><color=#FFFFFFAA>{OfflineHint()}</color></size>";
         }
         else
         {
@@ -767,7 +767,10 @@ public class FrontEnd : MonoBehaviour
         static string ScopeName(LeaderboardScope s) => s == LeaderboardScope.Friends ? "Friends" : s == LeaderboardScope.AroundPlayer ? "Near you" : "Top 10";
     }
 
-    private static string PlatformHint() => Application.platform == RuntimePlatform.IPhonePlayer ? "Game Center" : "Steam";
+    /// <summary>Why only your own bests show. Steam is off for now, so the PC build doesn't point at it.</summary>
+    private static string OfflineHint() => Application.platform == RuntimePlatform.IPhonePlayer
+        ? "Sign in to Game Center to see how you rank."
+        : "Online leaderboards aren't in this version yet.";
 
     /// <summary>
     /// Player names come from other people: shown as plain text (no rich-text tags), one line, kept short.

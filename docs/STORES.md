@@ -174,6 +174,10 @@ Unity marks the Social API as obsolete. It still works in this Unity version. Ap
 
 ## Steam
 
+**On hold for now.** Nothing in the game needs it: without Steamworks.NET the Steam scripts aren't
+compiled, PC players keep their achievements and bests in the save, and the leaderboards screen says
+online boards aren't in this version yet. The steps below are for when it's switched on.
+
 ### Achievements and stats
 
 In *Steamworks > Stats & Achievements*, add one achievement per row in the Game Center table.

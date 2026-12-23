@@ -260,20 +260,27 @@ Options now has an **Accessibility** screen:
 Controls can be rebound under Options > Controls (Milestone 2).
 
 ## Still to do
+Steam is on hold: its hooks stay in the project, but nothing in the game depends on it (see [STORES.md](STORES.md#steam)). The rest is aimed at iOS first.
+
 Needs you (accounts, files or a real device):
-- **Music:** `GameManager.music` is still empty. One chill looping track (Milestone 2's last open item).
-- **Steam:** a Steam App ID and Steamworks.NET to switch on achievements, leaderboards and DLC (the hooks are ready).
-- **Stores:** create the products, achievements and leaderboards in App Store Connect and Steamworks ([STORES.md](STORES.md)).
-- **Licenses:** check the packs marked _to confirm_ in `THIRD_PARTY_NOTICES.md`, and the voice lines.
-- **Balance in play:** the size order changed every building's weight and level. Play Uptown to City Center and tune the weights and timers in `BuildingCatalog` (the tests keep the size order and the balance rule).
-- **Performance:** run House Flippin > Optimize Scene and save, then profile on a low-end PC or Steam Deck, especially big flips in City Center with the camera pulled back. See "Performance pass" above for what's done and what to try next.
-- **Colour-blind pass** on the prompts and HUD in the editor. Nothing new relies on colour alone (the checklist ticks and strikes through, the arrow is a shape).
+- **iOS Bundle Identifier:** still empty in `ProjectSettings.asset`. Set it to the one registered for Apple ID 1636753802; purchases and Game Center only work in a build signed with it.
+- **Re-run Build Districts and save,** so the SkyScraper is built at its new 40 m width (it's last already, but still the old size until then).
+- **Game Center and App Store Connect:** update the Stadium (75, visible) and SkyScraper (100, hidden) achievements to match [STORES.md](STORES.md), and the City Flipped "earned" text.
+- **Sandbox test on an iPhone:** buy a kid and a pack, delete and reinstall, Restore Purchases; check Game Center achievements and leaderboards (MILESTONE3 step 35).
+- **First build to TestFlight:** run the release workflow by hand, download **Xcode-iOS**, sign and upload from a Mac. This also starts the **wider playtest** as a TestFlight beta.
+- **App Store listing:** screenshots for each iPhone and iPad size (the store art tools make the icon and promo images), the age rating, and App Privacy ("Data Not Collected": no analytics or accounts).
+- **Balance in play:** play Uptown to City Center and tune the weights and timers in `BuildingCatalog` (the tests keep the size order and the balance rule).
+- **Performance on an older iPhone:** run House Flippin > Optimize Scene and save, then profile big flips in City Center with the camera pulled back. See "Performance pass" above.
+- **Colour-blind pass** on the prompts and HUD in the editor. Nothing relies on colour alone (the checklist ticks and strikes through, the arrow is a shape, locked and owned are also written).
 - **Check the character models in play:** the arm T-pose fix is computed, not checked by eye. If arms look twisted, open the model's Avatar (Configure) and use Pose > Enforce T-Pose, then re-run the setup.
-- **Wider playtest:** Steam Playtest or a closed beta.
+
+Done since the last review:
+- Music and sound effects (Pixabay, credited), menu music and click, Credits screen.
+- Licenses: every Asset Store pack is under the Unity Asset Store Standard EULA, the voice lines are the developer's own; `THIRD_PARTY_NOTICES.md` has no open items.
+- iOS build job in CI (the Xcode project as a workflow artifact).
 
 Tidying (optional):
-- **Unused packs:** SimplePoly Town, Low Poly City Asset Pack and Floreswa aren't used by the game. SimplePoly Town and Low Poly City use Built-in materials (pink in URP). Delete them, or convert them with Window > Rendering > Render Pipeline Converter before using them.
-- **Post Processing v2** (`com.unity.postprocessing`) came in with a pack. URP doesn't use it and no script does; remove it in the Package Manager.
+- **Unused assets:** SimplePoly Town, Low Poly City Asset Pack and Floreswa aren't used by the game (the first two use Built-in materials, pink in URP), nor are two of the Pixabay sounds ("Cartoonish Impacts" and "Game Over Kid Voice Clip"). Unused assets aren't built into the game, but they make the project bigger; delete them if you won't use them.
 - **Replace the made-up content** with the GDD's houses, areas and characters when they're written. Only the catalogs need to change.
 
 ## To test in the editor

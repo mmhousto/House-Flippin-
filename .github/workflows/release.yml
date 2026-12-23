@@ -1,7 +1,8 @@
 name: Release builds
 
 # Builds Windows and Linux players when a version tag (v1.2.3) is pushed, and attaches
-# them to a GitHub release for that tag. Can also be run by hand from the Actions tab
+# them to a GitHub release for that tag. Also builds the iOS Xcode project, kept only as a
+# workflow artifact (never attached to the release); sign and upload it from a Mac. Can also be run by hand from the Actions tab
 # (the builds are then kept as workflow artifacts only, with no release).
 # Only people who can push tags can start it, so the Unity license secrets stay private.
 on:
@@ -30,6 +31,8 @@ jobs:
           - targetPlatform: StandaloneWindows64
             os: windows-2022
           - targetPlatform: StandaloneLinux64
+            os: ubuntu-latest
+          - targetPlatform: iOS
             os: ubuntu-latest
     env:
       UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -73,7 +76,7 @@ jobs:
           buildName: HouseFlippin
           versioning: Custom
           version: ${{ steps.version.outputs.version }}
-      - name: Zip the build (Linux)
+      - name: Zip the build (Linux, and the iOS Xcode project)
         if: runner.os == 'Linux'
         env:
           PLATFORM: ${{ matrix.targetPlatform }}
@@ -94,7 +97,8 @@ jobs:
           Compress-Archive -Path $items.FullName -DestinationPath "$env:GITHUB_WORKSPACE/HouseFlippin-$env:VERSION-$env:PLATFORM.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: HouseFlippin-${{ matrix.targetPlatform }}
+          # The release job collects "HouseFlippin-*"; the Xcode project is named so it isn't picked up.
+          name: ${{ matrix.targetPlatform == 'iOS' && 'Xcode-iOS' || format('HouseFlippin-{0}', matrix.targetPlatform) }}
           path: HouseFlippin-*.zip
           if-no-files-found: error
           retention-days: 14
