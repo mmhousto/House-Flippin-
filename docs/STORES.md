@@ -94,6 +94,7 @@ Every product is **Non-Consumable**, so it is bought once and restored on a new 
 | `houseflippin.kid.space_cadet` | Kid - Space Cadet | Space Cadet | Play as Space Cadet. | $0.99 |
 | `houseflippin.kid.astro_fox` | Kid - Astro Fox | Astro Fox | Play as Astro Fox. | $0.99 |
 | `houseflippin.kid.tbot` | Kid - T-Bot | T-Bot | Play as T-Bot, the robot teddy. | $0.99 |
+| `houseflippin.kid.space_fish` | Kid - Space Fish | Space Fish | Play as Space Fish, back from orbit. | $0.99 |
 | `houseflippin.kid.polka_niko` | Kid - Polka Niko | Polka Niko | Play as Niko in a polka-dot outfit. | $0.99 |
 | `houseflippin.kid.xiao_mao` | Kung Fu - Xiao Mao | Xiao Mao | Play as Xiao Mao from the Kung Fu Pack. | $0.99 |
 | `houseflippin.kid.xiong` | Kung Fu - Xiong | Xiong | Play as Xiong from the Kung Fu Pack. | $0.99 |
@@ -177,7 +178,7 @@ Fastest Story is uploaded in milliseconds on Steam. The game converts it.
 
 ### Paid kids (DLC)
 
-1. Create one **DLC** app per paid kid. That is nine: Space Cadet, Astro Fox, T-Bot, Polka Niko,
+1. Create one **DLC** app per paid kid. That is ten: Space Cadet, Astro Fox, T-Bot, Space Fish, Polka Niko,
    and the five Kung Fu kids. Use the names and descriptions from the App Store table. The 1024x1024
    pictures from Capture Kid Store Art work for each DLC's library art and store page.
 2. Create a **Steam bundle** called *Kung Fu Pack* holding the five Kung Fu DLC. Steam prices a bundle

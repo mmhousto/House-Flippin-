@@ -20,6 +20,7 @@ public sealed class SteamStore : IStoreBackend
         // { StoreCatalog.SpaceCadet, 0 },
         // { StoreCatalog.AstroFox, 0 },
         // { StoreCatalog.TBot, 0 },
+        // { StoreCatalog.SpaceFish, 0 },
         // { StoreCatalog.PolkaNiko, 0 },
         // { StoreCatalog.XiaoMao, 0 },
         // { StoreCatalog.Xiong, 0 },

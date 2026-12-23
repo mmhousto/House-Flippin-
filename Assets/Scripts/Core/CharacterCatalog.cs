@@ -141,6 +141,8 @@ namespace HouseFlippin.Core
                 Rgb.Hex(0xFF9F43), Teddy2099 + "FoxKid", UnlockKind.Purchase, StoreCatalog.AstroFox),
             new CharacterDef("TBOT", "T-Bot", "A robot teddy with a single setting: flip.",
                 Rgb.Hex(0x4FC3F7), Teddy2099 + "TBot", UnlockKind.Purchase, StoreCatalog.TBot),
+            new CharacterDef("SPACEFISH", "Space Fish", "Too puffy for the pool, so she tried orbit instead. Splashdown was rough.",
+                Rgb.Hex(0x48C9B0), Teddy2099 + "BalloonFishKid", UnlockKind.Purchase, StoreCatalog.SpaceFish),
             new CharacterDef("NIKOPOLKA", "Polka Niko", "Dressed up for a party nobody invited her to.",
                 Rgb.Hex(0xFF8FB1), Niko + "NikoCatDressPolkaDots", UnlockKind.Purchase, StoreCatalog.PolkaNiko, AngryFace, CalmFace),
 
@@ -259,6 +261,7 @@ namespace HouseFlippin.Core
         public const string SpaceCadet = "houseflippin.kid.space_cadet";
         public const string AstroFox = "houseflippin.kid.astro_fox";
         public const string TBot = "houseflippin.kid.tbot";
+        public const string SpaceFish = "houseflippin.kid.space_fish";
         public const string PolkaNiko = "houseflippin.kid.polka_niko";
         public const string XiaoMao = "houseflippin.kid.xiao_mao";
         public const string Xiong = "houseflippin.kid.xiong";
@@ -272,6 +275,7 @@ namespace HouseFlippin.Core
             new StoreProduct(SpaceCadet, "Space Cadet", "Play as Space Cadet, the kid who brought space camp to the suburbs.", "SPACEKID"),
             new StoreProduct(AstroFox, "Astro Fox", "Play as Astro Fox, grounded on Earth. Literally.", "ASTROFOX"),
             new StoreProduct(TBot, "T-Bot", "Play as T-Bot, a robot teddy with a single setting: flip.", "TBOT"),
+            new StoreProduct(SpaceFish, "Space Fish", "Play as Space Fish, back from orbit and puffed up about it.", "SPACEFISH"),
             new StoreProduct(PolkaNiko, "Polka Niko", "Play as Niko in her polka-dot party outfit.", "NIKOPOLKA"),
             new StoreProduct(XiaoMao, "Xiao Mao", "Play as Xiao Mao from the Kung Fu Pack.", "XIAOMAO"),
             new StoreProduct(Xiong, "Xiong", "Play as Xiong from the Kung Fu Pack.", "XIONG"),

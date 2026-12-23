@@ -87,7 +87,7 @@ The hero is a fed-up kid who has had enough and must flip something. The old rea
 | --- | --- |
 | Free (you start with these) | **Niko** (the default, with her angry face on), **Koko**, **Pink Niko** |
 | Achievements | **Foxy** (Growth Spurt), **Bubbles** (In a Hurry), **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Glow Niko** (Home Field Disadvantage), **Rosy Niko** (Flip Tycoon), **Space Badge** (City Flipped) |
-| Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Polka Niko** |
+| Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Space Fish**, **Polka Niko** |
 | Store: Kung Fu Pack | **Xiao Mao**, **Xiong**, **Jiantou**, **Ci**, **Dashi**. Each one on its own, or all five in the pack. |
 
 **Niko and Koko are the game's two main characters.** Use them for the app icon, feature graphics, store capsules, posters and the trailer. Niko is the default kid, Koko is her best friend, and both are free from the start (`MainCharacters` in `CharacterCatalog.cs`).
@@ -308,4 +308,4 @@ Tidying (optional):
 30. With a save from before this change: Continue should start no further than level 5 (Moving In), with your player level and achievements kept. A new save should Continue from wherever you got to.
 31. Run House Flippin > Optimize Scene (Performance) and save. Play through: nothing that should move is stuck (flippables, doors, trees all still flip), no fence or bush vanishes close to you, and the Stats window (Game view) shows far fewer Batches than before, especially from far out in City Center.
 32. Run Set Up Characters and Pets: T-Bot should now say "set up", possibly noting the skeleton scale was moved into the bones. If not, send me the T-Bot line from the report (it now includes Unity's error). Commit `Assets/Resources/Characters/TBOT.prefab`, its avatar and `Assets/Characters/Meshes`. Pick T-Bot (unlock it with a test purchase or the editor) and check it walks, jumps and flips the right size.
-33. Run House Flippin > Capture Kid Store Art (In-App Purchases) and check `StoreArt/Kids/`: ten 1024x1024 pictures, each kid big and mid-flip with their name readable, and the Kung Fu Pack with all five.
+33. Run House Flippin > Capture Kid Store Art (In-App Purchases) and check `StoreArt/Kids/`: eleven 1024x1024 pictures, each kid big and mid-flip with their name readable, and the Kung Fu Pack with all five.

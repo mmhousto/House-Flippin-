@@ -214,5 +214,18 @@ namespace HouseFlippin.Core.Tests
             StringAssert.Contains("\"character\":\"NIKO\"",
                 SaveCodec.WriteSettings(new SettingsData { Character = "<script>" }), "unknown IDs are never written");
         }
-    }
+    
+        [Test]
+        public void SpaceFishIsSoldOnItsOwn()
+        {
+            var fish = CharacterCatalog.Get("SPACEFISH");
+            Assert.AreEqual("Space Fish", fish.Name);
+            Assert.AreEqual(UnlockKind.Purchase, fish.Unlock);
+            Assert.AreEqual(StoreCatalog.SpaceFish, fish.UnlockId);
+            var product = StoreCatalog.Get(StoreCatalog.SpaceFish);
+            Assert.IsNotNull(product);
+            CollectionAssert.AreEqual(new[] { "SPACEFISH" }, product.CharacterIds);
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(fish, new SaveData(), NoEntitlements.Instance));
+        }
+}
 }
