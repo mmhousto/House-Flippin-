@@ -21,6 +21,9 @@ namespace HouseFlippin.Core.Tests
             StringAssert.Contains("Cyberwave-Orchestra", all);
             StringAssert.Contains("Universfield", all);
             StringAssert.Contains("Pixabay", all);
+            StringAssert.Contains("SKULLVERTEX", all);
+            StringAssert.Contains("VenCreations", all);
+            StringAssert.Contains("Ferocious Industries", all);
         }
 
         [Test]

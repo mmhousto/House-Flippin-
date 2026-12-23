@@ -10,19 +10,19 @@ packs) before release. Assets the shipped game doesn't use can be deleted rather
 | Lilita One font (Juan Montoreano) | `Assets/Fonts/LilitaOne` | Yes: all text | SIL Open Font License 1.1 (`OFL.txt` in the folder) | Yes |
 | Liberation Sans (Red Hat; TextMesh Pro's default font) | `Assets/TextMesh Pro/Fonts` | Fallback only | SIL Open Font License 1.1 (`LiberationSans - OFL.txt`) | Yes |
 | Starter Assets: Third Person (Unity) | `Assets/StarterAssets` | Yes: player controller and input | Unity Companion License (`license.txt` in the folder) | Yes |
-| SimplePoly City: Low Poly Assets | `Assets/SimplePoly City - Low Poly Assets` | Yes: buildings, roads, props, trees | Unity Asset Store Standard EULA | _to confirm_ |
+| SimplePoly City: Low Poly Assets (VenCreations) | `Assets/SimplePoly City - Low Poly Assets` | Yes: buildings, roads, props, trees | Unity Asset Store Standard EULA | _to confirm_ |
 | Animals FREE (ithappy) | `Assets/ithappy` | Yes: pets | Unity Asset Store Standard EULA | _to confirm_ |
-| Niko & Capyta | `Assets/Niko&Capyta` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
-| Teddy Kid Suit | `Assets/TeddySuitKid` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
-| Teddy Kid Suit 2099 | `Assets/TeddySuitKid2099` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
-| Kung Fu Pack | `Assets/Kung Fu Pack` | Yes: paid characters (loaded by the character setup) | _to confirm_ | _to confirm_ |
+| Niko & Capyta (SKULLVERTEX) | `Assets/Niko&Capyta` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
+| Teddy Kid Suit (SKULLVERTEX) | `Assets/TeddySuitKid` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
+| Teddy Kid Suit 2099 (SKULLVERTEX) | `Assets/TeddySuitKid2099` | Yes: characters | Unity Asset Store Standard EULA | _to confirm_ |
+| Kung Fu Pack (SKULLVERTEX) | `Assets/Kung Fu Pack` | Yes: paid characters (loaded by the character setup) | _to confirm_ | _to confirm_ |
 | Floreswa | `Assets/Floreswa` | Not referenced by GameScene or the prefabs | _to confirm_ | _to confirm_ |
-| Suburban Structure Kit | `Assets/Suburban Structure Kit` | Yes: 2 of its assets are used in GameScene | _to confirm_ | _to confirm_ |
+| Suburban Structure Kit (Ferocious Industries) | `Assets/Suburban Structure Kit` | Yes: 2 of its assets are used in GameScene | _to confirm_ | _to confirm_ |
 | SimplePoly: Town Pack | `Assets/SimplePoly - Town Pack` | Not used (Built-in materials) | _to confirm_ | _to confirm_ |
 | Low Poly City Asset Pack | `Assets/LowPolyCityAssetPack` | Not used (Built-in materials) | _to confirm_ | _to confirm_ |
 | Music: "Friendly Town" and "Adventure Game Loop" (Cyberwave-Orchestra) | `Assets/Audio/Pixabay/Music` | Yes: menu and gameplay music | Pixabay Content License (free for use in a game; no attribution required, credited anyway; not to be redistributed as standalone files) | Yes |
 | Sound effects (Universfield) | `Assets/Audio/Pixabay/SFX` | Yes: flip, crash, grow, success, fail, tick, bonk and menu click | Pixabay Content License | Yes |
-| "Do a Flip" voice lines | `Assets/Audio` | Yes: big flips | _to confirm (recorded for the game?)_ | _to confirm_ |
+| "Do a Flip" voice lines (recorded by Morgan Houston) | `Assets/Audio` | Yes: big flips | Original, owned by the developer | Yes |
 
 The in-game **Credits** screen (`Assets/Scripts/Core/Credits.cs`) lists the same assets; keep the two in step.
 
