@@ -278,9 +278,9 @@ Done since the last review:
 - Music and sound effects (Pixabay, credited), menu music and click, Credits screen.
 - Licenses: every Asset Store pack is under the Unity Asset Store Standard EULA, the voice lines are the developer's own; `THIRD_PARTY_NOTICES.md` has no open items.
 - iOS build job in CI (the Xcode project as a workflow artifact).
+- Deleted the unused packs (SimplePoly Town, Low Poly City Asset Pack, Floreswa) and two unused Pixabay sounds; nothing referenced them.
 
 Tidying (optional):
-- **Unused assets:** SimplePoly Town, Low Poly City Asset Pack and Floreswa aren't used by the game (the first two use Built-in materials, pink in URP), nor are two of the Pixabay sounds ("Cartoonish Impacts" and "Game Over Kid Voice Clip"). Unused assets aren't built into the game, but they make the project bigger; delete them if you won't use them.
 - **Replace the made-up content** with the GDD's houses, areas and characters when they're written. Only the catalogs need to change.
 
 ## To test in the editor

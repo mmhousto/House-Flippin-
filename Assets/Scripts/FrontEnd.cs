@@ -1107,7 +1107,7 @@ public class FrontEnd : MonoBehaviour
         var screen = NewChild(name, root);
         Stretch(screen);
         screen.gameObject.AddComponent<SafeArea>();
-        screen.gameObject.AddComponent<FitAboveFooter>().Footer = footer;
+        screen.gameObject.AddComponent<FitAboveFooter>();
         if (panelBackground)
         {
             var card = NewImage("Panel", screen, Panel);
@@ -1346,9 +1346,10 @@ public class FrontEnd : MonoBehaviour
     }
 
     /// <summary>
-    /// Keeps a menu clear of the "Enter: select  Esc: back" hints: while they show, the screen stops
-    /// <see cref="Band"/> units above the bottom, and the whole screen shrinks to fit the height that's
-    /// left. Menus are laid out for a 1080-high canvas; on a short, wide phone the panel used to run off
+    /// Keeps a menu clear of the "Enter: select  Esc: back" hints: the screen always stops
+    /// <see cref="Band"/> units above the bottom (even where no hints show, such as the main menu or on
+    /// touch, so every panel is the same size in the same place), and the whole screen shrinks to fit
+    /// the height that's left. Menus are laid out for a 1080-high canvas; on a short, wide phone the panel used to run off
     /// the top and bottom and the hints sat on top of its last button.
     /// </summary>
     private sealed class FitAboveFooter : MonoBehaviour
@@ -1356,13 +1357,11 @@ public class FrontEnd : MonoBehaviour
         public const float Band = 64f;
         private const float DesignHeight = 1040f; // the 1010-high panel and a little room
 
-        public TMP_Text Footer;
-
         private void LateUpdate()
         {
             var rt = (RectTransform)transform;
             // After SafeArea (Update), which sets the anchors and zeroes the offsets when the safe area changes.
-            float band = Footer != null && Footer.enabled && !string.IsNullOrEmpty(Footer.text) ? Band : 0f;
+            const float band = Band;
             if (!Mathf.Approximately(rt.offsetMin.y, band)) rt.offsetMin = new Vector2(rt.offsetMin.x, band);
             float height = rt.rect.height;
             float scale = height > 1f ? Mathf.Min(1f, height / DesignHeight) : 1f;
