@@ -61,6 +61,18 @@ public class FrontEnd : MonoBehaviour
     /// <summary>Raised when the pause menu is closed with Resume or Back.</summary>
     public event Action Resumed;
 
+    /// <summary>Played for every menu button, step and back (the Effects volume). Set by the GameManager.</summary>
+    public static AudioClip ClickSound;
+
+    private static AudioSource clickSource;
+
+    /// <summary>The menu click. Menus are open while the game is paused, so it ignores the listener pause.</summary>
+    private static void Click()
+    {
+        if (ClickSound == null || clickSource == null) return;
+        clickSource.PlayOneShot(ClickSound, SaveStore.Settings.SfxVolume);
+    }
+
     public static FrontEnd Create(Func<int, LevelDefinition> stageAt, int stageCount)
     {
         var go = new GameObject("Front End", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -72,6 +84,10 @@ public class FrontEnd : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
         var frontEnd = go.AddComponent<FrontEnd>();
+        clickSource = go.AddComponent<AudioSource>();
+        clickSource.playOnAwake = false;
+        clickSource.spatialBlend = 0f;
+        clickSource.ignoreListenerPause = true;
         frontEnd.stageAt = stageAt;
         frontEnd.stageCount = stageCount;
         frontEnd.Build();
@@ -120,21 +136,65 @@ public class FrontEnd : MonoBehaviour
 
     public void ShowMain(GameManager game)
     {
-        var save = SaveStore.Save;
         var panel = NewScreen("Main Menu", true);
-        // With the Store button there are nine: the tighter column keeps them all on the panel.
-        var column = Store.HasBackend ? CompactColumn(panel, "HOUSE FLIPPIN'") : Column(panel, "HOUSE FLIPPIN'");
-        var story = AddButton(column, "Story Mode", () => ShowStory(() => ShowMain(game)));
-        AddButton(column, "Time Attack", () => ShowTimeAttack(() => ShowMain(game)));
-        AddButton(column, "Character", () => ShowCharacters(() => ShowMain(game), null));
-        if (Store.HasBackend) AddButton(column, "Store", () => ShowStore(() => ShowMain(game)));
-        AddButton(column, "Options", () => ShowOptions(() => ShowMain(game)));
-        AddButton(column, "Stats", () => ShowStats(() => ShowMain(game)));
-        AddButton(column, "Achievements", () => ShowAchievements(() => ShowMain(game)));
-        AddButton(column, "Leaderboards", () => ShowLeaderboards(() => ShowMain(game)));
+        var column = Column(panel, "HOUSE FLIPPIN'");
+        Action main = () => ShowMain(game);
+        var play = AddButton(column, "Play", () => ShowPlay(main));
+        AddButton(column, "Player", () => ShowPlayer(main));
+        if (Store.HasBackend) AddButton(column, "Store", () => ShowStore(main));
+        AddButton(column, "Options", () => ShowOptions(main));
+        AddButton(column, "Credits", () => ShowCredits(main));
         // Apple's guidelines: iOS apps don't quit themselves (and phones have no use for it).
         if (!Application.isMobilePlatform) AddButton(column, "Quit", GameFlow.Quit);
-        Open(panel, null, story);
+        Open(panel, null, play);
+    }
+
+    /// <summary>Play: the two modes.</summary>
+    private void ShowPlay(Action back)
+    {
+        var panel = NewScreen("Play", true);
+        var column = Column(panel, "PLAY");
+        Action again = () => ShowPlay(back);
+        var story = AddButton(column, "Story Mode", () => ShowStory(again));
+        AddButton(column, "Time Attack", () => ShowTimeAttack(again));
+        AddButton(column, "Back", back);
+        Open(panel, back, story);
+    }
+
+    /// <summary>Player: your kid, your numbers and how you rank.</summary>
+    private void ShowPlayer(Action back)
+    {
+        var panel = NewScreen("Player", true);
+        var column = Column(panel, "PLAYER");
+        Action again = () => ShowPlayer(back);
+        var character = AddButton(column, "Character", () => ShowCharacters(again, null));
+        AddButton(column, "Stats", () => ShowStats(again));
+        AddButton(column, "Achievements", () => ShowAchievements(again));
+        AddButton(column, "Leaderboards", () => ShowLeaderboards(again));
+        AddButton(column, "Back", back);
+        Open(panel, back, character);
+    }
+
+    /// <summary>Credits: the developer, the publisher and every asset the game uses, a page at a time.</summary>
+    private void ShowCredits(Action back, int page = 0)
+    {
+        var sections = Credits.Sections;
+        int count = sections.Length;
+        page = (page % count + count) % count;
+        var section = sections[page];
+        var panel = NewScreen("Credits", true);
+        var column = CompactColumn(panel, "CREDITS");
+        Action<int> step = d => ShowCredits(back, page + d);
+        var stepper = Stepper(column, $"<color=#FFD133>{section.Title}</color>", $"{page + 1} / {count}", step);
+        var text = NewText("Lines", column, 32, TextAlignmentOptions.Center);
+        // Plain text: the credits are data, never markup.
+        text.richText = false;
+        text.text = string.Join("\n", section.Lines);
+        text.textWrappingMode = TextWrappingModes.Normal;
+        Size(text, 780f, 520f);
+        AddButton(column, "Back", back);
+        pageStep = step;
+        Open(panel, back, stepper);
     }
 
     /// <summary>Story Mode: play the stages in order. Each stage cleared is saved, so Continue picks up there.</summary>
@@ -410,7 +470,7 @@ public class FrontEnd : MonoBehaviour
         var button = image.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         button.colors = Colors();
-        button.onClick.AddListener(() => onClick());
+        button.onClick.AddListener(() => { Click(); onClick(); });
         var text = NewText("Label", image.rectTransform, 32, TextAlignmentOptions.Center);
         Stretch(text.rectTransform);
         text.text = label;
@@ -764,7 +824,7 @@ public class FrontEnd : MonoBehaviour
         var stepper = image.gameObject.AddComponent<StepperButton>();
         stepper.targetGraphic = image;
         stepper.colors = Colors();
-        stepper.Step = step;
+        stepper.Step = d => { Click(); step(d); };
         var text = NewText("Label", image.rectTransform, 42, TextAlignmentOptions.Center);
         Stretch(text.rectTransform);
         text.text = $"{label}\n<size=50%><color=#FFFFFFAA>{sub}</color></size>";
@@ -786,7 +846,7 @@ public class FrontEnd : MonoBehaviour
         button.targetGraphic = image;
         button.colors = Colors();
         button.navigation = new Navigation { mode = Navigation.Mode.None };
-        button.onClick.AddListener(() => onClick());
+        button.onClick.AddListener(() => { Click(); onClick(); });
         var text = NewText("Glyph", image.rectTransform, 40, TextAlignmentOptions.Center);
         Stretch(text.rectTransform);
         text.text = glyph;
@@ -987,14 +1047,15 @@ public class FrontEnd : MonoBehaviour
 
         if (onBack != null && Time.frameCount != openedFrame && BackPressed())
         {
+            Click();
             onBack();
             return;
         }
 
         if (pageStep != null && Time.frameCount != openedFrame && Gamepad.current != null)
         {
-            if (Gamepad.current.leftShoulder.wasPressedThisFrame) { pageStep(-1); return; }
-            if (Gamepad.current.rightShoulder.wasPressedThisFrame) { pageStep(1); return; }
+            if (Gamepad.current.leftShoulder.wasPressedThisFrame) { Click(); pageStep(-1); return; }
+            if (Gamepad.current.rightShoulder.wasPressedThisFrame) { Click(); pageStep(1); return; }
         }
 
         // Keep something selected so a gamepad always works, even after a mouse click on empty space.
@@ -1107,7 +1168,7 @@ public class FrontEnd : MonoBehaviour
         var button = image.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         button.colors = Colors();
-        if (onClick != null) button.onClick.AddListener(() => onClick());
+        if (onClick != null) button.onClick.AddListener(() => { Click(); onClick(); });
         var text = NewText("Label", image.rectTransform, 40, TextAlignmentOptions.Center);
         Stretch(text.rectTransform);
         text.text = label;

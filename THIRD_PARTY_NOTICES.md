@@ -20,7 +20,11 @@ packs) before release. Assets the shipped game doesn't use can be deleted rather
 | Suburban Structure Kit | `Assets/Suburban Structure Kit` | Yes: 2 of its assets are used in GameScene | _to confirm_ | _to confirm_ |
 | SimplePoly: Town Pack | `Assets/SimplePoly - Town Pack` | Not used (Built-in materials) | _to confirm_ | _to confirm_ |
 | Low Poly City Asset Pack | `Assets/LowPolyCityAssetPack` | Not used (Built-in materials) | _to confirm_ | _to confirm_ |
+| Music: "Friendly Town" and "Adventure Game Loop" (Cyberwave-Orchestra) | `Assets/Audio/Pixabay/Music` | Yes: menu and gameplay music | Pixabay Content License (free for use in a game; no attribution required, credited anyway; not to be redistributed as standalone files) | Yes |
+| Sound effects (Universfield) | `Assets/Audio/Pixabay/SFX` | Yes: flip, crash, grow, success, fail, tick, bonk and menu click | Pixabay Content License | Yes |
 | "Do a Flip" voice lines | `Assets/Audio` | Yes: big flips | _to confirm (recorded for the game?)_ | _to confirm_ |
+
+The in-game **Credits** screen (`Assets/Scripts/Core/Credits.cs`) lists the same assets; keep the two in step.
 
 ## Notes
 - The Unity Asset Store Standard EULA allows the assets in a shipped game but not redistributing them

@@ -34,8 +34,12 @@ public class GameManager : MonoBehaviour
     public float resultSeconds = 2.5f;
 
     [Header("Front end")]
-    [Tooltip("Looping background music. Optional.")]
+    [Tooltip("Looping background music while playing. Optional.")]
     public AudioClip music;
+    [Tooltip("Looping music for the title and main menus. Falls back to the gameplay music.")]
+    public AudioClip menuMusic;
+    [Tooltip("Played for every menu button. Optional.")]
+    public AudioClip uiClick;
     [Tooltip("In the editor, skip the title screen and menus and start playing straight away.")]
     public bool skipMenusInEditor;
 
@@ -125,14 +129,18 @@ public class GameManager : MonoBehaviour
         FindPlayer();
         ControlBindings.Load();
         SaveStore.ApplySettings();
-        if (music != null) MusicPlayer.Create(transform, music);
         ObjectiveMarker.Create(this);
+        FrontEnd.ClickSound = uiClick;
         frontEnd = FrontEnd.Create(session.LevelAt, session.LevelCount);
         frontEnd.Resumed += OnResumed;
         AchievementService.Unlocked += OnAchievement;
         AchievementService.SyncAll();
 
         var entry = GameFlow.NextEntry;
+        // The scene reloads between the menus and play, so the track is picked once here.
+        bool menus = entry != GameFlow.Entry.Play && entry != GameFlow.Entry.TimeAttack && !(Application.isEditor && skipMenusInEditor);
+        var track = menus && menuMusic != null ? menuMusic : music;
+        if (track != null) MusicPlayer.Create(transform, track);
         if (Application.isEditor && skipMenusInEditor && entry != GameFlow.Entry.Play)
         {
             BeginStage(0, false);

@@ -987959,6 +987959,8 @@ MonoBehaviour:
   resultDelay: 1.2
   resultSeconds: 2.5
   music: {fileID: 8300000, guid: 5d6232f87b0ce684785e2aa213d347f3, type: 3}
+  menuMusic: {fileID: 8300000, guid: 2118daa91d10174408bc2a08a6b4a15c, type: 3}
+  uiClick: {fileID: 8300000, guid: a8a6c28bccd88cd47bc49cf55a1e95f3, type: 3}
   skipMenusInEditor: 0
   followCameraFromStage: 3
   objectiveMarkerFromStage: 4
