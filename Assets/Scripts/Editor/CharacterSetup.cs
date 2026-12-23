@@ -26,6 +26,7 @@ public static class CharacterSetup
 {
     private const string ResourcesRoot = "Assets/Resources";
     private const string AvatarFolder = "Assets/Characters/Avatars";
+    private const string MeshFolder = "Assets/Characters/Meshes";
     /// <summary>Put in front of every bone name: the robot's skeleton under the player has a "Head" too.</summary>
     private const string BonePrefix = "Kid_";
 
@@ -122,9 +123,33 @@ public static class CharacterSetup
             if (bones == null) return problem + " Skipped.";
             RenameBones(instance.transform, bones);
 
-            var avatar = BuildAvatar(instance, bones, out string how);
+            // Unity's reasons for refusing an avatar only go to the Console; catch them for the report.
+            var errors = new List<string>();
+            void Catch(string message, string stack, LogType type)
+            {
+                if (type != LogType.Log && errors.Count < 3 && !errors.Contains(message)) errors.Add(message);
+            }
+            Application.logMessageReceived += Catch;
+            Avatar avatar;
+            string how, baked = string.Empty;
+            try
+            {
+                avatar = BuildAvatar(instance, bones, out how);
+                // Last resort (T-Bot): move a scaled parent's size into the bones and try again.
+                if (avatar == null)
+                {
+                    baked = BakeSkeletonScale(instance, bones["Hips"], c.Id);
+                    if (baked.Length > 0) avatar = BuildAvatar(instance, bones, out how);
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= Catch;
+            }
             if (avatar == null)
-                return "Unity couldn't make a humanoid avatar, even with only the required bones (see the Console). Skipped (the robot is used instead).";
+                return "Unity couldn't make a humanoid avatar, even with only the required bones" +
+                       (errors.Count > 0 ? ". Unity said: " + string.Join(" / ", errors) : " (see the Console)") +
+                       $". Bones used: {string.Join(", ", bones.Select(kv => kv.Key + "=" + kv.Value.name))}. Skipped (the robot is used instead).";
             avatar.name = c.Id;
             string avatarPath = $"{AvatarFolder}/{c.Id}.asset";
             AssetDatabase.DeleteAsset(avatarPath);
@@ -143,12 +168,75 @@ public static class CharacterSetup
 
             string target = $"{ResourcesRoot}/{CharacterCatalog.ResourceFolder}/{c.Id}.prefab";
             PrefabUtility.SaveAsPrefabAsset(instance, target);
-            return $"set up from {Path.GetFileName(path)}{how}{(converted > 0 ? $", {converted} materials converted to URP" : string.Empty)}, saved {target}.";
+            return $"set up from {Path.GetFileName(path)}{how}{baked}{(converted > 0 ? $", {converted} materials converted to URP" : string.Empty)}, saved {target}.";
         }
         finally
         {
             Object.DestroyImmediate(instance);
         }
+    }
+
+    /// <summary>
+    /// A humanoid avatar is built from the bones' own positions, without the scale of the transforms above
+    /// them. T-Bot's skeleton sits under "TBotBones", scaled x147, so its bones are only millimetres long
+    /// and Unity refuses the avatar. This moves any such scale between the root and the hips into the
+    /// bones' positions (same size on screen, scale 1), and gives the skinned meshes copies whose bind
+    /// poses match, saved under <see cref="MeshFolder"/>. Returns a note for the report, or "" if nothing was scaled.
+    /// </summary>
+    private static string BakeSkeletonScale(GameObject instance, Transform hips, string id)
+    {
+        var scaled = new List<(Transform t, float s)>();
+        for (var t = hips.parent; t != null && t != instance.transform; t = t.parent)
+        {
+            var ls = t.localScale;
+            float s = (ls.x + ls.y + ls.z) / 3f;
+            if (Mathf.Abs(s - 1f) > 0.01f && Mathf.Abs(ls.x - s) < 0.01f * s && Mathf.Abs(ls.y - s) < 0.01f * s && Mathf.Abs(ls.z - s) < 0.01f * s)
+                scaled.Add((t, s));
+        }
+        if (scaled.Count == 0) return string.Empty;
+
+        // Bones under each scaled transform, before anything moves: their bind poses need the same factor.
+        var factor = new Dictionary<Transform, float>();
+        foreach (var (t, s) in scaled)
+            foreach (var d in t.GetComponentsInChildren<Transform>(true))
+                if (d != t) factor[d] = (factor.TryGetValue(d, out var f) ? f : 1f) * s;
+
+        foreach (var (t, s) in scaled)
+        {
+            foreach (var d in t.GetComponentsInChildren<Transform>(true))
+                if (d != t) d.localPosition *= s;
+            t.localScale = Vector3.one;
+        }
+
+        EnsureFolder(MeshFolder);
+        int meshes = 0;
+        foreach (var skinned in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (skinned.sharedMesh == null) continue;
+            var skinBones = skinned.bones;
+            if (!skinBones.Any(b => b != null && factor.ContainsKey(b))) continue;
+            var mesh = Object.Instantiate(skinned.sharedMesh);
+            var poses = mesh.bindposes;
+            // The bone's world matrix lost a uniform scale of f, so its bind pose gains it: S(f) * bindpose.
+            for (int i = 0; i < poses.Length && i < skinBones.Length; i++)
+                if (skinBones[i] != null && factor.TryGetValue(skinBones[i], out var f))
+                    poses[i] = Matrix4x4.Scale(Vector3.one * f) * poses[i];
+            mesh.bindposes = poses;
+            mesh.name = $"{id}_{skinned.sharedMesh.name}";
+            string meshPath = $"{MeshFolder}/{mesh.name}.asset";
+            AssetDatabase.DeleteAsset(meshPath);
+            AssetDatabase.CreateAsset(mesh, meshPath);
+            skinned.sharedMesh = mesh;
+            // Its bounds are kept in the root bone's space, which lost the scale too.
+            if (skinned.rootBone != null && factor.TryGetValue(skinned.rootBone, out var rootFactor))
+            {
+                var b = skinned.localBounds;
+                skinned.localBounds = new Bounds(b.center * rootFactor, b.size * rootFactor);
+            }
+            meshes++;
+        }
+        string what = string.Join(", ", scaled.Select(x => $"{x.t.name} x{x.s:0.##}"));
+        return $" (skeleton scale {what} moved into the bones, {meshes} mesh{(meshes == 1 ? "" : "es")} re-bound)";
     }
 
     /// <summary>

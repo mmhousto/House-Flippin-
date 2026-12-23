@@ -110,6 +110,9 @@ pack's App Store review notes and its promotional text.
 Each product also needs:
 
 - A review screenshot. The character screen with that kid showing works.
+- A **promotional image** (1024x1024, optional but shown on the App Store when you promote it).
+  **House Flippin > Capture Kid Store Art (In-App Purchases)** renders one per product into
+  `StoreArt/Kids/`, named after the product ID (`IAP_tbot_1024.png`, `IAP_kung_fu_1024.png`, ...).
 - The **Paid Apps** agreement, signed in App Store Connect.
 
 ### Turning on purchases in the project (iOS)
@@ -175,7 +178,8 @@ Fastest Story is uploaded in milliseconds on Steam. The game converts it.
 ### Paid kids (DLC)
 
 1. Create one **DLC** app per paid kid. That is nine: Space Cadet, Astro Fox, T-Bot, Polka Niko,
-   and the five Kung Fu kids. Use the names and descriptions from the App Store table.
+   and the five Kung Fu kids. Use the names and descriptions from the App Store table. The 1024x1024
+   pictures from Capture Kid Store Art work for each DLC's library art and store page.
 2. Create a **Steam bundle** called *Kung Fu Pack* holding the five Kung Fu DLC. Steam prices a bundle
    for what the player doesn't own yet, so owners of some kids pay less.
 3. Put the DLC app IDs in `DlcAppIds` in `Assets/Scripts/Steam/SteamStore.cs`, keyed by the product IDs above.

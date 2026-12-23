@@ -190,6 +190,149 @@ public static class StoreArt
             EditorUtility.RevealInFinder(folder);
     }
 
+    // ---------- Kid store pictures (in-app purchases) ----------
+
+    private const int KidArtSize = 1024;
+
+    /// <summary>
+    /// House Flippin > Capture Kid Store Art: one 1024x1024 picture per store product (each paid kid, and
+    /// the Kung Fu Pack with all five), in the same look as the store art: the title's sky and sunburst,
+    /// confetti popping behind, the kid mid-flip, and their name in the logo's lettering. Opaque, for the
+    /// App Store's in-app purchase promotional images and the Steam DLC pages. Files go to StoreArt/Kids/.
+    /// </summary>
+    [MenuItem("House Flippin/Capture Kid Store Art (In-App Purchases)")]
+    private static void CaptureKids()
+    {
+        if (GameFont.Font == null)
+        {
+            EditorUtility.DisplayDialog("Capture Kid Store Art", "Run House Flippin > Set Up Font and Title first.", "OK");
+            return;
+        }
+        var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimationFolder + "StarterAssetsThirdPerson.controller");
+        var dustMaterial = TitleArt.DustMaterial(AssetDatabase.LoadAssetAtPath<Material>(DustMaterialPath));
+        var confettiMaterial = TitleArt.ConfettiMaterial(dustMaterial);
+
+        string folder = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "StoreArt", "Kids");
+        Directory.CreateDirectory(folder);
+        var report = new StringBuilder($"Saved to {folder}:\n\n");
+        var missing = new List<string>();
+
+        var rig = new GameObject("Kid Store Art Rig") { hideFlags = HideFlags.HideAndDontSave };
+        rig.transform.position = new Vector3(0f, -8000f, 0f);
+        var camera = MakeCamera(rig.transform);
+        MakeLights(rig.transform);
+        try
+        {
+            var products = StoreCatalog.All;
+            for (int i = 0; i < products.Length; i++)
+            {
+                var product = products[i];
+                EditorUtility.DisplayProgressBar("Capture Kid Store Art", product.Name, (float)i / products.Length);
+                var kids = new List<GameObject>();
+                foreach (var id in product.CharacterIds)
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/{CharacterCatalog.ResourceFolder}/{id}.prefab");
+                    if (prefab != null) kids.Add(prefab);
+                    else missing.Add(CharacterCatalog.Get(id)?.Name ?? id);
+                }
+                if (kids.Count == 0) continue;
+
+                Random.InitState(4321 + i);
+                string file = "IAP_" + product.Id.Substring(product.Id.LastIndexOf('.') + 1) + "_1024";
+                var built = new List<GameObject>();
+                var rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(KidArtSize, KidArtSize, RenderTextureFormat.ARGB32, 24) { sRGB = true, msaaSamples = 8 });
+                try
+                {
+                    camera.targetTexture = rt;
+                    camera.aspect = 1f;
+                    camera.backgroundColor = new Color(0.5f, 0.78f, 0.97f, 1f);
+                    var middle = new Vector2(0.5f, 0.58f);
+                    built.Add(KidBackground(camera, middle));
+                    built.AddRange(KidConfetti(camera, middle, kids.Count == 1 ? 110 : 160, confettiMaterial));
+                    if (kids.Count == 1)
+                    {
+                        built.Add(Kid(camera, kids[0], middle, 0.66f, 22f, controller, 0.28f));
+                    }
+                    else
+                    {
+                        // A row, the middle one a little bigger and in front, each a beat apart in the flip.
+                        for (int k = 0; k < kids.Count; k++)
+                        {
+                            float u = kids.Count == 1 ? 0.5f : (float)k / (kids.Count - 1);
+                            float x = Mathf.Lerp(0.15f, 0.85f, u);
+                            bool centre = Mathf.Abs(u - 0.5f) < 0.01f;
+                            float height = centre ? 0.5f : 0.42f;
+                            float turn = Mathf.Lerp(30f, -30f, u);
+                            var kid = Kid(camera, kids[k], new Vector2(x, centre ? 0.6f : 0.57f), height, turn, controller, 0.16f + 0.05f * k);
+                            if (!centre) kid.transform.position += camera.transform.forward * 2f; // behind the middle one
+                            built.Add(kid);
+                        }
+                    }
+                    built.Add(KidName(camera, product.Name.ToUpperInvariant()));
+                    Canvas.ForceUpdateCanvases();
+                    Canvas.ForceUpdateCanvases();
+                    File.WriteAllBytes(Path.Combine(folder, file + ".png"), Render(camera, rt));
+                    report.AppendLine($"• {file}: {product.Name} ({product.Id})");
+                }
+                finally
+                {
+                    camera.targetTexture = null;
+                    RenderTexture.ReleaseTemporary(rt);
+                    foreach (var go in built) if (go != null) Object.DestroyImmediate(go);
+                }
+            }
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+            Object.DestroyImmediate(rig);
+            if (confettiMaterial != null) Object.DestroyImmediate(confettiMaterial);
+        }
+
+        if (missing.Count > 0)
+            report.AppendLine($"\nNot set up, so left out: {string.Join(", ", missing.Distinct())}. Run House Flippin > Set Up Characters and Pets.");
+        report.AppendLine("\nApp Store Connect: add each as its in-app purchase's promotional image (1024x1024).");
+        Debug.Log("Kid store art:\n" + report);
+        if (EditorUtility.DisplayDialog("Capture Kid Store Art", report.ToString(), "Show folder", "OK"))
+            EditorUtility.RevealInFinder(folder);
+    }
+
+    private static GameObject KidBackground(Camera camera, Vector2 sunAt)
+    {
+        var canvas = MakeCanvas(camera, "Background", camera.farClipPlane * 0.9f);
+        TitleArt.Backdrop((RectTransform)canvas.transform, sunAt, KidArtSize * 1.8f);
+        return canvas.gameObject;
+    }
+
+    /// <summary>Confetti popping behind the kids (further from the camera than they are).</summary>
+    private static IEnumerable<GameObject> KidConfetti(Camera camera, Vector2 at, int count, Material material)
+    {
+        if (material == null || count <= 0) yield break;
+        var target = camera.ViewportToWorldPoint(new Vector3(at.x, at.y, HouseDepth));
+        var confetti = TitleArt.Confetti(camera.transform.parent, Layer, VisibleHeight(camera, HouseDepth) * 0.45f, material);
+        confetti.gameObject.hideFlags = HideFlags.HideAndDontSave;
+        var main = confetti.main;
+        main.useUnscaledTime = false;
+        TitleArt.Pop(confetti, target, count);
+        confetti.Simulate(0.42f, true, false, true);
+        yield return confetti.gameObject;
+    }
+
+    /// <summary>The product's name along the bottom, in the logo's lettering, shrunk to fit if it's long.</summary>
+    private static GameObject KidName(Camera camera, string name)
+    {
+        var canvas = MakeCanvas(camera, "Name", 1f);
+        var holder = new GameObject("Name", typeof(RectTransform)).GetComponent<RectTransform>();
+        holder.SetParent(canvas.transform, false);
+        holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0.13f);
+        holder.sizeDelta = Vector2.zero;
+        holder.localRotation = Quaternion.Euler(0f, 0f, 3f);
+        TitleArt.Label(holder, name, 150f, Vector2.zero, KidArtSize * 0.86f);
+        SetLayer(canvas.gameObject);
+        foreach (var text in canvas.GetComponentsInChildren<TMPro.TMP_Text>()) text.ForceMeshUpdate();
+        return canvas.gameObject;
+    }
+
     // ---------- Pieces ----------
 
     /// <summary>The title's sky and sunburst, on a canvas at the very back.</summary>

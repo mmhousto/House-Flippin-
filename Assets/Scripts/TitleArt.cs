@@ -38,7 +38,22 @@ public static class TitleArt
         return words;
     }
 
-    private static void Word(RectTransform parent, string word, float fontSize, Vector2 position)
+    /// <summary>
+    /// One line in the logo's style (yellow-to-orange, thick navy outline, drop shadow), shrunk to fit
+    /// <paramref name="maxWidth"/> if it's long. For the store pictures' names.
+    /// </summary>
+    public static void Label(RectTransform parent, string word, float fontSize, Vector2 position, float maxWidth)
+    {
+        foreach (var text in Word(parent, word, fontSize, position))
+        {
+            text.rectTransform.sizeDelta = new Vector2(maxWidth, fontSize * 1.1f);
+            text.enableAutoSizing = true;
+            text.fontSizeMax = fontSize;
+            text.fontSizeMin = fontSize * 0.4f;
+        }
+    }
+
+    private static TextMeshProUGUI[] Word(RectTransform parent, string word, float fontSize, Vector2 position)
     {
         // The drop shadow is a dark copy of the word, drawn first and offset down-right. (A TMP underlay
         // can't reach this far past the thick outline: it runs off the edge of the font's distance field
@@ -51,6 +66,7 @@ public static class TitleArt
         text.enableVertexGradient = true;
         text.colorGradient = new VertexGradient(LogoTop, LogoTop, LogoBottom, LogoBottom);
         text.outlineColor = Ink;
+        return new[] { shadow, text };
     }
 
     private static TextMeshProUGUI WordText(RectTransform parent, string name, string word, float fontSize, Vector2 position)
