@@ -420,14 +420,23 @@ public static class StoreArt
         kid.transform.rotation = Quaternion.Euler(0f, 180f + turn, 0f);
         string posed = Pose(kid, controller, flipSeconds);
         var bounds = VisibleBounds(kid);
+        // Safety net: the renderers' own bounds are only from the bind pose, but they're the right size.
+        // If the posed measurement is wildly off from them, trust them instead.
+        var rough = RendererBounds(kid);
+        bool fellBack = false;
+        if (rough.size.y > 0.0001f && (bounds.size.y < rough.size.y * 0.3f || bounds.size.y > rough.size.y * 3f))
+        {
+            bounds = rough;
+            fellBack = true;
+        }
         var renderers = kid.GetComponentsInChildren<Renderer>().Where(r => r.enabled && !(r is ParticleSystemRenderer)).ToList();
         var pink = renderers.SelectMany(r => r.sharedMaterials).Where(m => m == null || m.shader == null || !m.shader.name.StartsWith("Universal Render Pipeline"))
             .Select(m => m == null ? "(none)" : m.shader.name).Distinct().ToList();
-        note = $"{prefab.name}: {posed}; {renderers.Count} renderers; posed size {bounds.size.x:0.##} x {bounds.size.y:0.##} x {bounds.size.z:0.##}" +
+        note = $"{prefab.name}: {posed}; {renderers.Count} renderers;{(fellBack ? " measured from renderer bounds (posed mesh looked wrong);" : string.Empty)} posed size {bounds.size.x:0.##} x {bounds.size.y:0.##} x {bounds.size.z:0.##}" +
                (pink.Count > 0 ? $"; non-URP shaders: {string.Join(", ", pink)}" : string.Empty);
-        float scale = height * VisibleHeight(camera, KidDepth) / Mathf.Max(0.01f, bounds.size.y);
+        float scale = height * VisibleHeight(camera, KidDepth) / Mathf.Max(0.0001f, bounds.size.y);
         kid.transform.localScale *= scale;
-        bounds = VisibleBounds(kid);
+        bounds = fellBack ? RendererBounds(kid) : VisibleBounds(kid);
         var target = camera.ViewportToWorldPoint(new Vector3(at.x, at.y, KidDepth));
         kid.transform.position += target - bounds.center;
         return kid;
@@ -520,17 +529,7 @@ public static class StoreArt
             if (!r.enabled || r is ParticleSystemRenderer) continue;
             if (r is SkinnedMeshRenderer skinned && skinned.sharedMesh != null)
             {
-                var mesh = new Mesh();
-                try
-                {
-                    skinned.BakeMesh(mesh, true);
-                    var t = skinned.transform;
-                    foreach (var v in mesh.vertices) Add(t.position + t.rotation * v);
-                }
-                finally
-                {
-                    Object.DestroyImmediate(mesh);
-                }
+                foreach (var p in SkinnedPoints(skinned)) Add(p);
             }
             else
             {
@@ -540,6 +539,68 @@ public static class StoreArt
             }
         }
         return b;
+    }
+
+    /// <summary>World bounds of the enabled renderers as Unity keeps them (not re-skinned).</summary>
+    private static Bounds RendererBounds(GameObject go)
+    {
+        bool any = false;
+        var b = new Bounds(go.transform.position, Vector3.zero);
+        foreach (var r in go.GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled || r is ParticleSystemRenderer) continue;
+            if (!any) { b = r.bounds; any = true; }
+            else b.Encapsulate(r.bounds);
+        }
+        return b;
+    }
+
+    /// <summary>
+    /// Where a skinned mesh's vertices are in the world in its current pose, skinned here the way the GPU
+    /// does it (each vertex moved by its bones' matrices times their bind poses, by weight). BakeMesh
+    /// isn't used: for rigs under a big scale (Niko's x171, the Kung Fu kids' x132) it came out about a
+    /// hundred times too small, and the kid was then blown up to fill the whole picture.
+    /// </summary>
+    private static IEnumerable<Vector3> SkinnedPoints(SkinnedMeshRenderer skinned)
+    {
+        var mesh = skinned.sharedMesh;
+        var vertices = mesh.vertices;
+        var weights = mesh.boneWeights;
+        var bones = skinned.bones;
+        var binds = mesh.bindposes;
+        var toWorld = skinned.transform.localToWorldMatrix;
+        bool skin = weights.Length == vertices.Length && bones.Length > 0 && binds.Length == bones.Length;
+        Matrix4x4[] matrices = null;
+        if (skin)
+        {
+            matrices = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bones.Length; i++)
+                matrices[i] = bones[i] != null ? bones[i].localToWorldMatrix * binds[i] : toWorld;
+        }
+        int step = Mathf.Max(1, vertices.Length / 6000); // plenty for a bounding box
+        for (int v = 0; v < vertices.Length; v += step)
+        {
+            var p = vertices[v];
+            if (!skin)
+            {
+                yield return toWorld.MultiplyPoint3x4(p);
+                continue;
+            }
+            var w = weights[v];
+            var sum = Vector3.zero;
+            float total = 0f;
+            void Blend(int bone, float weight)
+            {
+                if (weight <= 0f || bone < 0 || bone >= matrices.Length) return;
+                sum += matrices[bone].MultiplyPoint3x4(p) * weight;
+                total += weight;
+            }
+            Blend(w.boneIndex0, w.weight0);
+            Blend(w.boneIndex1, w.weight1);
+            Blend(w.boneIndex2, w.weight2);
+            Blend(w.boneIndex3, w.weight3);
+            yield return total > 0f ? sum / total : toWorld.MultiplyPoint3x4(p);
+        }
     }
 
     private static Camera MakeCamera(Transform rig)
