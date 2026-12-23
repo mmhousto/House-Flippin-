@@ -156,7 +156,7 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("SPACEBADGE", new SaveData(), NoEntitlements.Instance).Id);
             Assert.AreEqual(CharacterCatalog.DefaultId, CharacterUnlocks.Playable("FOX", new SaveData(), NoEntitlements.Instance).Id);
             Assert.AreEqual("KOALA", CharacterUnlocks.Playable("KOALA", new SaveData(), NoEntitlements.Instance).Id);
-            Assert.AreEqual("Available in the store", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("TBOT")));
+            Assert.AreEqual("Available in the store", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("NIKOPOLKA")));
             StringAssert.StartsWith("Earn a secret", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("NIKOSUN")), "hidden achievements stay secret");
         }
 
@@ -215,6 +215,25 @@ namespace HouseFlippin.Core.Tests
                 SaveCodec.WriteSettings(new SettingsData { Character = "<script>" }), "unknown IDs are never written");
         }
     
+        [Test]
+        public void SpaceKidsAreSoldAloneOrAsABundle()
+        {
+            var space = new[] { "SPACEKID", "ASTROFOX", "SPACEFISH", "TBOT" };
+            var bundle = StoreCatalog.Get(StoreCatalog.SpacePack);
+            Assert.IsTrue(bundle.IsBundle);
+            CollectionAssert.AreEquivalent(space, bundle.CharacterIds);
+
+            var save = new SaveData();
+            var store = new FakeStore();
+            store.Owned.Add(StoreCatalog.SpacePack);
+            foreach (var id in space)
+                Assert.IsTrue(CharacterUnlocks.IsUnlocked(CharacterCatalog.Get(id), save, store), id + " comes with the Space Pack");
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(CharacterCatalog.Get("NIKOPOLKA"), save, store), "Polka Niko isn't a space kid");
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(CharacterCatalog.Get("CI"), save, store));
+            StringAssert.Contains("Space Pack", CharacterUnlocks.HowToUnlock(CharacterCatalog.Get("TBOT")));
+            CollectionAssert.Contains(StoreCatalog.ProductsFor(CharacterCatalog.Get("SPACEFISH")).Select(p => p.Id).ToList(), StoreCatalog.SpacePack);
+        }
+
         [Test]
         public void SpaceFishIsSoldOnItsOwn()
         {

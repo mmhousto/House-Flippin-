@@ -93,7 +93,7 @@ Every product is **Non-Consumable**, so it is bought once and restored on a new 
 | --- | --- | --- | --- | --- |
 | `houseflippin.kid.space_cadet` | Kid - Space Cadet | Space Cadet | Play as Space Cadet. | $0.99 |
 | `houseflippin.kid.astro_fox` | Kid - Astro Fox | Astro Fox | Play as Astro Fox. | $0.99 |
-| `houseflippin.kid.tbot` | Kid - T-Bot | T-Bot | Play as T-Bot, the robot teddy. | $0.99 |
+| `houseflippin.kid.tbot` | Kid - T-Bot | T-Bot | Play as T-Bot, the robot teddy. | $1.99 |
 | `houseflippin.kid.space_fish` | Kid - Space Fish | Space Fish | Play as Space Fish, back from orbit. | $0.99 |
 | `houseflippin.kid.polka_niko` | Kid - Polka Niko | Polka Niko | Play as Niko in a polka-dot outfit. | $0.99 |
 | `houseflippin.kid.xiao_mao` | Kung Fu - Xiao Mao | Xiao Mao | Play as Xiao Mao from the Kung Fu Pack. | $0.99 |
@@ -102,9 +102,11 @@ Every product is **Non-Consumable**, so it is bought once and restored on a new 
 | `houseflippin.kid.ci` | Kung Fu - Ci | Ci | Play as Ci from the Kung Fu Pack. | $0.99 |
 | `houseflippin.kid.dashi` | Kung Fu - Dashi | Dashi | Play as Dashi from the Kung Fu Pack. | $0.99 |
 | `houseflippin.pack.kung_fu` | Kung Fu Pack | Kung Fu Pack | All five Kung Fu kids, for less. | $2.99 |
+| `houseflippin.pack.space` | Space Pack | Space Pack | All four space kids, for less. | $2.99 |
 
-**How the pack works.** The App Store has no bundles of in-app purchases. The **Kung Fu Pack** is
-its own non-consumable: owning it unlocks all five Kung Fu kids, and each kid can also be bought on
+**How the packs work.** The App Store has no bundles of in-app purchases. The **Kung Fu Pack** and
+the **Space Pack** (Space Cadet, Astro Fox, Space Fish and T-Bot; $4.96 bought one by one) are each
+their own non-consumable: owning one unlocks all its kids, and each kid can also be bought on
 its own. If a player already owns some of the five, the pack still costs the same. Say so in the
 pack's App Store review notes and its promotional text.
 
@@ -181,10 +183,11 @@ Fastest Story is uploaded in milliseconds on Steam. The game converts it.
 1. Create one **DLC** app per paid kid. That is ten: Space Cadet, Astro Fox, T-Bot, Space Fish, Polka Niko,
    and the five Kung Fu kids. Use the names and descriptions from the App Store table. The 1024x1024
    pictures from Capture Kid Store Art work for each DLC's library art and store page.
-2. Create a **Steam bundle** called *Kung Fu Pack* holding the five Kung Fu DLC. Steam prices a bundle
+2. Create a **Steam bundle** called *Kung Fu Pack* holding the five Kung Fu DLC, and one called
+   *Space Pack* holding Space Cadet, Astro Fox, Space Fish and T-Bot. Steam prices a bundle
    for what the player doesn't own yet, so owners of some kids pay less.
 3. Put the DLC app IDs in `DlcAppIds` in `Assets/Scripts/Steam/SteamStore.cs`, keyed by the product IDs above.
-   - The Kung Fu Pack's bundle ID goes in `BundleIds`.
+   - The Kung Fu Pack's and Space Pack's bundle IDs go in `BundleIds`.
    - Buying the pack opens its store page in the overlay.
    - Owning it means owning its five DLC.
 4. Add `HOUSEFLIPPIN_STEAM` to the Windows/Mac scripting defines once Steamworks.NET is in (see MILESTONE3.md).

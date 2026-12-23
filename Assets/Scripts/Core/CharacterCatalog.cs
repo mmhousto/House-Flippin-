@@ -269,6 +269,7 @@ namespace HouseFlippin.Core
         public const string Ci = "houseflippin.kid.ci";
         public const string Dashi = "houseflippin.kid.dashi";
         public const string KungFuPack = "houseflippin.pack.kung_fu";
+        public const string SpacePack = "houseflippin.pack.space";
 
         public static readonly StoreProduct[] All =
         {
@@ -282,6 +283,8 @@ namespace HouseFlippin.Core
             new StoreProduct(Jiantou, "Jiantou", "Play as Jiantou from the Kung Fu Pack.", "JIANTOU"),
             new StoreProduct(Ci, "Ci", "Play as Ci from the Kung Fu Pack.", "CI"),
             new StoreProduct(Dashi, "Dashi", "Play as Dashi from the Kung Fu Pack.", "DASHI"),
+            new StoreProduct(SpacePack, "Space Pack", "All four space kids: Space Cadet, Astro Fox, Space Fish and T-Bot.",
+                "SPACEKID", "ASTROFOX", "SPACEFISH", "TBOT"),
             new StoreProduct(KungFuPack, "Kung Fu Pack", "All five Kung Fu kids: Xiao Mao, Xiong, Jiantou, Ci and Dashi.",
                 "XIAOMAO", "XIONG", "JIANTOU", "CI", "DASHI"),
         };

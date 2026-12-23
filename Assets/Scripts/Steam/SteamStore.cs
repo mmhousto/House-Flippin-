@@ -9,7 +9,7 @@ using UnityEngine;
 /// Steamworks.NET and its SteamManager are in the project (see docs/MILESTONE3.md).
 /// Ownership is checked with the Steam client (BIsDlcInstalled) every time, so it can't be faked by
 /// editing local files. Create one DLC per paid kid in Steamworks and put its App ID below.
-/// Bundles (the Kung Fu Pack) are Steam store bundles of those DLCs: buying one grants each DLC, so
+/// Bundles (the Kung Fu Pack, the Space Pack) are Steam store bundles of those DLCs: buying one grants each DLC, so
 /// a bundle is never checked itself; put its bundle ID in BundleIds so the overlay can open its page.
 /// </summary>
 public sealed class SteamStore : IStoreBackend
@@ -33,6 +33,7 @@ public sealed class SteamStore : IStoreBackend
     private static readonly Dictionary<string, uint> BundleIds = new Dictionary<string, uint>
     {
         // { StoreCatalog.KungFuPack, 0 },
+        // { StoreCatalog.SpacePack, 0 },
     };
 
     private Callback<DlcInstalled_t> dlcInstalled; // kept alive so Steam keeps calling it

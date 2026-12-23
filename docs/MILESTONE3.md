@@ -87,7 +87,7 @@ The hero is a fed-up kid who has had enough and must flip something. The old rea
 | --- | --- |
 | Free (you start with these) | **Niko** (the default, with her angry face on), **Koko**, **Pink Niko** |
 | Achievements | **Foxy** (Growth Spurt), **Bubbles** (In a Hurry), **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Glow Niko** (Home Field Disadvantage), **Rosy Niko** (Flip Tycoon), **Space Badge** (City Flipped) |
-| Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Space Fish**, **Polka Niko** |
+| Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Space Fish**, **Polka Niko**. The four space kids are also sold together as the **Space Pack**. |
 | Store: Kung Fu Pack | **Xiao Mao**, **Xiong**, **Jiantou**, **Ci**, **Dashi**. Each one on its own, or all five in the pack. |
 
 **Niko and Koko are the game's two main characters.** Use them for the app icon, feature graphics, store capsules, posters and the trailer. Niko is the default kid, Koko is her best friend, and both are free from the start (`MainCharacters` in `CharacterCatalog.cs`).
@@ -117,6 +117,7 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
   This code has not been compiled against Steamworks.NET here.
 - **App Store:** `Assets/Scripts/Store/AppStoreStore.cs` uses Unity IAP and validates every receipt against Apple's certificate for this app's bundle ID. It is compiled only with `HOUSEFLIPPIN_IAP`. The setup steps are in [STORES.md](STORES.md).
 - **Kung Fu Pack:** each Kung Fu kid is its own product, and `houseflippin.pack.kung_fu` unlocks all five. On Steam the pack is a Steam bundle of the five DLC.
+- **Space Pack:** `houseflippin.pack.space` unlocks Space Cadet, Astro Fox, Space Fish and T-Bot, each also sold alone. On Steam it's a bundle of their four DLC.
 
 ### Font and title logo
 - **One font everywhere:** [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano, under the SIL Open Font License 1.1.
@@ -140,7 +141,7 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
   - **How it renders:** the house renders full screen behind everything, so the confetti can fly anywhere without being clipped. The kids and the house each have their own `CharacterPreview` slot, on unscaled time.
   - **If pieces are missing:** a kid that isn't set up is left out. With no copied house it borrows one from the scene. With none at all, the words show alone.
 - **Store art:** **House Flippin > Capture Store Art** renders the icon and store graphics in the title's look, opaque on the sky, into `StoreArt/` next to `Assets`. That folder is git-ignored because the PNGs are large.
-- **Kid store art:** **House Flippin > Capture Kid Store Art (In-App Purchases)** renders a 1024x1024 picture for every store product into `StoreArt/Kids/`: the same sky, sunburst and confetti, the kid mid-flip and their name in the logo's lettering. The Kung Fu Pack shows all five in a row. Kids that aren't set up are left out and named in the report.
+- **Kid store art:** **House Flippin > Capture Kid Store Art (In-App Purchases)** renders a 1024x1024 picture for every store product into `StoreArt/Kids/`: the same sky, sunburst and confetti, the kid mid-flip and their name in the logo's lettering. The Kung Fu Pack shows all five in a row, and the Space Pack all four. Kids that aren't set up are left out and named in the report.
 - **T-Bot fix:** T-Bot's skeleton sits under a parent scaled x147, so its bones are only millimetres long. If Unity refuses its avatar, Set Up Characters and Pets now moves that scale into the bones and re-binds the meshes (copies saved in `Assets/Characters/Meshes`), then tries again. If a kid still fails, the report now quotes Unity's own error and lists the bones it used.
   - The house is caught halfway through flipping over backwards, with confetti popping from it.
   - The logo goes on top.
@@ -308,4 +309,4 @@ Tidying (optional):
 30. With a save from before this change: Continue should start no further than level 5 (Moving In), with your player level and achievements kept. A new save should Continue from wherever you got to.
 31. Run House Flippin > Optimize Scene (Performance) and save. Play through: nothing that should move is stuck (flippables, doors, trees all still flip), no fence or bush vanishes close to you, and the Stats window (Game view) shows far fewer Batches than before, especially from far out in City Center.
 32. Run Set Up Characters and Pets: T-Bot should now say "set up", possibly noting the skeleton scale was moved into the bones. If not, send me the T-Bot line from the report (it now includes Unity's error). Commit `Assets/Resources/Characters/TBOT.prefab`, its avatar and `Assets/Characters/Meshes`. Pick T-Bot (unlock it with a test purchase or the editor) and check it walks, jumps and flips the right size.
-33. Run House Flippin > Capture Kid Store Art (In-App Purchases) and check `StoreArt/Kids/`: eleven 1024x1024 pictures, each kid big and mid-flip with their name readable, and the Kung Fu Pack with all five.
+33. Run House Flippin > Capture Kid Store Art (In-App Purchases) and check `StoreArt/Kids/`: twelve 1024x1024 pictures, each kid big and mid-flip with their name readable, the Kung Fu Pack with all five and the Space Pack with all four.
