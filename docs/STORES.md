@@ -6,7 +6,8 @@ fails if a new achievement, leaderboard or product is added in code and not list
 
 - **Apple ID:** 1636753802
 - **Bundle ID:** set *Player Settings > Other Settings > Bundle Identifier* to the one registered for
-  that Apple ID. It is still empty in `ProjectSettings.asset`. Receipt checks compare against it.
+  that Apple ID. It is still empty in `ProjectSettings.asset`. Purchases and Game Center only work
+  in a build signed with it.
 - **Store art:** Niko and Koko are the main characters. Feature them on the app icon, the App Store
   and Steam feature graphics, capsules and posters. You start with them (and Pink Niko); every
   other kid is unlocked with an achievement or bought. The logo and all text use Lilita One (SIL Open Font
@@ -107,7 +108,7 @@ Every product is **Non-Consumable**, so it is bought once and restored on a new 
 **How the packs work.** The App Store has no bundles of in-app purchases. The **Kung Fu Pack** and
 the **Space Pack** (Space Cadet, Astro Fox, Space Fish and T-Bot; $4.96 bought one by one) are each
 their own non-consumable: owning one unlocks all its kids, and each kid can also be bought on
-its own. If a player already owns some of the five, the pack still costs the same. Say so in the
+its own. If a player already owns some of a pack's kids, the pack still costs the same. Say so in the
 pack's App Store review notes and its promotional text.
 
 Each product also needs:
@@ -118,23 +119,40 @@ Each product also needs:
   `StoreArt/Kids/`, named after the product ID (`IAP_tbot_1024.png`, `IAP_kung_fu_1024.png`, ...).
 - The **Paid Apps** agreement, signed in App Store Connect.
 
-### Turning on purchases in the project (iOS)
+### Purchases in the project (iOS)
 
-1. Install **In-App Purchasing** (`com.unity.purchasing`) with the Package Manager.
-2. Run *Services > In-App Purchasing > Receipt Validation Obfuscator*. Tick **Apple** and generate.
-   This creates `AppleTangle`, which holds Apple's root certificate.
-   - It contains no secret, so it can be committed.
-   - Never paste App Store Connect API keys or shared secrets into the project.
-3. Add `HOUSEFLIPPIN_IAP` to *Player Settings > iOS > Scripting Define Symbols*.
-   This compiles `Assets/Scripts/Store/AppStoreStore.cs`.
-4. In Xcode (or the generated project), make sure the **In-App Purchase** capability is on.
-5. Test with a **Sandbox** tester (*Users and Access > Sandbox*) on a device, then with TestFlight.
+Already done in the project:
+
+- **In-App Purchasing 5.6** (`com.unity.purchasing`) is installed. `Assets/Scripts/Store/AppStoreStore.cs`
+  uses its `PurchasingController` and asks for every product in `StoreCatalog` as a non-consumable.
+- `HOUSEFLIPPIN_IAP` is in the iOS (and Standalone, for the editor) Scripting Define Symbols, which
+  compiles it. In the editor, Unity IAP's fake store answers, so the Store screen can be tried there.
+- No receipt obfuscator (`AppleTangle`) is needed: Unity IAP 5 uses StoreKit 2, which checks Apple's
+  signature on every transaction on the device.
+- Never paste App Store Connect API keys or shared secrets into the project.
+
+Still to do on your side:
+
+1. Set the iOS **Bundle Identifier** (above).
+2. In Xcode (or the generated project), make sure the **In-App Purchase** capability is on.
+3. Each product must be *Ready to Submit* (or approved) in App Store Connect, with the **Paid Apps**
+   agreement signed, before the store returns it. The first ones are submitted with an app version.
+4. Test with a **Sandbox** tester (*Users and Access > Sandbox*) on a device, then with TestFlight.
+   Buy a kid, a pack, then delete and reinstall the app and use **Restore Purchases**.
+
+**The in-game store:** **Store** in the main menu shows every pack and kid one at a time (packs first),
+with the App Store's own localized price, a Buy button and **Restore Purchases**, which Apple requires
+for non-consumables. A pack cycles through its kids in the preview and says how many you already have.
+The character screen also has Buy, Pack and Restore on a locked store kid. Until the store connects,
+both say so (*Connecting to the App Store...*), and the Store screen offers **Try again** if it can't.
 
 **How ownership is decided:**
 
-- Ownership comes only from receipts that pass Unity IAP's Apple validator for this bundle ID.
-- It is never written to the save or settings file, so editing those can't unlock a paid kid.
-- The character screen shows **Restore** on iOS, which Apple requires for non-consumables.
+- Only transactions that StoreKit 2 has verified reach the game; one that fails verification is a failed purchase.
+- Only product IDs in `StoreCatalog` count.
+- Ownership is kept in memory and rebuilt from the App Store at every launch. It is never written to
+  the save or settings file, so editing those can't unlock a paid kid, and refunds or a revoked
+  Family Sharing purchase take the kid away again.
 
 ## Game Center in the project (iOS)
 

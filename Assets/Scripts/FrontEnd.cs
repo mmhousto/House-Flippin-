@@ -24,27 +24,27 @@ public class FrontEnd : MonoBehaviour
     private RectTransform root;
     private Image dim;
     private RectTransform current;
-    private RectTransform characterScreen;
-    private Action reopenCharacters;
+    private RectTransform liveScreen;
+    private Action reopenLive;
 
-    // A purchase finishing (or an achievement) can unlock a character while its screen is open.
+    // A purchase finishing (or an achievement) can unlock a character while its screen (or the Store) is open.
     private void OnEnable()
     {
-        Store.Changed += RefreshCharacters;
+        Store.Changed += RefreshLive;
         AchievementService.Unlocked += OnAchievementUnlocked;
     }
 
     private void OnDisable()
     {
-        Store.Changed -= RefreshCharacters;
+        Store.Changed -= RefreshLive;
         AchievementService.Unlocked -= OnAchievementUnlocked;
     }
 
-    private void OnAchievementUnlocked(AchievementDef _) => RefreshCharacters();
+    private void OnAchievementUnlocked(AchievementDef _) => RefreshLive();
 
-    private void RefreshCharacters()
+    private void RefreshLive()
     {
-        if (current != null && current == characterScreen) reopenCharacters?.Invoke();
+        if (current != null && current == liveScreen) reopenLive?.Invoke();
     }
     private Action onBack;
     /// <summary>LB / RB on a one-at-a-time screen (kids, pets, leaderboards).</summary>
@@ -122,10 +122,12 @@ public class FrontEnd : MonoBehaviour
     {
         var save = SaveStore.Save;
         var panel = NewScreen("Main Menu", true);
-        var column = Column(panel, "HOUSE FLIPPIN'");
+        // With the Store button there are nine: the tighter column keeps them all on the panel.
+        var column = Store.HasBackend ? CompactColumn(panel, "HOUSE FLIPPIN'") : Column(panel, "HOUSE FLIPPIN'");
         var story = AddButton(column, "Story Mode", () => ShowStory(() => ShowMain(game)));
         AddButton(column, "Time Attack", () => ShowTimeAttack(() => ShowMain(game)));
         AddButton(column, "Character", () => ShowCharacters(() => ShowMain(game), null));
+        if (Store.HasBackend) AddButton(column, "Store", () => ShowStore(() => ShowMain(game)));
         AddButton(column, "Options", () => ShowOptions(() => ShowMain(game)));
         AddButton(column, "Stats", () => ShowStats(() => ShowMain(game)));
         AddButton(column, "Achievements", () => ShowAchievements(() => ShowMain(game)));
@@ -450,7 +452,7 @@ public class FrontEnd : MonoBehaviour
         if (isChosen) status = "<color=#FFD133><b>SELECTED</b></color>";
         else if (unlocked) status = "<b>UNLOCKED</b>";
         else status = $"<color=#FFD133>{CharacterUnlocks.HowToUnlock(view)}</color>"
-            + (view.Unlock == UnlockKind.Purchase && !Store.IsAvailable ? "  <size=80%>(the store isn't open yet)</size>" : string.Empty);
+            + (view.Unlock == UnlockKind.Purchase && !Store.IsAvailable ? $"  <size=80%>({Store.Status})</size>" : string.Empty);
         var info = NewText("Info", column, 26, TextAlignmentOptions.Center);
         info.text = $"{status}\n<size=90%>{view.Blurb}</size>";
         info.color = new Color(1f, 1f, 1f, 0.85f);
@@ -491,10 +493,118 @@ public class FrontEnd : MonoBehaviour
             () => ShowPets(() => ShowCharacters(back, next, view.Id, true)));
 
         BackRow(column, back, next);
-        characterScreen = panel;
-        reopenCharacters = () => ShowCharacters(back, next, view.Id);
+        liveScreen = panel;
+        reopenLive = () => ShowCharacters(back, next, view.Id);
         pageStep = step;
         Open(panel, back, focusPet ? petButton : stepper);
+    }
+
+    /// <summary>
+    /// The Store: every kid and pack for sale, one at a time like the kids (packs first), with the
+    /// store's own price. Buying goes to the platform's checkout; nothing is unlocked until the store
+    /// confirms it. Restore Purchases is here too, which Apple requires for non-consumables.
+    /// </summary>
+    private void ShowStore(Action back, int index = 0)
+    {
+        var products = StoreProducts();
+        int count = products.Length;
+        index = (index % count + count) % count;
+        var product = products[index];
+        var save = SaveStore.Save;
+        var entitlements = Store.Entitlements;
+        var kids = new List<CharacterDef>();
+        foreach (var id in product.CharacterIds)
+        {
+            var kid = CharacterCatalog.Get(id);
+            if (kid != null && kid.Id == id) kids.Add(kid);
+        }
+        int have = 0;
+        foreach (var kid in kids)
+            if (CharacterUnlocks.IsUnlocked(kid, save, entitlements)) have++;
+        // Owned outright, or (for a pack) every kid in it is already owned some other way.
+        bool owned = entitlements.Owns(product.Id) || (kids.Count > 0 && have == kids.Count);
+
+        var panel = NewScreen("Store", true);
+        var column = CompactColumn(panel, "STORE");
+        Action<int> step = d => ShowStore(back, index + d);
+        string title = owned ? $"<color=#FFD133>{product.Name}</color>" : product.Name;
+        var stepper = Stepper(column, title, $"{index + 1} / {count}", step);
+
+        Preview(column, step, owned ? "OWNED" : null);
+        if (kids.Count > 0) CharacterPreview.ShowCharacter(kids[0]);
+        if (kids.Count > 1) panel.gameObject.AddComponent<CycleKids>().Kids = kids.ToArray();
+
+        string status;
+        if (owned) status = "<color=#FFD133><b>OWNED</b></color>";
+        else if (!Store.IsAvailable) status = $"<color=#FFFFFFAA>{Store.Status}</color>";
+        else status = $"<color=#FFD133><b>{SafeName(Store.PriceOf(product.Id) ?? "For sale")}</b></color>";
+        if (!owned && product.IsBundle && have > 0) status += $"  <size=80%>(you have {have} of {kids.Count})</size>";
+        var info = NewText("Info", column, 26, TextAlignmentOptions.Center);
+        info.text = $"{status}\n<size=90%>{product.Description}</size>";
+        info.color = new Color(1f, 1f, 1f, 0.85f);
+        Size(info, 800f, 96f);
+        info.textWrappingMode = TextWrappingModes.Normal;
+
+        var actions = ButtonRow(column);
+        Button buy;
+        if (owned)
+        {
+            buy = AddButton(actions, "Owned", null);
+            buy.interactable = false;
+            if (kids.Count == 1)
+                AddButton(actions, "<size=85%>See in Character</size>", () => ShowCharacters(() => ShowStore(back, index), null, kids[0].Id));
+        }
+        else if (Store.IsAvailable)
+        {
+            string id = product.Id;
+            buy = AddButton(actions, PriceLabel("Buy", id), () => Store.Purchase(id));
+        }
+        else
+        {
+            buy = AddButton(actions, "Try again", () =>
+            {
+                Store.Reconnect();
+                ShowStore(back, index);
+            });
+        }
+        FitRow(actions);
+
+        if (Store.CanRestore) AddButton(column, "<size=85%>Restore Purchases</size>", Store.Restore);
+        AddButton(column, "Back", back);
+
+        liveScreen = panel;
+        reopenLive = () => ShowStore(back, index);
+        pageStep = step;
+        Open(panel, back, stepper);
+    }
+
+    /// <summary>Everything for sale, packs first (the better deal), then each kid in catalog order.</summary>
+    private static StoreProduct[] StoreProducts()
+    {
+        var list = new List<StoreProduct>();
+        foreach (var p in StoreCatalog.All) if (p.IsBundle) list.Add(p);
+        foreach (var p in StoreCatalog.All) if (!p.IsBundle) list.Add(p);
+        return list.ToArray();
+    }
+
+    /// <summary>Shows a pack's kids in the preview in turn. Lives on the Store screen, so it goes with it.</summary>
+    private sealed class CycleKids : MonoBehaviour
+    {
+        public CharacterDef[] Kids;
+        private int shown;
+        private float next;
+
+        private void Start() => next = Time.unscaledTime + Seconds;
+
+        private const float Seconds = 1.8f;
+
+        private void Update()
+        {
+            if (Kids == null || Kids.Length < 2 || Time.unscaledTime < next) return;
+            next = Time.unscaledTime + Seconds;
+            shown = (shown + 1) % Kids.Length;
+            CharacterPreview.ShowCharacter(Kids[shown]);
+        }
     }
 
     /// <summary>The pet screen, in the same style as the kids. Every pet is free.</summary>

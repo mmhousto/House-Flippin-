@@ -115,7 +115,7 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
   2. Fill in the product ID to DLC App ID table at the top of the file.
 
   This code has not been compiled against Steamworks.NET here.
-- **App Store:** `Assets/Scripts/Store/AppStoreStore.cs` uses Unity IAP and validates every receipt against Apple's certificate for this app's bundle ID. It is compiled only with `HOUSEFLIPPIN_IAP`. The setup steps are in [STORES.md](STORES.md).
+- **App Store:** `Assets/Scripts/Store/AppStoreStore.cs` uses Unity IAP 5 (`PurchasingController`, StoreKit 2, which verifies every transaction on the device). `HOUSEFLIPPIN_IAP` is on for iOS and the editor. **Store** in the main menu lists every pack and kid with its price, Buy and Restore Purchases. The setup steps are in [STORES.md](STORES.md).
 - **Kung Fu Pack:** each Kung Fu kid is its own product, and `houseflippin.pack.kung_fu` unlocks all five. On Steam the pack is a Steam bundle of the five DLC.
 - **Space Pack:** `houseflippin.pack.space` unlocks Space Cadet, Astro Fox, Space Fish and T-Bot, each also sold alone. On Steam it's a bundle of their four DLC.
 
@@ -310,3 +310,5 @@ Tidying (optional):
 31. Run House Flippin > Optimize Scene (Performance) and save. Play through: nothing that should move is stuck (flippables, doors, trees all still flip), no fence or bush vanishes close to you, and the Stats window (Game view) shows far fewer Batches than before, especially from far out in City Center.
 32. Run Set Up Characters and Pets: T-Bot should now say "set up", possibly noting the skeleton scale was moved into the bones. If not, send me the T-Bot line from the report (it now includes Unity's error). Commit `Assets/Resources/Characters/TBOT.prefab`, its avatar and `Assets/Characters/Meshes`. Pick T-Bot (unlock it with a test purchase or the editor) and check it walks, jumps and flips the right size.
 33. Run House Flippin > Capture Kid Store Art (In-App Purchases) and check `StoreArt/Kids/`: twelve 1024x1024 pictures, each kid big and mid-flip with their name readable, the Kung Fu Pack with all five and the Space Pack with all four.
+34. In the editor, open **Store** from the main menu. It should say *Connecting to the App Store...* for a moment, then show the Space Pack with a price and Buy. Step through all 12 with the arrows or LB / RB; a pack's preview cycles through its kids. Buy one in the fake-store dialog: it turns OWNED and the kid unlocks in Character. Restore Purchases is there. In menus the *Enter: select / Esc: back* hints sit below the panel and never cover a button, also in a short wide Game view such as 2000x923.
+35. On an iPhone with a Sandbox tester: the Store shows the App Store's prices, a purchase unlocks the kid, and after deleting and reinstalling, Restore Purchases brings it back.

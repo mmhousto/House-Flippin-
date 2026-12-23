@@ -21,6 +21,12 @@ public interface IStoreBackend : IEntitlements
 
     /// <summary>Asks the store to re-send past purchases (a new device, a reinstall).</summary>
     void Restore();
+
+    /// <summary>Why the store isn't available, in words for the player ("Connecting..."), or null when it is.</summary>
+    string Status { get; }
+
+    /// <summary>Tries to reach the store again after it couldn't be reached. Does nothing if it's connected.</summary>
+    void Reconnect();
 }
 
 /// <summary>
@@ -65,6 +71,14 @@ public static class Store
 
     /// <summary>Localized price, or null when there's no store or it hasn't loaded prices.</summary>
     public static string PriceOf(string productId) => IsAvailable ? backend.PriceOf(productId) : null;
+
+    /// <summary>True when a platform store is installed, available or not (it may still be connecting).</summary>
+    public static bool HasBackend => backend != null;
+
+    /// <summary>Why nothing can be bought right now, for the player, or null when the store is open.</summary>
+    public static string Status => backend == null ? "There's no store on this platform." : backend.IsAvailable ? null : backend.Status ?? "The store isn't open yet.";
+
+    public static void Reconnect() => backend?.Reconnect();
 
     public static void NotifyChanged() => Changed?.Invoke();
 }

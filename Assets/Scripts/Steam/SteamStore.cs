@@ -54,6 +54,10 @@ public sealed class SteamStore : IStoreBackend
 
     public void Restore() { }
 
+    public string Status => IsAvailable ? null : "The Steam store isn't set up yet.";
+
+    public void Reconnect() { } // Steam keeps its own connection
+
     public void Purchase(string productId)
     {
         if (!SteamManager.Initialized || productId == null) return;
