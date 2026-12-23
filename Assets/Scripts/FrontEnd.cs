@@ -85,7 +85,7 @@ public class FrontEnd : MonoBehaviour
         dim = NewImage("Dim", root, new Color(0f, 0f, 0f, 0.55f));
         Stretch(dim.rectTransform);
         footer = NewText("Footer", root, 28, TextAlignmentOptions.Bottom);
-        Anchor(footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(1600f, 50f), new Vector2(0.5f, 0f));
+        Anchor(footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1600f, 44f), new Vector2(0.5f, 0f));
         footer.color = new Color(1f, 1f, 1f, 0.7f);
         SetVisible(false);
     }
@@ -933,6 +933,7 @@ public class FrontEnd : MonoBehaviour
         var screen = NewChild(name, root);
         Stretch(screen);
         screen.gameObject.AddComponent<SafeArea>();
+        screen.gameObject.AddComponent<FitAboveFooter>().Footer = footer;
         if (panelBackground)
         {
             var card = NewImage("Panel", screen, Panel);
@@ -1168,5 +1169,30 @@ public class FrontEnd : MonoBehaviour
         private TextMeshProUGUI text;
         private void Awake() => text = GetComponent<TextMeshProUGUI>();
         private void Update() => text.alpha = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 3f);
+    }
+
+    /// <summary>
+    /// Keeps a menu clear of the "Enter: select  Esc: back" hints: while they show, the screen stops
+    /// <see cref="Band"/> units above the bottom, and the whole screen shrinks to fit the height that's
+    /// left. Menus are laid out for a 1080-high canvas; on a short, wide phone the panel used to run off
+    /// the top and bottom and the hints sat on top of its last button.
+    /// </summary>
+    private sealed class FitAboveFooter : MonoBehaviour
+    {
+        public const float Band = 64f;
+        private const float DesignHeight = 1040f; // the 1010-high panel and a little room
+
+        public TMP_Text Footer;
+
+        private void LateUpdate()
+        {
+            var rt = (RectTransform)transform;
+            // After SafeArea (Update), which sets the anchors and zeroes the offsets when the safe area changes.
+            float band = Footer != null && Footer.enabled && !string.IsNullOrEmpty(Footer.text) ? Band : 0f;
+            if (!Mathf.Approximately(rt.offsetMin.y, band)) rt.offsetMin = new Vector2(rt.offsetMin.x, band);
+            float height = rt.rect.height;
+            float scale = height > 1f ? Mathf.Min(1f, height / DesignHeight) : 1f;
+            if (!Mathf.Approximately(rt.localScale.x, scale)) rt.localScale = new Vector3(scale, scale, 1f);
+        }
     }
 }
