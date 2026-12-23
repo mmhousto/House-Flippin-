@@ -820702,13 +820702,13 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d57232abd986bbc479a9b78583c699a6, type: 3}
   - {fileID: 8300000, guid: 9f0eb33fa250c5948914a2d0f0fd1d52, type: 3}
   - {fileID: 8300000, guid: d7d71940b2e6bdc4dbc42f711824da69, type: 3}
-  whoosh: {fileID: 0}
-  crash: {fileID: 0}
-  grow: {fileID: 0}
-  success: {fileID: 0}
-  fail: {fileID: 0}
-  tick: {fileID: 0}
-  bonk: {fileID: 0}
+  whoosh: {fileID: 8300000, guid: d14d13823cd8fc54382c5d68b3378042, type: 3}
+  crash: {fileID: 8300000, guid: 2cbe1746ddc55b941957bdba17d1b4d3, type: 3}
+  grow: {fileID: 8300000, guid: c5ede021336c7664eb1a0bb7aa2b722c, type: 3}
+  success: {fileID: 8300000, guid: a602974627670be4b9c404fb7bcc5779, type: 3}
+  fail: {fileID: 8300000, guid: eb0ec6a5d7de13a43931c9614c837eca, type: 3}
+  tick: {fileID: 8300000, guid: 3d0e19cee49ff714a8185013f73c46fe, type: 3}
+  bonk: {fileID: 8300000, guid: c4c866f09efe9e8459a389511da37914, type: 3}
   volume: 0.8
   slowMotionScale: 0.3
   slowMotionSeconds: 0.35
@@ -987958,7 +987958,7 @@ MonoBehaviour:
   housesFlipped: 000000000000000000000000000000000000000000000000y
   resultDelay: 1.2
   resultSeconds: 2.5
-  music: {fileID: 0}
+  music: {fileID: 8300000, guid: 5d6232f87b0ce684785e2aa213d347f3, type: 3}
   skipMenusInEditor: 0
   followCameraFromStage: 3
   objectiveMarkerFromStage: 4
