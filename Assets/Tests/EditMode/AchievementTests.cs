@@ -38,23 +38,25 @@ namespace HouseFlippin.Core.Tests
             save.FastClear = true;
             save.HighestStage = Achievements.WholeBlockStage + 1;
             save.MarkHouseFlipped(Achievements.MansionHouseNumber);
-            save.MarkHouseFlipped(Achievements.SkyScraperHouseNumber);
+            save.MarkHouseFlipped(Achievements.StadiumHouseNumber);
             save.Finished = true;
             var more = Achievements.Update(save).Select(a => a.Id).ToList();
-            CollectionAssert.AreEqual(new[] { "COMBO_5", "SPEEDY", "WHOLE_BLOCK", "MANSION", "SKYSCRAPER", "FINISHED" }, more);
+            CollectionAssert.AreEqual(new[] { "COMBO_5", "SPEEDY", "WHOLE_BLOCK", "MANSION", "STADIUM", "FINISHED" }, more);
         }
 
         [Test]
-        public void TheStadiumIsTheLastBuildingAchievement()
+        public void TheSkyScraperIsTheLastBuildingAchievement()
         {
             var tiers = BuildingCatalog.Tiers;
-            Assert.AreEqual(tiers[tiers.Length - 1].HouseNumber, Achievements.StadiumHouseNumber, "the Stadium is flipped last");
+            Assert.AreEqual(tiers[tiers.Length - 1].HouseNumber, Achievements.SkyScraperHouseNumber, "the SkyScraper is flipped last");
+            Assert.AreEqual("Stadium", tiers[tiers.Length - 2].Name, "the Stadium just before it");
             var ids = Achievements.All.Select(a => a.Id).ToList();
-            Assert.Less(ids.IndexOf("SKYSCRAPER"), ids.IndexOf("STADIUM"));
-            Assert.AreEqual(ids.Count - 2, ids.IndexOf("STADIUM"), "only finishing comes after it");
-            Assert.AreEqual(100, AchievementPlatforms.Points("STADIUM"));
-            Assert.Less(AchievementPlatforms.Points("SKYSCRAPER"), AchievementPlatforms.Points("STADIUM"));
-            Assert.IsTrue(Achievements.Find("STADIUM").Hidden);
+            Assert.Less(ids.IndexOf("STADIUM"), ids.IndexOf("SKYSCRAPER"));
+            Assert.AreEqual(ids.Count - 2, ids.IndexOf("SKYSCRAPER"), "only finishing comes after it");
+            Assert.AreEqual(100, AchievementPlatforms.Points("SKYSCRAPER"));
+            Assert.Less(AchievementPlatforms.Points("STADIUM"), AchievementPlatforms.Points("SKYSCRAPER"));
+            Assert.IsTrue(Achievements.Find("SKYSCRAPER").Hidden);
+            Assert.IsFalse(Achievements.Find("STADIUM").Hidden);
         }
 
         [Test]

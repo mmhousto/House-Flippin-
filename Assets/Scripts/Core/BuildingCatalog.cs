@@ -136,8 +136,9 @@ namespace HouseFlippin.Core
 
             new BuildingTier("Department Store", 20, 25000f, Buildings + "Building_Clothing", 28f, 21061f, 9, CityCenter, nearSide: true),
             new BuildingTier("Factory", 21, 36864f, Buildings + "Building_Factory", 26f, 34091f, 9, CityCenter, nearSide: true, landmark: true),
-            new BuildingTier("SkyScraper", 22, 73728f, Buildings + "Building Sky_big_color01", 34f, 64243f, 10, CityCenter, nearSide: true, landmark: true),
-            new BuildingTier("Stadium", 23, 147456f, Buildings + "Building_Stadium", 60f, 90183f, 11, CityCenter, nearSide: true, landmark: true),
+            new BuildingTier("Stadium", 22, 73728f, Buildings + "Building_Stadium", 60f, 90183f, 10, CityCenter, nearSide: true, landmark: true),
+            // The last and biggest: built wider than the Bank Tower (the same tower model) so it's bigger than the Stadium too.
+            new BuildingTier("SkyScraper", 23, 147456f, Buildings + "Building Sky_big_color01", 40f, 104612f, 11, CityCenter, nearSide: true, landmark: true),
         };
 
         /// <summary>
@@ -205,8 +206,8 @@ namespace HouseFlippin.Core
                 Stage(7, "The Mansion", "Flip an office tower and a mansion!", 180f),
                 Stage(8, "Sky High", "Flip 2 high rises!", 150f, flips: 2),
                 Stage(9, "Big Business", "Flip a department store and a factory!", 180f),
-                Stage(10, "Top of the World", "Flip a SkyScraper!", 180f),
-                Stage(11, "Game Day", "Flip the Stadium, the biggest of them all!", 180f),
+                Stage(10, "Game Day", "Flip the Stadium!", 180f),
+                Stage(11, "Top of the World", "Flip the SkyScraper, the biggest of them all!", 180f),
             };
         }
 

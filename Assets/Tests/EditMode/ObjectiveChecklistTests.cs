@@ -73,7 +73,7 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual("Dollhouse", HouseNames.Of(0));
             Assert.AreEqual("Neighbor's House", HouseNames.Of(4));
             Assert.AreEqual("Studio", HouseNames.Of(5));
-            Assert.AreEqual("Stadium", HouseNames.Of(23));
+            Assert.AreEqual("SkyScraper", HouseNames.Of(23));
         }
     }
 }

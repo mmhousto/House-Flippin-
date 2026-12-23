@@ -37,9 +37,9 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 | `houseflippin.achievement.whole_block` | Block Party | 50 | No | Flip every house on the block. | You flipped every house on the block. |
 | `houseflippin.achievement.mansion` | Lifestyles of the Flipped | 50 | **Yes** | Flip the Mansion. | You flipped the Mansion. |
 | `houseflippin.achievement.factory` | Industrial Revolution | 75 | No | Flip the Factory. | You flipped the Factory. |
-| `houseflippin.achievement.skyscraper` | Top of the World | 75 | No | Flip the SkyScraper. | You flipped the SkyScraper. |
-| `houseflippin.achievement.stadium` | Home Field Disadvantage | 100 | **Yes** | Flip the Stadium, the biggest building in town. | You flipped the Stadium. |
-| `houseflippin.achievement.finished` | City Flipped | 100 | No | Finish Story Mode. | You flipped the whole city, Stadium and all! |
+| `houseflippin.achievement.stadium` | Home Field Disadvantage | 75 | No | Flip the Stadium. | You flipped the Stadium. |
+| `houseflippin.achievement.skyscraper` | Top of the World | 100 | **Yes** | Flip the SkyScraper, the biggest building in town. | You flipped the SkyScraper. |
+| `houseflippin.achievement.finished` | City Flipped | 100 | No | Finish Story Mode. | You flipped the whole city, SkyScraper and all! |
 
 Some achievements also unlock a kid in the game:
 
@@ -52,7 +52,7 @@ Some achievements also unlock a kid in the game:
 | Block Party | Gummy |
 | Big Deal | Kitty Niko |
 | Lifestyles of the Flipped | Sunny Niko |
-| Home Field Disadvantage | Glow Niko |
+| Top of the World | Glow Niko |
 | Flip Tycoon | Rosy Niko |
 | City Flipped | Space Badge |
 
@@ -180,7 +180,7 @@ In *Steamworks > Stats & Achievements*, add one achievement per row in the Game 
 
 - **API name:** the upper-case ID (`FIRST_FLIP`, ...).
 - **Display name and description:** the same as Game Center.
-- **Hidden:** set for `MANSION` and `STADIUM`.
+- **Hidden:** set for `MANSION` and `SKYSCRAPER`.
 
 ### Leaderboards
 

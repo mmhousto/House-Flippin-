@@ -128,7 +128,7 @@ namespace HouseFlippin.Core
             new CharacterDef("NIKOSUN", "Sunny Niko", "Dressed for a picnic. It rained.",
                 Rgb.Hex(0xF7DC6F), Niko + "NikoYellowDress", UnlockKind.Achievement, "MANSION", AngryFace, CalmFace),
             new CharacterDef("NIKOGLOW", "Glow Niko", "Supposed to be asleep an hour ago.",
-                Rgb.Hex(0x58D68D), Niko + "NikoCatDressFlashGreen", UnlockKind.Achievement, "STADIUM", AngryFace, CalmFace),
+                Rgb.Hex(0x58D68D), Niko + "NikoCatDressFlashGreen", UnlockKind.Achievement, "SKYSCRAPER", AngryFace, CalmFace),
             new CharacterDef("NIKOROSE", "Rosy Niko", "A thousand flips and still not tired.",
                 Rgb.Hex(0xEC7FA9), Niko + "NikoCatDressPink", UnlockKind.Achievement, "FLIPS_1000", AngryFace, CalmFace),
             new CharacterDef("SPACEBADGE", "Space Badge", "Flipped the whole town. Now eyeing the moon.",

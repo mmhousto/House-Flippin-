@@ -11,9 +11,9 @@ namespace HouseFlippin.Core.Tests
         public void TiersFormAnUnbrokenChainAfterTheSuburbanHouses()
         {
             var tiers = BuildingCatalog.Tiers;
-            Assert.AreEqual(19, tiers.Length, "Studio up to the Stadium");
+            Assert.AreEqual(19, tiers.Length, "Studio up to the SkyScraper");
             Assert.AreEqual("Studio", tiers[0].Name);
-            Assert.AreEqual("Stadium", tiers[tiers.Length - 1].Name);
+            Assert.AreEqual("SkyScraper", tiers[tiers.Length - 1].Name);
             for (int i = 0; i < tiers.Length; i++)
             {
                 Assert.AreEqual(5 + i, tiers[i].HouseNumber, tiers[i].Name);

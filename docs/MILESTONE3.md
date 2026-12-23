@@ -14,9 +14,9 @@ The GDD doesn't list the houses past the Mansion, so these are placeholders buil
 | Neighborhood | 0–4 (hand built) | 1–4 |
 | Uptown | 5 Studio, 6 Bar, 7 Coffee Shop, 8 Single Family, 9 Corner Store, 10 Diner, 11 Duplex, 12 2 Story, 13 Gas Station | "Moving In", "Night Out", "Moving Up", "Corner Shops", "Room to Grow" |
 | Downtown | 14 Apartment, 15 Bookstore, 16 Big Home, 17 Office Tower, 18 Mansion, 19 High Rise | "Going Up", "Living Large", "The Mansion", "Sky High" |
-| City Center | 20 Department Store, 21 Factory, 22 SkyScraper, 23 Stadium | "Big Business", "Top of the World", "Game Day" |
+| City Center | 20 Department Store, 21 Factory, 22 Stadium, 23 SkyScraper | "Big Business", "Game Day", "Top of the World" |
 
-- **Smallest first:** the buildings go in order of size (each one's bounding box at the width it's built, measured from the models and kept in `BuildingTier.Size`), so nothing smaller ever comes after something bigger. The weights still double every stage or two, so the balance rule holds. Bonus buildings weigh what a goal building their size would, and are built in the district where buildings that heavy are, so a smaller bonus building is never heavier than a bigger one. Tests check both. The districts are now in size order, not by kind: Uptown has the small homes and shops, Downtown the mid-size ones up to the Mansion and the High Rise, City Center the biggest. The last building is the Stadium (the biggest by far), not the SkyScraper.
+- **Smallest first:** the buildings go in order of size (each one's bounding box at the width it's built, measured from the models and kept in `BuildingTier.Size`), so nothing smaller ever comes after something bigger. The weights still double every stage or two, so the balance rule holds. Bonus buildings weigh what a goal building their size would, and are built in the district where buildings that heavy are, so a smaller bonus building is never heavier than a bigger one. Tests check both. The districts are now in size order, not by kind: Uptown has the small homes and shops, Downtown the mid-size ones up to the Mansion and the High Rise, City Center the biggest. The last building is the SkyScraper, the biggest: it's built 40 m wide (the Bank Tower, the same model, is 24 m), so it's bigger than the Stadium just before it.
 - **Neighborhood houses stay small:** Maple Grove's and Willow Creek's houses are kept a bit smaller than a Studio (some were bigger, at 13 m wide); the starting block's already were.
 - **The Cottage is a studio:** it's the Studio's model in another colour, so it now counts toward the studio goal (house 5), weighs the same and unlocks with it.
 
@@ -38,7 +38,7 @@ The GDD doesn't list the houses past the Mansion, so these are placeholders buil
 - **Starting backyards:** the starting houses' fences go round the backyard only: along the back, down both sides to the back of the house, and in to the house's back corners, so the house closes the yard and no fence runs into a house. A gate goes in the wider gap beside the house.
 - **Colliders follow the building:** instead of one box around the whole model, each building gets boxes where it stands tall (from rays cast down on the model), plus a thin slab under it that's lower than a step. Yards, lawns and low fences have no box of their own, so the Mansion's backyard can be walked in. The neighborhood houses get the same when the neighborhood is rebuilt.
 - **Growth:** from level 7, the player grows ×1.2 a level instead of ×1.5, so they're about 20–50 m tall at the SkyScraper instead of hundreds of metres. Flip force and mass are unchanged.
-- **Achievements:** Industrial Revolution (Factory), Top of the World (SkyScraper) and Home Field Disadvantage (the Stadium, the last building; hidden, and worth the most with City Flipped).
+- **Achievements:** Industrial Revolution (Factory), Home Field Disadvantage (Stadium) and Top of the World (the SkyScraper, the last building; hidden, and worth the most with City Flipped). Top of the World also unlocks Glow Niko.
 
 ### Game modes
 The main menu's Level Select is replaced by two modes:
@@ -86,7 +86,7 @@ The hero is a fed-up kid who has had enough and must flip something. The old rea
 | How you get them | Characters |
 | --- | --- |
 | Free (you start with these) | **Niko** (the default, with her angry face on), **Koko**, **Pink Niko** |
-| Achievements | **Foxy** (Growth Spurt), **Bubbles** (In a Hurry), **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Glow Niko** (Home Field Disadvantage), **Rosy Niko** (Flip Tycoon), **Space Badge** (City Flipped) |
+| Achievements | **Foxy** (Growth Spurt), **Bubbles** (In a Hurry), **Badge** (Chain Reaction), **Porky** (Serial Flipper), **Gummy** (Block Party), **Kitty Niko** (Big Deal), **Sunny Niko** (Lifestyles of the Flipped), **Glow Niko** (Top of the World), **Rosy Niko** (Flip Tycoon), **Space Badge** (City Flipped) |
 | Store only | **Space Cadet**, **Astro Fox**, **T-Bot**, **Space Fish**, **Polka Niko**. The four space kids are also sold together as the **Space Pack**. |
 | Store: Kung Fu Pack | **Xiao Mao**, **Xiong**, **Jiantou**, **Ci**, **Dashi**. Each one on its own, or all five in the pack. |
 
@@ -219,7 +219,7 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
   - Growth Spurt (Lv 5), Big Deal (Lv 10)
   - Chain Reaction (a 5-flip combo), In a Hurry (clear a stage with half its time left)
   - Block Party (clear the whole block), Lifestyles of the Flipped (flip the Mansion; hidden)
-  - Industrial Revolution (flip the Factory), Top of the World (flip the SkyScraper), Home Field Disadvantage (flip the Stadium, the last building; hidden)
+  - Industrial Revolution (flip the Factory), Home Field Disadvantage (flip the Stadium), Top of the World (flip the SkyScraper, the last building; hidden)
   - City Flipped (finish Story Mode)
 - **How they're tracked:** they're worked out from lifetime stats in the save (total flips, best combo, highest level, houses ever flipped and so on), so an achievement can't be missed.
   - Earned ones are saved and kept through New Game.
@@ -281,7 +281,7 @@ Tidying (optional):
 2. Time Attack: start a run. You should start in the house with its fixed camera. Flip the house goal, then the backyard (including the toy play house): the camera should move on with each stage, you should grow, and the follow camera should take over at The Whole Block. Check the score, combo points, the 3:00 clock and the result card (new best, play again, menu).
 3. Check the Stats screen layout with all the stages listed.
 4. Run Build Districts (or just Connect Roads), save, and drive round: every street should join up, with paved junctions and no props in the road.
-5. Play from Uptown to the Stadium. Check that the cameras frame the SkyScraper and the Stadium, and each stage can be cleared in time.
+5. Play from Uptown to the SkyScraper. Check that the cameras frame the Stadium and the SkyScraper, and each stage can be cleared in time.
 6. Run Set Up Characters and Pets and read the report. Every kid should be set up, with materials converted. Start a New Game: Niko should be the default, with her angry face. Try Koko and Pink Niko: each should walk, run, jump and flip with their arms at their sides, and no pack script should log errors. Locked kids should show how to unlock them. Foxy and the others should be locked. Earn Chain Reaction (5-flip combo) and Badge should unlock. Step through the kids with the arrows, LB/RB and a mouse drag across the model: each should turn slowly below its name. Open Pet and do the same.
 7. Flip something and check that "Achievement unlocked: Do a Flip!" appears. Then quit to the menu and check the Achievements screen.
 8. Turn Hold to flip on. A tap shouldn't flip; holding for about half a second should. The prompt should say "Hold".
@@ -312,3 +312,4 @@ Tidying (optional):
 33. Run House Flippin > Capture Kid Store Art (In-App Purchases) and check `StoreArt/Kids/`: twelve 1024x1024 pictures, each kid big and mid-flip with their name readable, the Kung Fu Pack with all five and the Space Pack with all four.
 34. In the editor, open **Store** from the main menu. It should say *Connecting to the App Store...* for a moment, then show the Space Pack with a price and Buy. Step through all 12 with the arrows or LB / RB; a pack's preview cycles through its kids. Buy one in the fake-store dialog: it turns OWNED and the kid unlocks in Character. Restore Purchases is there. In menus the *Enter: select / Esc: back* hints sit below the panel and never cover a button, also in a short wide Game view such as 2000x923.
 35. On an iPhone with a Sandbox tester: the Store shows the App Store's prices, a purchase unlocks the kid, and after deleting and reinstalling, Restore Purchases brings it back.
+36. Play Story Mode through City Center: the Stadium is now "Game Day" (stage 2 there) and the SkyScraper is last, "Top of the World", with its own camera. Flipping the Stadium earns Home Field Disadvantage; the SkyScraper earns the hidden Top of the World and unlocks Glow Niko. To make the SkyScraper physically bigger (40 m wide instead of 34), run House Flippin > Build Districts again and save; until then it's the same size as before.

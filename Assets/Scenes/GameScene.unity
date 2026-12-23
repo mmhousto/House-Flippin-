@@ -249665,7 +249665,7 @@ GameObject:
   - component: {fileID: 469661551}
   - component: {fileID: 469661552}
   m_Layer: 0
-  m_Name: 'City Center 2: Top of the World'
+  m_Name: 'City Center 2: Game Day'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -249700,10 +249700,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29af6ee75e2a42258e32711852cf116f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelStage
-  displayName: Top of the World
-  objective: Flip a SkyScraper!
-  levelCamera: {fileID: 910341631}
-  spawnPoint: {fileID: 1289008249}
+  displayName: Game Day
+  objective: Flip the Stadium!
+  levelCamera: {fileID: 1784934870}
+  spawnPoint: {fileID: 1299763478}
   goalHouseNumbers: 16000000i
   flipsRequired: 1
   timeLimitSeconds: 180
@@ -343125,7 +343125,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 399049723887982620, guid: 27b5ba6a5f8c9eb40ba666f92a44ca96, type: 3}
       propertyPath: m_Name
-      value: Flippable 23 Stadium
+      value: Flippable 22 Stadium
       objectReference: {fileID: 0}
     - target: {fileID: 7201548175466349723, guid: 27b5ba6a5f8c9eb40ba666f92a44ca96, type: 3}
       propertyPath: m_LocalPosition.x
@@ -572659,7 +572659,7 @@ PrefabInstance:
       objectReference: {fileID: 1480934426}
     - target: {fileID: 8985444606891452103, guid: 76d5c2cf898c31948a0326e6cc7d7357, type: 3}
       propertyPath: m_Name
-      value: Flippable 22 SkyScraper
+      value: Flippable 23 SkyScraper
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -632709,7 +632709,7 @@ PrefabInstance:
       objectReference: {fileID: 1480934426}
     - target: {fileID: 8985444606891452103, guid: 76d5c2cf898c31948a0326e6cc7d7357, type: 3}
       propertyPath: m_Name
-      value: Flippable 22 SkyScraper
+      value: Flippable 23 SkyScraper
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -789591,7 +789591,7 @@ GameObject:
   - component: {fileID: 1423624806}
   - component: {fileID: 1423624805}
   m_Layer: 0
-  m_Name: 'City Center 3: Game Day'
+  m_Name: 'City Center 3: Top of the World'
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -789609,10 +789609,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 29af6ee75e2a42258e32711852cf116f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelStage
-  displayName: Game Day
-  objective: Flip the Stadium, the biggest of them all!
-  levelCamera: {fileID: 1784934870}
-  spawnPoint: {fileID: 1299763478}
+  displayName: Top of the World
+  objective: Flip the SkyScraper, the biggest of them all!
+  levelCamera: {fileID: 910341631}
+  spawnPoint: {fileID: 1289008249}
   goalHouseNumbers: 17000000i
   flipsRequired: 1
   timeLimitSeconds: 180
@@ -850399,7 +850399,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 399049723887982620, guid: 27b5ba6a5f8c9eb40ba666f92a44ca96, type: 3}
       propertyPath: m_Name
-      value: Flippable 23 Stadium
+      value: Flippable 22 Stadium
       objectReference: {fileID: 0}
     - target: {fileID: 7201548175466349723, guid: 27b5ba6a5f8c9eb40ba666f92a44ca96, type: 3}
       propertyPath: m_LocalPosition.x

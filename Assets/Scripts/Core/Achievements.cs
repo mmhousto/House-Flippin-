@@ -33,9 +33,9 @@ namespace HouseFlippin.Core
         public const int MansionHouseNumber = 18;
         public const int WholeBlockStage = 3;
         public const int FactoryHouseNumber = 21;
-        public const int SkyScraperHouseNumber = 22;
+        public const int StadiumHouseNumber = 22;
         /// <summary>The last building in Story Mode.</summary>
-        public const int StadiumHouseNumber = 23;
+        public const int SkyScraperHouseNumber = 23;
 
         public static readonly AchievementDef[] All =
         {
@@ -49,9 +49,9 @@ namespace HouseFlippin.Core
             new AchievementDef("WHOLE_BLOCK", "Block Party", "Flip every house on the block.", false, s => s.HighestStage > WholeBlockStage),
             new AchievementDef("MANSION", "Lifestyles of the Flipped", "Flip the Mansion.", true, s => s.HasFlippedHouse(MansionHouseNumber)),
             new AchievementDef("FACTORY", "Industrial Revolution", "Flip the Factory.", false, s => s.HasFlippedHouse(FactoryHouseNumber)),
-            new AchievementDef("SKYSCRAPER", "Top of the World", "Flip the SkyScraper.", false, s => s.HasFlippedHouse(SkyScraperHouseNumber)),
-            // The Stadium is the last and biggest building: hidden, so the finale isn't spoiled.
-            new AchievementDef("STADIUM", "Home Field Disadvantage", "Flip the Stadium, the biggest building in town.", true, s => s.HasFlippedHouse(StadiumHouseNumber)),
+            new AchievementDef("STADIUM", "Home Field Disadvantage", "Flip the Stadium.", false, s => s.HasFlippedHouse(StadiumHouseNumber)),
+            // The SkyScraper is the last and biggest building: hidden, so the finale isn't spoiled.
+            new AchievementDef("SKYSCRAPER", "Top of the World", "Flip the SkyScraper, the biggest building in town.", true, s => s.HasFlippedHouse(SkyScraperHouseNumber)),
             new AchievementDef("FINISHED", "City Flipped", "Finish Story Mode.", false, s => s.Finished),
         };
 
