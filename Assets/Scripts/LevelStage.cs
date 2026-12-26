@@ -27,7 +27,7 @@ public class LevelStage : MonoBehaviour
     [Min(0)] public int flipsRequired = 1;
 
     [Tooltip("Seconds to finish the level. 0 = no time limit.")]
-    [Min(0f)] public float timeLimitSeconds = 90f;
+    [Min(0f)] public float timeLimitSeconds = 60f;
 
     public LevelDefinition ToDefinition()
     {

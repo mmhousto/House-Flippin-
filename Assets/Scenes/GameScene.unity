@@ -37029,7 +37029,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 0}
   goalHouseNumbers: 0100000002000000i
   flipsRequired: 2
-  timeLimitSeconds: 90
+  timeLimitSeconds: 60
 --- !u!1 &63866555
 GameObject:
   m_ObjectHideFlags: 0
@@ -45861,7 +45861,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 1378869971}
   goalHouseNumbers: 05000000i
   flipsRequired: 2
-  timeLimitSeconds: 120
+  timeLimitSeconds: 60
 --- !u!1 &81053588
 GameObject:
   m_ObjectHideFlags: 0
@@ -116418,7 +116418,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 1138586836}
   goalHouseNumbers: 0b0000000c0000000d000000i
   flipsRequired: 3
-  timeLimitSeconds: 180
+  timeLimitSeconds: 60
 --- !u!4 &208224567
 Transform:
   m_ObjectHideFlags: 0
@@ -206780,7 +206780,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 704985041}
   goalHouseNumbers: 13000000i
   flipsRequired: 2
-  timeLimitSeconds: 150
+  timeLimitSeconds: 60
 --- !u!4 &373515267
 Transform:
   m_ObjectHideFlags: 0
@@ -224748,7 +224748,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 226262817}
   goalHouseNumbers: 17000000i
   flipsRequired: 1
-  timeLimitSeconds: 180
+  timeLimitSeconds: 60
 --- !u!4 &409578437
 Transform:
   m_ObjectHideFlags: 0
@@ -354826,7 +354826,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 0}
   goalHouseNumbers: 04000000i
   flipsRequired: 6
-  timeLimitSeconds: 180
+  timeLimitSeconds: 60
 --- !u!1001 &646762650
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -477443,7 +477443,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 1876376647}
   goalHouseNumbers: 0600000007000000i
   flipsRequired: 2
-  timeLimitSeconds: 120
+  timeLimitSeconds: 60
 --- !u!1001 &868239783
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -488050,7 +488050,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 0}
   goalHouseNumbers: 00000000i
   flipsRequired: 2
-  timeLimitSeconds: 90
+  timeLimitSeconds: 60
 --- !u!1001 &887873021
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -516519,7 +516519,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 173723135}
   goalHouseNumbers: 08000000i
   flipsRequired: 2
-  timeLimitSeconds: 120
+  timeLimitSeconds: 60
 --- !u!1001 &944048347
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -575599,7 +575599,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 814895740}
   goalHouseNumbers: 1400000015000000i
   flipsRequired: 2
-  timeLimitSeconds: 180
+  timeLimitSeconds: 60
 --- !u!1001 &1045621945
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -770211,7 +770211,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 382927831}
   goalHouseNumbers: 16000000i
   flipsRequired: 1
-  timeLimitSeconds: 180
+  timeLimitSeconds: 60
 --- !u!1 &1401448553
 GameObject:
   m_ObjectHideFlags: 0
@@ -841193,7 +841193,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 0}
   goalHouseNumbers: 0300000004000000i
   flipsRequired: 2
-  timeLimitSeconds: 120
+  timeLimitSeconds: 60
 --- !u!1 &1539796855
 GameObject:
   m_ObjectHideFlags: 0
@@ -1040106,7 +1040106,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 732564181}
   goalHouseNumbers: 1100000012000000i
   flipsRequired: 2
-  timeLimitSeconds: 180
+  timeLimitSeconds: 60
 --- !u!1001 &1902746234
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1041646,7 +1041646,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 169115624}
   goalHouseNumbers: 10000000i
   flipsRequired: 2
-  timeLimitSeconds: 150
+  timeLimitSeconds: 60
 --- !u!1001 &1905524842
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1062730,7 +1062730,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 1561188543}
   goalHouseNumbers: 0e0000000f000000i
   flipsRequired: 2
-  timeLimitSeconds: 150
+  timeLimitSeconds: 60
 --- !u!1 &1951370425
 GameObject:
   m_ObjectHideFlags: 0
@@ -1105625,7 +1105625,7 @@ MonoBehaviour:
   spawnPoint: {fileID: 1509780018}
   goalHouseNumbers: 090000000a000000i
   flipsRequired: 2
-  timeLimitSeconds: 150
+  timeLimitSeconds: 60
 --- !u!1001 &2023187549
 PrefabInstance:
   m_ObjectHideFlags: 0

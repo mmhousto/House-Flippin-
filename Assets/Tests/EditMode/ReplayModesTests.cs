@@ -53,6 +53,23 @@ namespace HouseFlippin.Core.Tests
                 .ToList();
             Assert.AreEqual(16, names.Count);
             foreach (var n in names) Assert.IsTrue(StageStars.Targets.ContainsKey(n), n + " has no star targets");
+
+            // Every stage has at most a minute on the clock (the finale has none).
+            var limits = System.IO.File.ReadLines(scene)
+                .Where(l => l.StartsWith("  timeLimitSeconds: "))
+                .Select(l => float.Parse(l.Substring("  timeLimitSeconds: ".Length), System.Globalization.CultureInfo.InvariantCulture))
+                .ToList();
+            Assert.AreEqual(17, limits.Count);
+            Assert.IsTrue(limits.All(t => t <= LevelDefinition.MaxStageSeconds), "a scene stage has more than a minute");
+        }
+
+        [Test]
+        public void EveryStageHasAtMostAMinute()
+        {
+            foreach (var stage in DefaultLevels.Create().Concat(BuildingCatalog.Stages()))
+                Assert.LessOrEqual(stage.TimeLimitSeconds, LevelDefinition.MaxStageSeconds, stage.Name);
+            foreach (var t in StageStars.Targets.Values)
+                Assert.Less(t.two, LevelDefinition.MaxStageSeconds, "two stars must beat the clock");
         }
 
         [Test]

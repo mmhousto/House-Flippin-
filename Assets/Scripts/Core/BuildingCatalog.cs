@@ -196,18 +196,18 @@ namespace HouseFlippin.Core
         {
             return new[]
             {
-                Stage(0, "Moving In", "Flip 2 studios!", 120f, flips: 2),
-                Stage(1, "Night Out", "Flip a bar and a coffee shop!", 120f),
-                Stage(2, "Moving Up", "Flip 2 family homes!", 120f, flips: 2),
-                Stage(3, "Corner Shops", "Flip a corner store and a diner!", 150f),
-                Stage(4, "Room to Grow", "Flip a duplex, a two-story and a gas station!", 180f),
-                Stage(5, "Going Up", "Flip an apartment and a bookstore!", 150f),
-                Stage(6, "Living Large", "Flip 2 big homes!", 150f, flips: 2),
-                Stage(7, "The Mansion", "Flip an office tower and a mansion!", 180f),
-                Stage(8, "Sky High", "Flip 2 high rises!", 150f, flips: 2),
-                Stage(9, "Big Business", "Flip a department store and a factory!", 180f),
-                Stage(10, "Game Day", "Flip the Stadium!", 180f),
-                Stage(11, "Top of the World", "Flip the SkyScraper, the biggest of them all!", 180f),
+                Stage(0, "Moving In", "Flip 2 studios!", 60f, flips: 2),
+                Stage(1, "Night Out", "Flip a bar and a coffee shop!", 60f),
+                Stage(2, "Moving Up", "Flip 2 family homes!", 60f, flips: 2),
+                Stage(3, "Corner Shops", "Flip a corner store and a diner!", 60f),
+                Stage(4, "Room to Grow", "Flip a duplex, a two-story and a gas station!", 60f),
+                Stage(5, "Going Up", "Flip an apartment and a bookstore!", 60f),
+                Stage(6, "Living Large", "Flip 2 big homes!", 60f, flips: 2),
+                Stage(7, "The Mansion", "Flip an office tower and a mansion!", 60f),
+                Stage(8, "Sky High", "Flip 2 high rises!", 60f, flips: 2),
+                Stage(9, "Big Business", "Flip a department store and a factory!", 60f),
+                Stage(10, "Game Day", "Flip the Stadium!", 60f),
+                Stage(11, "Top of the World", "Flip the SkyScraper, the biggest of them all!", 60f),
             };
         }
 
