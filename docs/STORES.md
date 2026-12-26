@@ -1,6 +1,6 @@
 # Store setup: App Store, Game Center and Steam
 
-Everything to enter in App Store Connect and Steamworks, plus what to switch on in the project.
+Everything to enter in App Store Connect and Steamworks, plus what to switch on in the project. The Steam store page itself (description, art, tags, controller survey, Steam Cloud) is in `STEAM_STORE.md`.
 The IDs below are the ones the game sends. A test (`LeaderboardTests.TheStoreDocListsEveryIdToSetUp`)
 fails if a new achievement, leaderboard or product is added in code and not listed here.
 
