@@ -117,7 +117,8 @@ public class TouchControls : MonoBehaviour
         bool touch = LastInputWasTouch;
         bool paused = TimeController.Instance != null && TimeController.Instance.Paused;
         bool showPlay = touch && !paused && !CardButtons;
-        bool showCard = touch && CardButtons;
+        // The game-over card has its own Play Again / Main Menu buttons now.
+        bool showCard = false;
         if (play.gameObject.activeSelf != showPlay)
         {
             play.gameObject.SetActive(showPlay);

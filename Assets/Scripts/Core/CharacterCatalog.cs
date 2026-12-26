@@ -189,8 +189,10 @@ namespace HouseFlippin.Core
                 case UnlockKind.Free:
                     return true;
                 case UnlockKind.Achievement:
+                    // Earned once is enough: New Game resets the stats some achievements are worked out from
+                    // (story finished, highest stage, level), but earned achievements are kept.
                     var achievement = Achievements.Find(character.UnlockId);
-                    return achievement != null && achievement.IsEarned(save);
+                    return achievement != null && save != null && (save.HasAchievement(achievement.Id) || achievement.IsEarned(save));
                 case UnlockKind.Purchase:
                     if (store == null || string.IsNullOrEmpty(character.UnlockId)) return false;
                     foreach (var product in StoreCatalog.ProductsFor(character))

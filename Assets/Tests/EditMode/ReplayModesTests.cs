@@ -94,6 +94,22 @@ namespace HouseFlippin.Core.Tests
             Assert.IsFalse(old.CanReplay(2));
         }
 
+        [Test]
+        public void KidsUnlockedByAnAchievementStayUnlockedAfterNewGame()
+        {
+            var save = new SaveData { Finished = true, PlayerLevel = 12, HighestStage = 8 };
+            Achievements.Update(save);
+            var fresh = save.NewGame();
+            Assert.IsFalse(fresh.Finished, "the new story isn't finished");
+            foreach (var id in new[] { "SPACEBADGE", "NIKOCAT", "GREENBEAR" })
+            {
+                var kid = CharacterCatalog.Get(id);
+                if (kid.Id != id) continue; // not in this catalog
+                Assert.IsTrue(CharacterUnlocks.IsUnlocked(kid, fresh, null), id + " stays unlocked");
+            }
+            Assert.IsFalse(CharacterUnlocks.IsUnlocked(CharacterCatalog.Get("SPACEBADGE"), new SaveData(), null));
+        }
+
         // ---------- Twists ----------
 
         [Test]

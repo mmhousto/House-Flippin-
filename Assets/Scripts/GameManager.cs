@@ -365,6 +365,14 @@ public class GameManager : MonoBehaviour
         var device = InputGlyphs.Current;
         Hud.ShowTimeAttackResult(timeAttack.Score, timeAttack.Flips, progression.Level, previousBest, newBest,
             $"{ButtonGlyphs.Retry(device)}: play again          {ButtonGlyphs.Pause(device)}: main menu", extra);
+        ShowCardButtons(GameFlow.RunAgain);
+    }
+
+    /// <summary>Play Again and Main Menu on the game-over card, with the cursor free to click them.</summary>
+    private void ShowCardButtons(System.Action again)
+    {
+        Hud.SetCardButtons(again, GameFlow.ToMainMenu);
+        SetPlayerControl(false);
     }
 
     // ---------- Cameras ----------
@@ -446,7 +454,9 @@ public class GameManager : MonoBehaviour
         resumedFrame = Time.frameCount;
         // Time-up keeps the game paused under its own card.
         TimeController.Instance.Paused = session.State == SessionState.TimeUp || (IsTimeAttack && timeAttack.IsOver);
-        SetPlayerControl(true);
+        // Back on the game-over card: keep the cursor free for its buttons.
+        SetPlayerControl(!Hud.CardButtonsShown);
+        if (Hud.CardButtonsShown) Hud.SetCardButtons(IsTimeAttack ? GameFlow.RunAgain : session.State == SessionState.TimeUp ? RetryStage : null, GameFlow.ToMainMenu);
     }
 
     /// <summary>Hands the mouse to the menus and stops the character reacting while they are open.</summary>
@@ -738,6 +748,7 @@ public class GameManager : MonoBehaviour
             Hud.SetObjective(definition != null ? definition.Objective : string.Empty, 0, 0);
             Hud.ShowFinale(session.TotalSeconds, progression.Level, progression.TotalXp,
                 $"{ButtonGlyphs.Retry(device)}: main menu");
+            ShowCardButtons(null);
             return;
         }
 
@@ -799,6 +810,19 @@ public class GameManager : MonoBehaviour
         Juice?.PlayFail();
         var device = InputGlyphs.Current;
         Hud.ShowTimeUp($"{ButtonGlyphs.Retry(device)}: try again          {ButtonGlyphs.Pause(device)}: menu");
+        ShowCardButtons(RetryStage);
+    }
+
+    /// <summary>Time's up in Story Mode: the same stage again, from where it started.</summary>
+    private void RetryStage()
+    {
+        if (session.State != SessionState.TimeUp) return;
+        TimeController.Instance.Paused = false;
+        Hud.HideCard();
+        SetPlayerControl(true);
+        session.RetryLevel();
+        RefreshObjective();
+        if (session.State == SessionState.LevelComplete && !showingResult) StartCoroutine(ShowResultsAndAdvance());
     }
 
     private void HandleMenuInput()
@@ -821,11 +845,7 @@ public class GameManager : MonoBehaviour
         {
             if (retry)
             {
-                TimeController.Instance.Paused = false;
-                Hud.HideCard();
-                session.RetryLevel();
-                RefreshObjective();
-                if (session.State == SessionState.LevelComplete && !showingResult) StartCoroutine(ShowResultsAndAdvance());
+                RetryStage();
             }
             else if (menu && Time.frameCount != resumedFrame)
             {

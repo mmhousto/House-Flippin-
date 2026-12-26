@@ -44,6 +44,12 @@ public class GameHud : MonoBehaviour
     private int lastTimerSecond = -1;
 
     private StarRow cardStars;
+    private Button cardAgain, cardMenu;
+    private System.Action onCardAgain, onCardMenu;
+    private const float CardHeight = 520f, CardHeightWithButtons = 640f;
+
+    /// <summary>True while the card shows Play Again / Main Menu buttons.</summary>
+    public bool CardButtonsShown => cardMenu != null && cardMenu.gameObject.activeSelf && card.gameObject.activeSelf;
 
     public static GameHud Create()
     {
@@ -120,7 +126,64 @@ public class GameHud : MonoBehaviour
         cardStars = StarRow.Create(card, 64f);
         Anchor((RectTransform)cardStars.transform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), ((RectTransform)cardStars.transform).sizeDelta, new Vector2(0.5f, 1f));
         cardStars.gameObject.SetActive(false);
+        cardAgain = CardButton("Play Again", new Vector2(-200f, 140f), () => onCardAgain?.Invoke());
+        cardMenu = CardButton("Main Menu", new Vector2(200f, 140f), () => onCardMenu?.Invoke());
         card.gameObject.SetActive(false);
+    }
+
+    private Button CardButton(string label, Vector2 position, System.Action onClick)
+    {
+        var image = NewImage(label, card, Color.white);
+        image.sprite = ProceduralSprites.RoundedRect;
+        image.type = Image.Type.Sliced;
+        image.raycastTarget = true;
+        Anchor(image.rectTransform, new Vector2(0.5f, 0f), position, new Vector2(360f, 84f));
+        var button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        // The menus' colours: dark when idle, gold when selected (controller) or hovered.
+        var colors = button.colors;
+        colors.normalColor = new Color(0.18f, 0.2f, 0.32f, 0.95f);
+        colors.highlightedColor = new Color(1f, 0.82f, 0.2f, 1f);
+        colors.selectedColor = new Color(1f, 0.82f, 0.2f, 1f);
+        colors.pressedColor = new Color(1f, 0.7f, 0.1f, 1f);
+        colors.colorMultiplier = 1f;
+        button.colors = colors;
+        button.onClick.AddListener(() => onClick());
+        var text = NewText("Label", image.rectTransform, 36, TextAlignmentOptions.Center);
+        text.rectTransform.anchorMin = Vector2.zero;
+        text.rectTransform.anchorMax = Vector2.one;
+        text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+        text.text = label;
+        text.raycastTarget = false;
+        button.gameObject.SetActive(false);
+        return button;
+    }
+
+    /// <summary>
+    /// Shows Play Again (if <paramref name="again"/> is set) and Main Menu on the card that's up, selects the first
+    /// for controllers and keyboards, and lets the mouse and touch click them.
+    /// </summary>
+    public void SetCardButtons(System.Action again, System.Action menu)
+    {
+        onCardAgain = again;
+        onCardMenu = menu;
+        cardAgain.gameObject.SetActive(again != null);
+        cardMenu.gameObject.SetActive(menu != null);
+        ((RectTransform)cardMenu.transform).anchoredPosition = new Vector2(again != null ? 200f : 0f, 140f);
+        card.sizeDelta = new Vector2(card.sizeDelta.x, CardHeightWithButtons);
+        GetComponent<GraphicRaycaster>().enabled = true;
+        var system = UnityEngine.EventSystems.EventSystem.current;
+        if (system != null) system.SetSelectedGameObject(again != null ? cardAgain.gameObject : cardMenu.gameObject);
+    }
+
+    private void HideCardButtons()
+    {
+        if (cardAgain == null) return;
+        onCardAgain = onCardMenu = null;
+        cardAgain.gameObject.SetActive(false);
+        cardMenu.gameObject.SetActive(false);
+        card.sizeDelta = new Vector2(card.sizeDelta.x, CardHeight);
+        GetComponent<GraphicRaycaster>().enabled = false;
     }
 
     private void BuildXpBar(RectTransform rect)
@@ -334,6 +397,7 @@ public class GameHud : MonoBehaviour
 
     public void HideCard()
     {
+        HideCardButtons();
         if (cardRoutine != null) StopCoroutine(cardRoutine);
         cardRoutine = null;
         card.gameObject.SetActive(false);
@@ -341,6 +405,7 @@ public class GameHud : MonoBehaviour
 
     private void ShowCard(string title, string body, string footer)
     {
+        HideCardButtons();
         cardStars.gameObject.SetActive(false);
         cardBody.rectTransform.anchoredPosition = new Vector2(0f, -10f);
         cardTitle.text = title;
