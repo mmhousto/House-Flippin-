@@ -45,16 +45,20 @@ else:
     for dirpath, dirnames, filenames in os.walk(ASSETS):
         dirnames[:] = [d for d in dirnames if not unity_ignores(d)]
         names = set(filenames)
+        # A plugin bundle (.bundle, .framework, .plugin) is one asset to Unity: what's inside needs no metas.
+        inside_bundle = [d for d in dirnames if d.endswith((".bundle", ".framework", ".plugin"))]
         for d in dirnames:
             if d + ".meta" not in names:
                 problems.append(f"missing meta for folder: {rel(os.path.join(dirpath, d))}")
+        folders = set(dirnames)
+        dirnames[:] = [d for d in dirnames if d not in inside_bundle]
         for f in filenames:
             path = os.path.join(dirpath, f)
             if unity_ignores(f):
                 continue
             if f.endswith(".meta"):
                 target = f[:-5]
-                if target not in names and target not in dirnames and not unity_ignores(target):
+                if target not in names and target not in folders and not unity_ignores(target):
                     problems.append(f"orphan meta (no matching asset): {rel(path)}")
                 with open(path, encoding="utf-8", errors="replace") as fh:
                     m = GUID.search(fh.read())

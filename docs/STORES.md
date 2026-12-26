@@ -186,9 +186,18 @@ Unity marks the Social API as obsolete. It still works in this Unity version. Ap
 
 ## Steam
 
-**On hold for now.** Nothing in the game needs it: without Steamworks.NET the Steam scripts aren't
-compiled, PC players keep their achievements and bests in the save, and the leaderboards screen says
-online boards aren't in this version yet. The steps below are for when it's switched on.
+**App ID: 5982460.** Steamworks.NET is in the project and `HOUSEFLIPPIN_STEAM` is on for Windows, Mac and Linux,
+so the achievement, leaderboard and DLC code is live in desktop builds. The store page is in `STEAM_STORE.md`.
+
+- **The App ID** is `SteamManager.AppId` (`Assets/Scripts/Steamworks.NET/SteamManager.cs`) and `steam_appid.txt`
+  in the project root. Keep the two the same.
+- **Testing in the editor:** have Steam running and signed in to an account that owns the game (or has a
+  developer key). `steam_appid.txt` lets the editor talk to Steam without launching through it.
+- **Builds started outside Steam** (the CI zips, a build folder you double-click) close and ask Steam to launch
+  them, because `steam_appid.txt` isn't in builds. That's Valve's intended check. To run one outside Steam while
+  testing, put a copy of `steam_appid.txt` next to the executable. Never upload it in a Steam depot.
+- **Without Steam running,** the game still plays: achievements and bests stay in the save and are sent next time,
+  and the leaderboards screen asks the player to open Steam.
 
 ### Achievements and stats
 

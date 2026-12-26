@@ -141,7 +141,6 @@ Every ID to enter in App Store Connect and Steamworks (achievements, leaderboard
   1. Create one DLC per paid kid in Steamworks.
   2. Fill in the product ID to DLC App ID table at the top of the file.
 
-  This code has not been compiled against Steamworks.NET here.
 - **App Store:** `Assets/Scripts/Store/AppStoreStore.cs` uses Unity IAP 5 (`PurchasingController`, StoreKit 2, which verifies every transaction on the device). `HOUSEFLIPPIN_IAP` is on for iOS and the editor. **Store** in the main menu lists every pack and kid with its price, Buy and Restore Purchases. The setup steps are in [STORES.md](STORES.md).
 - **Kung Fu Pack:** each Kung Fu kid is its own product, and `houseflippin.pack.kung_fu` unlocks all five. On Steam the pack is a Steam bundle of the five DLC.
 - **Space Pack:** `houseflippin.pack.space` unlocks Space Cadet, Astro Fox, Space Fish and T-Bot, each also sold alone. On Steam it's a bundle of their four DLC.
@@ -255,14 +254,11 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
   - The main menu has an **Achievements** screen. Hidden ones show as "???" until earned.
 - **Save safety:** only known achievement IDs are read back from `save.json`, and the new stats are clamped like the rest of the save.
 
-### Steam hook (not active yet)
-`Assets/Scripts/Steam/SteamAchievements.cs` sends unlocks to Steam. It's compiled only with the `HOUSEFLIPPIN_STEAM` scripting define, so nothing changes until you set Steam up:
-1. Get a Steam App ID, and create the achievements in Steamworks with the same API names as the IDs (`FIRST_FLIP`, `FLIPS_100`...).
-2. Add [Steamworks.NET](https://steamworks.github.io/) and its `SteamManager` script to the project, with your App ID.
-3. Add `HOUSEFLIPPIN_STEAM` under Project Settings > Player > Scripting Define Symbols.
-4. On launch, achievements earned offline are sent again.
-
-This code has not been compiled against Steamworks.NET here.
+### Steam (App ID 5982460)
+`Assets/Scripts/Steam/` sends achievements and leaderboard scores to Steam and sells the paid kids as DLC. Steamworks.NET 2025.165 (SDK 1.65) is in the project, `SteamManager` has the App ID, and `HOUSEFLIPPIN_STEAM` is on for desktop builds (not iOS). The code compiles against Steamworks.NET; it hasn't been run against Steam yet.
+1. Create the achievements in Steamworks with the same API names as the IDs (`FIRST_FLIP`, `FLIPS_100`...).
+2. On launch, achievements earned offline are sent again.
+3. Setup details are in [STORES.md](STORES.md#steam).
 
 ### Performance pass
 The town has about 8,000 placed objects (3,000 fence pieces, 1,500 trees, 840 road pieces, 480 street lights) and 1,460 flippables. Not profiled on hardware yet; these are the cheap wins that don't change how it plays:
@@ -288,7 +284,7 @@ Options now has an **Accessibility** screen:
 Controls can be rebound under Options > Controls (Milestone 2).
 
 ## Still to do
-Steam is on hold: its hooks stay in the project, but nothing in the game depends on it (see [STORES.md](STORES.md#steam)). The rest is aimed at iOS first.
+Steam is switched on (App ID 5982460, see [STORES.md](STORES.md#steam)); the Steamworks setup is still to do. The rest is aimed at iOS first.
 
 Needs you (accounts, files or a real device):
 - **iOS Bundle Identifier:** still empty in `ProjectSettings.asset`. Set it to the one registered for Apple ID 1636753802; purchases and Game Center only work in a build signed with it.
@@ -357,3 +353,4 @@ Tidying (optional):
 42. Replays after a New Game: with stages cleared, start a New Game, then open Story Mode > Stages. Every stage cleared before is listed and plays at the size you had there; clearing one goes back to Stages, and Continue still starts the new story at the beginning.
 43. Game over: let a story stage run out of time, and finish a Time Attack run. The card has **Play Again** and **Main Menu** buttons (Main Menu only after the finale) that work with the mouse, touch, and a controller or keyboard (the first is selected; Enter or A presses it). The R / Esc shortcuts still work.
 44. Unlocks after New Game: with City Flipped earned, start a New Game. Space Badge (and Kitty Niko, Gummy) stay unlocked in Character select.
+45. Steam: with Steam running and signed in to an account that owns House Flippin' (App ID 5982460), press Play. The Console shouldn't show a Steamworks.NET error. Flip something: **Do a Flip!** unlocks on Steam (Shift+Tab overlay > Achievements), once the achievements are created in Steamworks. Finish a Time Attack run: your score shows on the Leaderboards screen. Then close Steam and press Play again: the game still plays, and the Leaderboards screen says "Open Steam to see how you rank."

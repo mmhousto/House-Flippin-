@@ -946,10 +946,10 @@ public class FrontEnd : MonoBehaviour
         static string ScopeName(LeaderboardScope s) => s == LeaderboardScope.Friends ? "Friends" : s == LeaderboardScope.AroundPlayer ? "Near you" : "Top 10";
     }
 
-    /// <summary>Why only your own bests show. Steam is off for now, so the PC build doesn't point at it.</summary>
+    /// <summary>Why only your own bests show: not signed in to Game Center, or Steam isn't running.</summary>
     private static string OfflineHint() => Application.platform == RuntimePlatform.IPhonePlayer
         ? "Sign in to Game Center to see how you rank."
-        : "Online leaderboards aren't in this version yet.";
+        : "Open Steam to see how you rank.";
 
     /// <summary>
     /// Player names come from other people: shown as plain text (no rich-text tags), one line, kept short.

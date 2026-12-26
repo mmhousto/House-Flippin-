@@ -3,9 +3,9 @@
 What to enter in each section of **Steamworks > your app > Edit Store Page**, in the order Steamworks shows
 them. Text in boxes is ready to paste. Achievements, leaderboards and DLC setup are in `STORES.md` (Steam section).
 
-> **Before you tick Steam features:** Steam Achievements and Steam Leaderboards only work once Steamworks.NET is in
-> the project and `HOUSEFLIPPIN_STEAM` is defined (see `STORES.md`, Steam). Steam is still on hold in the roadmap,
-> so do that before release, or leave those two boxes unticked.
+> **App ID 5982460.** Steamworks.NET is in and switched on, so Steam Achievements and Leaderboards work once
+> they're created in Steamworks (the IDs are in `STORES.md`, Steam). Test them with Steam running before you tick
+> those features.
 
 ## Basic Info
 
@@ -63,7 +63,7 @@ Play as Niko, Koko and a growing crew of kids, from teddy suits to space suits. 
 [/list]
 ```
 
-Only keep the Achievements and Leaderboards lines if Steamworks is switched on at release.
+Keep the Achievements and Leaderboards lines once they're created in Steamworks and tested.
 
 **Optional extras:** Steam lets you put animated GIFs or images between sections (up to 616 px wide). Short
 clips from the trailer work well under "Do a flip!" and "Ways to play again". Export them at 616 px wide.
@@ -147,8 +147,8 @@ Casual, Physics, Destruction, Arcade, Funny, Cute, Colorful, Family Friendly, Sc
 | --- | --- |
 | Single-player | Yes |
 | Full controller support | Yes (see below) |
-| Steam Achievements | Only with Steamworks switched on |
-| Steam Leaderboards | Only with Steamworks switched on |
+| Steam Achievements | Yes, once they're created in Steamworks |
+| Steam Leaderboards | Yes, once tested (the game creates the boards on first use) |
 | Steam Cloud | Optional: set up Auto-Cloud below, then tick it |
 | Family Sharing | Leave on (the default) |
 

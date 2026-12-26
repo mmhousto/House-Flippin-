@@ -92,7 +92,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [x] Objective checklist and an arrow to the nearest goal you can flip (from level 5).
 - [x] Save migration: saves from before the level reorder load safely (version 2).
 - [x] Stats screen: total flips, best times, highest level and total XP (pulled into Milestone 2).
-- [x] Achievements: the 15 achievements, the screen and the save, sent to Game Center on iOS. (Steam is on hold, below.)
+- [x] Achievements: the 15 achievements, the screen and the save, sent to Game Center on iOS. (Steam: below.)
 - [ ] **Accessibility:** hold to flip, screen-flash and screen-shake toggles and rebinding are done. Still to do: an editor pass on colour-blind-safe prompts (the only voice line is already shown as on-screen text).
 - [ ] **Performance:** a steady 60 fps on an older iPhone and a low-end PC. Profile physics when large houses break apart.
 - [x] **Replayability:** stars per story stage (and a Stages screen to replay them), twists unlocked by stars (Low Gravity, Speedy, Bouncy, Mega Flips, Giant), Frenzy (start at Level 4, buildings come back) and a Daily Challenge with a streak and a daily leaderboard. Still to balance in play.
@@ -100,17 +100,18 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [x] **Builds:** Windows and Linux build jobs in CI with GameCI `unity-builder`, attached to tagged releases (`.github/workflows/release.yml`).
 - [ ] **Wider playtest:** a TestFlight beta.
 
-## 1.0 Release (iOS first; Steam on hold)
+## 1.0 Release (iOS and Steam)
 
 - [ ] iOS: set the bundle ID, turn on Game Center and In-App Purchase, add the achievements, leaderboards and products in App Store Connect (Apple ID 1636753802, all listed in [STORES.md](STORES.md)), test with a Sandbox account, then TestFlight.
 - [x] iOS: an iOS build job in CI (GameCI builds the Xcode project, kept as a workflow artifact). Signing and upload still need a Mac or Xcode Cloud.
 - [ ] iOS: App Store listing, screenshots for each iPhone and iPad size, the age rating questionnaire, and the App Privacy answers. With no analytics or accounts that is "Data Not Collected"; Game Center and purchases are handled by Apple.
 - [ ] A 30–60 s trailer built around the flip moment, for the App Store preview and social posts.
 
-### On hold: Steam
-Everything is ready to switch on later and nothing in the game depends on it (see [STORES.md](STORES.md#steam)):
-- [ ] Steam App ID and Steamworks.NET (turns on the achievement, leaderboard and DLC hooks).
-- [ ] Steam store page: capsule art featuring Niko and Koko (Capture Store Art makes it), screenshots, the trailer and tags (Puzzle, Casual, Physics, Funny), live as "Coming Soon" two to three months ahead.
+### Steam
+See [STORES.md](STORES.md#steam) and [STEAM_STORE.md](STEAM_STORE.md):
+- [x] Steam App ID (5982460) and Steamworks.NET (turns on the achievement, leaderboard and DLC code).
+- [ ] Create the achievements and leaderboards in Steamworks, then test them with Steam running.
+- [ ] Steam store page: capsule art featuring Niko and Koko (Capture Store Art makes it), screenshots, the trailer and tags, live as "Coming Soon" two to three months ahead.
 - [ ] DLC for the store kids and the two packs as Steam bundles.
 - [ ] Press kit and influencer keys.
 - [ ] A privacy policy only if the game collects data. If it has no accounts and no analytics, the GDD's "Account Deletion" option isn't needed for 1.0.
