@@ -682,9 +682,7 @@ public class GameManager : MonoBehaviour
             Juice?.PlaySuccess();
             if (progression.Level > fromLevel && Flipper != null) Flipper.LevelUp(progression.Level - fromLevel);
             NoteLevel();
-            var cleared = session.CurrentLevel;
-            if (cleared != null && cleared.TimeLimitSeconds > 0f && result.SecondsLeft >= cleared.TimeLimitSeconds * 0.5f)
-                SaveStore.Save.FastClear = true;
+            if (Achievements.IsFastClear(result.Seconds)) SaveStore.Save.FastClear = true;
             AchievementService.Check();
             yield return new WaitForSecondsRealtime(resultSeconds);
             Hud.HideCard();

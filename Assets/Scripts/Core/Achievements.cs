@@ -37,6 +37,17 @@ namespace HouseFlippin.Core
         /// <summary>The last building in Story Mode.</summary>
         public const int SkyScraperHouseNumber = 23;
         public const int SuperstarStars = 40;
+        /// <summary>In a Hurry: clear a story stage in under this many seconds.</summary>
+        public const float FastClearSeconds = 5f;
+
+        public static bool IsFastClear(float seconds) => seconds > 0f && seconds < FastClearSeconds;
+
+        private static bool HasFastClear(SaveData s)
+        {
+            if (s.FastClear) return true;
+            foreach (float t in s.BestTimes) if (IsFastClear(t)) return true;
+            return false;
+        }
         public const int StreakDays = 7;
 
         public static readonly AchievementDef[] All =
@@ -47,7 +58,7 @@ namespace HouseFlippin.Core
             new AchievementDef("LEVEL_5", "Growth Spurt", "Reach level 5.", false, s => s.PlayerLevel >= 5),
             new AchievementDef("LEVEL_10", "Big Deal", "Reach level 10.", false, s => s.PlayerLevel >= 10),
             new AchievementDef("COMBO_5", "Chain Reaction", "Flip 5 things in one combo.", false, s => s.BestCombo >= 5),
-            new AchievementDef("SPEEDY", "In a Hurry", "Clear a stage with half its time left.", false, s => s.FastClear),
+            new AchievementDef("SPEEDY", "In a Hurry", "Clear a stage in under 5 seconds.", false, HasFastClear),
             new AchievementDef("WHOLE_BLOCK", "Block Party", "Flip every house on the block.", false, s => s.HighestStage > WholeBlockStage),
             new AchievementDef("MANSION", "Lifestyles of the Flipped", "Flip the Mansion.", true, s => s.HasFlippedHouse(MansionHouseNumber)),
             new AchievementDef("FACTORY", "Industrial Revolution", "Flip the Factory.", false, s => s.HasFlippedHouse(FactoryHouseNumber)),

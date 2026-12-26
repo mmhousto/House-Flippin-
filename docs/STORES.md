@@ -33,7 +33,7 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 | `houseflippin.achievement.level_5` | Growth Spurt | 25 | No | Reach level 5. | You reached level 5. |
 | `houseflippin.achievement.level_10` | Big Deal | 50 | No | Reach level 10. | You reached level 10. |
 | `houseflippin.achievement.combo_5` | Chain Reaction | 25 | No | Flip 5 things in one combo. | You flipped 5 things in one combo. |
-| `houseflippin.achievement.speedy` | In a Hurry | 50 | No | Clear a stage with half its time left. | You cleared a stage with half its time left. |
+| `houseflippin.achievement.speedy` | In a Hurry | 50 | No | Clear a stage in under 5 seconds. | You cleared a stage in under 5 seconds. |
 | `houseflippin.achievement.whole_block` | Block Party | 50 | No | Flip every house on the block. | You flipped every house on the block. |
 | `houseflippin.achievement.mansion` | Lifestyles of the Flipped | 50 | **Yes** | Flip the Mansion. | You flipped the Mansion. |
 | `houseflippin.achievement.factory` | Industrial Revolution | 75 | No | Flip the Factory. | You flipped the Factory. |

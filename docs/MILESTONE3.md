@@ -56,7 +56,7 @@ Play now has Story Mode, Daily Challenge, Time Attack and Frenzy. The rules are 
 `Twists`, `RunRules`, `DailyChallenge`) with tests; Time Attack, Frenzy and the Daily Challenge are all the same
 timed run (`TimeAttackRun`) with different `RunRules`.
 - **One minute a stage:** every story stage has 60 seconds on the clock (`LevelDefinition.MaxStageSeconds`, set in
-  the scene, `BuildingCatalog` and the defaults; a test checks all three). In a Hurry now means a clear in 30 seconds.
+  the scene, `BuildingCatalog` and the defaults; a test checks all three).
 - **Stars:** every timed story stage has up to 3 stars from its best clear time: 1 for a clear, and 2 and 3 for
   beating the stage's own target times in `StageStars.Targets` (16 stages, 48 stars). Three stars is meant to be
   hard: about a quarter slower than the developer's best clear (The Backyard 0:05, Going Up 0:28). Stars are
@@ -244,7 +244,7 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
 - 15 achievements, defined in `Assets/Scripts/Core/Achievements.cs` and covered by unit tests:
   - Do a Flip!, Serial Flipper (100 flips), Flip Tycoon (1,000 flips)
   - Growth Spurt (Lv 5), Big Deal (Lv 10)
-  - Chain Reaction (a 5-flip combo), In a Hurry (clear a stage with half its time left)
+  - Chain Reaction (a 5-flip combo), In a Hurry (clear a stage in under 5 seconds)
   - Block Party (clear the whole block), Lifestyles of the Flipped (flip the Mansion; hidden)
   - Industrial Revolution (flip the Factory), Home Field Disadvantage (flip the Stadium), Top of the World (flip the SkyScraper, the last building; hidden)
   - City Flipped (finish Story Mode)

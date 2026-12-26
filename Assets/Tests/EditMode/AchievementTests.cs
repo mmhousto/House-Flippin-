@@ -103,5 +103,18 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual(0, clamped.BestCombo);
             Assert.AreEqual(0, clamped.FlippedHouses);
         }
+
+        [Test]
+        public void InAHurryMeansUnderFiveSeconds()
+        {
+            Assert.IsTrue(Achievements.IsFastClear(4.99f));
+            Assert.IsFalse(Achievements.IsFastClear(5f));
+            Assert.IsFalse(Achievements.IsFastClear(0f));
+            var save = new SaveData();
+            save.RecordTime(1, 12f);
+            Assert.IsFalse(Achievements.Find("SPEEDY").IsEarned(save));
+            save.RecordTime(2, 4.2f); // a best time under 5 earns it, even from before the rule changed
+            Assert.IsTrue(Achievements.Find("SPEEDY").IsEarned(save));
+        }
     }
 }

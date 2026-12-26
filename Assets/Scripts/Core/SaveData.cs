@@ -50,7 +50,7 @@ namespace HouseFlippin.Core
         public long BestTimeAttack;
         /// <summary>Fastest whole Story Mode run, in seconds (0 = not finished yet).</summary>
         public float BestStoryTime;
-        /// <summary>A stage was cleared with at least half its time left.</summary>
+        /// <summary>A stage was cleared fast enough for In a Hurry (see <see cref="Achievements.IsFastClear"/>).</summary>
         public bool FastClear;
         /// <summary>One bit per house number (0-52) that has ever been flipped.</summary>
         public long FlippedHouses;
