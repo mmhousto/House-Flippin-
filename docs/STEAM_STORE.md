@@ -65,8 +65,7 @@ Play as Niko, Koko and a growing crew of kids, from teddy suits to space suits. 
 
 Keep the Achievements and Leaderboards lines once they're created in Steamworks and tested.
 
-**Optional extras:** Steam lets you put animated GIFs or images between sections (up to 616 px wide). Short
-clips from the trailer work well under "Do a flip!" and "Ways to play again". Export them at 616 px wide.
+**Optional extras:** GIFs between sections. Five are ready; see *Graphical Assets* below for which goes where.
 
 ## Graphical Assets
 
@@ -86,16 +85,34 @@ for upload.
 
 Steam rejects capsules with review quotes, award badges or "Coming Soon" text on them. Store Art has none.
 
-**Screenshots:** upload at least 5 at 1920 x 1080, all gameplay (Steam asks that the first four show the game
-being played, not menus or art). Good moments from the trailer clips:
+**Screenshots:** upload at least 5 at 1920 x 1080, all gameplay. Steam asks that the first four show the game
+being played, not menus or art. Ten are ready in `Recordings/Steam/Screenshots/` (git-ignored), taken from the trailer clips.
+Upload them in this order:
 
-1. A flip mid-air with "DO A FLIP!" and debris (The Whole Block)
-2. The bear towering over the town, mid-combo
-3. The girl in Time Attack with the timer and a combo showing
-4. The Stadium flip
-5. A stage-clear card with three stars
-6. The Twists menu, or the Daily Challenge screen
-7. A high-rise flip downtown
+| # | File | Shows |
+| --- | --- | --- |
+| 1 | `01_Stadium_DoAFlip.png` | The bear flipping the Stadium, with a big "DO A FLIP!" |
+| 2 | `02_Building_Tips_Over.png` | A red house tipping over the bear just after a level up |
+| 3 | `03_Bookstore_Combo.png` | The bookstore flipping mid-combo (+90,000 XP, combo x3) |
+| 4 | `04_TimeAttack_LevelUp.png` | Niko levelling up in Time Attack, with a score and combo |
+| 5 | `05_Yellow_Building_Flip.png` | A yellow apartment going over in town |
+| 6 | `06_Town_Flip.png` | A house flying across the road past a car and the pet |
+| 7 | `07_HighRise_Flip.png` | Flipping a high rise downtown |
+| 8 | `08_Dollhouse_Start.png` | Level 1: flipping the dollhouse indoors (Start small) |
+| 9 | `09_Three_Stars.png` | A three-star stage clear card after the Stadium |
+| 10 | `10_Twists_Menu.png` | The Twists menu (keep it last: it's a menu) |
+
+**GIFs for the description** (optional): five loops in `Recordings/Steam/GIFs/`, 616 px wide (Steam's
+description width), all under 3 MB. Upload them in *Edit Store Page > Description* with the image button,
+and Steam inserts an `[img]` tag where your cursor is. Suggested places in About This Game:
+
+| File | Put it under | Shows |
+| --- | --- | --- |
+| `1_Do_A_Flip.gif` | "Do a flip!" | Flipping the dollhouse at level 1 |
+| `2_Grow_Bigger.gif` | "Do a flip!" (after the paragraph) | A level up, then a house tipping over |
+| `3_City_Combo.gif` | "Story Mode" | The bookstore combo downtown |
+| `5_Time_Attack.gif` | "Ways to play again" | Niko flipping an apartment in Time Attack |
+| `4_Stadium.gif` | "Features" or the end | The Stadium flip |
 
 ## Trailers
 
