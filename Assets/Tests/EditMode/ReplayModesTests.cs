@@ -26,6 +26,46 @@ namespace HouseFlippin.Core.Tests
         }
 
         [Test]
+        public void NamedStagesUseTheirOwnHardTargets()
+        {
+            var block = new LevelDefinition("The Whole Block", "", new[] { 0 }, 6, 180f);
+            Assert.AreEqual(3, StageStars.For(block, 18f));
+            Assert.AreEqual(2, StageStars.For(block, 18.5f));
+            Assert.AreEqual(2, StageStars.For(block, 30f));
+            Assert.AreEqual(1, StageStars.For(block, 31f));
+            Assert.AreEqual(1, StageStars.For(block, 90f), "half the time left is no longer enough");
+            Assert.AreEqual(18f, StageStars.TimeFor(block, 3));
+            foreach (var t in StageStars.Targets.Values)
+                Assert.Less(t.three, t.two, "three stars is the harder one");
+        }
+
+        [Test]
+        public void EveryStageInTheSceneHasStarTargets()
+        {
+            var dir = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+            while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets"))) dir = dir.Parent;
+            if (dir == null) Assert.Inconclusive("Can't find the project folder.");
+            var scene = System.IO.Path.Combine(dir.FullName, "Assets", "Scenes", "GameScene.unity");
+            var names = System.IO.File.ReadLines(scene)
+                .Where(l => l.StartsWith("  displayName: "))
+                .Select(l => l.Substring("  displayName: ".Length).Trim())
+                .Where(n => n != "City Flipped!") // the finale has no stars
+                .ToList();
+            Assert.AreEqual(16, names.Count);
+            foreach (var n in names) Assert.IsTrue(StageStars.Targets.ContainsKey(n), n + " has no star targets");
+        }
+
+        [Test]
+        public void ChangedTargetsReRateStarsFromBestTimes()
+        {
+            var save = new SaveData();
+            save.RecordTime(0, 60f);
+            save.RecordStars(0, 3); // rated under the old, easy rule
+            StageStars.Refresh(save, new[] { new LevelDefinition("The Whole Block", "", new[] { 0 }, 6, 180f) });
+            Assert.AreEqual(1, save.StarsFor(0));
+        }
+
+        [Test]
         public void StarsOnlyGoUpAndOldSavesGetThemFromBestTimes()
         {
             var save = new SaveData();

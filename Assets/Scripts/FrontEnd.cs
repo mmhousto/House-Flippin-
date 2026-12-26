@@ -255,7 +255,7 @@ public class FrontEnd : MonoBehaviour
 
     /// <summary>
     /// Replay any stage you've reached, from its checkpoint, for a better time and more stars. One star for a
-    /// clear, two with a quarter of the time left, three with half.
+    /// clear, two and three for beating the stage's target times (StageStars.Targets).
     /// </summary>
     private void ShowStages(Action back, int index)
     {

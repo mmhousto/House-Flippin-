@@ -55,8 +55,10 @@ The main menu's Level Select is replaced by two modes:
 Play now has Story Mode, Daily Challenge, Time Attack and Frenzy. The rules are in Core (`StageStars`,
 `Twists`, `RunRules`, `DailyChallenge`) with tests; Time Attack, Frenzy and the Daily Challenge are all the same
 timed run (`TimeAttackRun`) with different `RunRules`.
-- **Stars:** every timed story stage has up to 3 stars from its best clear time: 1 for a clear, 2 with a quarter
-  of the time left, 3 with half left (16 stages, 48 stars). They show on the stage-clear card (with the time the
+- **Stars:** every timed story stage has up to 3 stars from its best clear time: 1 for a clear, and 2 and 3 for
+  beating the stage's own target times in `StageStars.Targets` (16 stages, 48 stars). Three stars is meant to be
+  hard: about a quarter slower than the developer's best clear (The Backyard 0:05, Going Up 0:28). Stars are
+  re-rated from best times every time the game starts, so changing a target applies to every save. They show on the stage-clear card (with the time the
   next star needs) and on **Story Mode > Stages**, which replays any stage you've ever reached or cleared, even
   after a New Game, at the size you had there. A replay is one stage: it doesn't change the story's progress or
   checkpoints, and clearing it goes back to Stages.
@@ -290,7 +292,7 @@ Needs you (accounts, files or a real device):
 - **iOS Bundle Identifier:** still empty in `ProjectSettings.asset`. Set it to the one registered for Apple ID 1636753802; purchases and Game Center only work in a build signed with it.
 - **Re-run Build Districts and save,** so the SkyScraper is built at its new 40 m width (it's last already, but still the old size until then).
 - **Game Center and App Store Connect:** update the Stadium (75, visible) and SkyScraper (100, hidden) achievements to match [STORES.md](STORES.md), and the City Flipped "earned" text. Add the two new achievements (Superstar, Every Day I'm Flippin') and the two new leaderboards (Frenzy, and Daily Challenge as a **recurring daily** board).
-- **Balance the replay modes:** the star times (a quarter and half the time left), the Daily goal (one flip per 6 seconds), Frenzy's 15-second rebuild and the twist strengths are first guesses in `StageStars`, `DailyChallenge`, `RunRules` and `Twists`.
+- **Balance the replay modes:** the star targets (set from the developer's bests), the Daily goal (one flip per 6 seconds), Frenzy's 15-second rebuild and the twist strengths are first guesses in `StageStars`, `DailyChallenge`, `RunRules` and `Twists`.
 - **Sandbox test on an iPhone:** buy a kid and a pack, delete and reinstall, Restore Purchases; check Game Center achievements and leaderboards (MILESTONE3 step 35).
 - **First build to TestFlight:** run the release workflow by hand, download **Xcode-iOS**, sign and upload from a Mac. This also starts the **wider playtest** as a TestFlight beta.
 - **App Store listing:** screenshots for each iPhone and iPad size (the store art tools make the icon and promo images), the age rating, and App Privacy ("Data Not Collected": no analytics or accounts).
@@ -346,7 +348,7 @@ Tidying (optional):
 35. On an iPhone with a Sandbox tester: the Store shows the App Store's prices, a purchase unlocks the kid, and after deleting and reinstalling, Restore Purchases brings it back.
 36. Play Story Mode through City Center: the Stadium is now "Game Day" (stage 2 there) and the SkyScraper is last, "Top of the World", with its own camera. Flipping the Stadium earns Home Field Disadvantage; the SkyScraper earns the hidden Top of the World and unlocks Glow Niko. To make the SkyScraper physically bigger (40 m wide instead of 34), run House Flippin > Build Districts again and save; until then it's the same size as before.
 37. Main menu: Play, Player, Store, Options, Credits, Quit. Play opens Story Mode / Time Attack / Back, Player opens Character / Stats / Achievements / Leaderboards / Back, and Back always returns to the menu it came from. Every button, step and back plays the bubble-pop click (at the Effects volume). The title and menus play "Friendly Town"; starting a stage switches to "Adventure Game Loop". Credits shows seven pages (LB / RB or the arrows): the developer and publisher first, then music, sound effects, characters and pets, the town, fonts and tools.
-38. Stars: clear a story stage slowly, then replay it from **Story Mode > Stages** with half the time left; the card shows 1 star then 3, with "New star record!", and Stages and Stats show the totals. At 3 stars the HUD says the Low Gravity twist is unlocked.
+38. Stars: clear a story stage slowly, then replay it from **Story Mode > Stages** under its 3-star time (shown on Stages); the card shows 1 star then 3, with "New star record!", and Stages and Stats show the totals. At 3 stars the HUD says the Low Gravity twist is unlocked.
 39. Twists: on Time Attack, pick Twists, turn on Low Gravity (and later the others). Jumps float, flipped buildings drift, and the banner names the twist. The result card says the run is just for fun, and the best score doesn't change. Back on the main menu, gravity is normal again.
 40. Frenzy: starts at The Whole Block, a few levels bigger, 2:00 on the clock. Flip a house, keep moving: after 15 seconds it's back in place. Stand in its spot and it waits for you to move.
 41. Daily Challenge: the screen shows today's date, start level, twist and goal, and when the next one comes. Play it: the HUD shows the goal's progress, and the result card the streak. Play tomorrow and the streak is 2; skip a day and it's back to 1. On iOS the score goes to the Daily Challenge board.

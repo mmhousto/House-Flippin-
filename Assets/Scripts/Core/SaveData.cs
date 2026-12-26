@@ -104,6 +104,16 @@ namespace HouseFlippin.Core
             return true;
         }
 
+        /// <summary>Sets a stage's stars outright (re-rating from best times when the targets change).</summary>
+        public void SetStars(int stage, int stars)
+        {
+            if (stage < 0 || stage >= MaxStages) return;
+            stars = Math.Max(0, Math.Min(StageStars.Max, stars));
+            if (stars == StarsFor(stage)) return;
+            if (Stars.Length <= stage) Array.Resize(ref Stars, stage + 1);
+            Stars[stage] = stars;
+        }
+
         /// <summary>The streak as it stands today: it's broken once a whole day passes without a challenge.</summary>
         public int CurrentDailyStreak(int today) => DailyDay >= 0 && today - DailyDay <= 1 && today >= DailyDay ? DailyStreak : 0;
 
