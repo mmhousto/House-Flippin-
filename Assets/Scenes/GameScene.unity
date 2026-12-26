@@ -331473,8 +331473,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraZone
   zoneCamera: {fileID: 922467165}
-  center: {x: 0.5217055, y: 0, z: 0}
-  size: {x: 5.905195, y: 2.4675732, z: 5.243628}
+  center: {x: 0.5217056, y: -0.14247084, z: 0}
+  size: {x: 5.905195, y: 2.1826315, z: 5.243628}
   priority: 10
   maxLevel: 2
   cut: 1
@@ -565108,8 +565108,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraZone
   zoneCamera: {fileID: 1644658512}
-  center: {x: 0, y: 0, z: 0}
-  size: {x: 6.011471, y: 2.352272, z: 4.7673073}
+  center: {x: 0, y: -0.20107293, z: 0}
+  size: {x: 6.011471, y: 2.754418, z: 4.7673073}
   priority: 10
   maxLevel: 2
   cut: 1
