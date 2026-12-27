@@ -324,20 +324,20 @@ public static class StoreArt
         new BundleShot
         {
             Name = "PackageHeader_1414x464", Width = 1414, Height = 464,
-            LogoAt = new Vector2(0.26f, 0.68f), LogoWidth = 0.34f, NameAt = new Vector2(0.26f, 0.22f), NameSize = 0.2f, NameWidth = 0.46f,
-            KidsFrom = 0.55f, KidsTo = 0.95f, KidsY = 0.5f, KidHeight = 0.84f, SunAt = new Vector2(0.75f, 0.5f),
+            LogoAt = new Vector2(0.23f, 0.68f), LogoWidth = 0.3f, NameAt = new Vector2(0.23f, 0.22f), NameSize = 0.18f, NameWidth = 0.4f,
+            KidsFrom = 0.53f, KidsTo = 0.94f, KidsY = 0.46f, KidHeight = 0.74f, SunAt = new Vector2(0.73f, 0.5f),
         },
         new BundleShot
         {
             Name = "HeaderCapsule_920x430", Width = 920, Height = 430,
-            LogoAt = new Vector2(0.27f, 0.67f), LogoWidth = 0.42f, NameAt = new Vector2(0.27f, 0.23f), NameSize = 0.19f, NameWidth = 0.5f,
-            KidsFrom = 0.58f, KidsTo = 0.95f, KidsY = 0.5f, KidHeight = 0.8f, SunAt = new Vector2(0.77f, 0.5f),
+            LogoAt = new Vector2(0.25f, 0.68f), LogoWidth = 0.38f, NameAt = new Vector2(0.25f, 0.22f), NameSize = 0.15f, NameWidth = 0.44f,
+            KidsFrom = 0.57f, KidsTo = 0.93f, KidsY = 0.46f, KidHeight = 0.66f, SunAt = new Vector2(0.75f, 0.5f),
         },
         new BundleShot
         {
             Name = "SmallCapsule_462x174", Width = 462, Height = 174,
-            LogoAt = new Vector2(0.32f, 0.66f), LogoWidth = 0.52f, NameAt = new Vector2(0.32f, 0.18f), NameSize = 0.2f, NameWidth = 0.6f,
-            KidsFrom = 0.65f, KidsTo = 0.96f, KidsY = 0.5f, KidHeight = 0.84f, SunAt = new Vector2(0.82f, 0.5f),
+            LogoAt = new Vector2(0.27f, 0.66f), LogoWidth = 0.46f, NameAt = new Vector2(0.27f, 0.18f), NameSize = 0.17f, NameWidth = 0.5f,
+            KidsFrom = 0.6f, KidsTo = 0.93f, KidsY = 0.44f, KidHeight = 0.68f, SunAt = new Vector2(0.77f, 0.5f),
         },
         new BundleShot
         {
@@ -439,66 +439,43 @@ public static class StoreArt
 
     /// <summary>
     /// Kids in a row from <paramref name="from"/> to <paramref name="to"/> across the picture, a beat apart in
-    /// the flip; the middle one (for an odd count) bigger and in front. Posed first, then measured on the
-    /// picture and shrunk together until no two overlap and none runs off the edge, so they never clip
-    /// into each other however wide their flip poses are.
+    /// the flip; the middle one bigger and in front. Neighbours may overlap on the picture, so each kid
+    /// stands at its own distance from the camera (the middle nearest, the ends furthest, a little higher
+    /// like a crowd) and is scaled up to match: they layer in front of each other instead of clipping
+    /// through each other, at the same size on the picture.
     /// </summary>
     private static List<GameObject> KidRow(Camera camera, List<GameObject> kids, float from, float to, float y, float height, RuntimeAnimatorController controller)
     {
         var made = new List<GameObject>();
-        for (int k = 0; k < kids.Count; k++)
+        int n = kids.Count;
+        float mid = (n - 1) * 0.5f;
+        // Depth order: the middle first, then outwards; every kid gets its own step back, so no two share a depth.
+        var order = Enumerable.Range(0, n).OrderBy(k => Mathf.Abs(k - mid)).ThenBy(k => k).ToList();
+        float step = 0.6f * height * VisibleHeight(camera, KidDepth); // more than a kid is deep
+        for (int k = 0; k < n; k++)
         {
-            float u = kids.Count == 1 ? 0.5f : (float)k / (kids.Count - 1);
-            bool centre = kids.Count % 2 == 1 && Mathf.Abs(u - 0.5f) < 0.01f;
-            var kid = Kid(camera, kids[k], new Vector2(Mathf.Lerp(from, to, u), centre ? y + 0.02f : y), centre ? height : height * 0.86f,
+            float u = n == 1 ? 0.5f : (float)k / (n - 1);
+            int rank = order.IndexOf(k);
+            float lift = n == 1 ? 0f : 0.05f * rank / (n - 1);
+            var kid = Kid(camera, kids[k], new Vector2(Mathf.Lerp(from, to, u), y + lift), rank == 0 ? height : height * 0.88f,
                 Mathf.Lerp(30f, -30f, u), controller, 0.16f + 0.05f * k);
-            if (!centre) kid.transform.position += camera.transform.forward * 2f; // behind the middle one
+            PushBack(camera, kid, rank * step);
             made.Add(kid);
-        }
-        // Perspective makes one pass slightly off, so measure again after each shrink.
-        for (int pass = 0; pass < 4; pass++)
-        {
-            var spans = made.Select(kid => ViewportSpan(camera, kid)).ToList();
-            float scale = 1f;
-            const float Gap = 0.012f; // a little sky between neighbours, as a fraction of the picture's width
-            for (int k = 0; k + 1 < spans.Count; k++)
-            {
-                float centres = spans[k + 1].y + spans[k + 1].x - spans[k].y - spans[k].x; // twice the centre distance
-                float widths = spans[k].y - spans[k].x + spans[k + 1].y - spans[k + 1].x;
-                if (widths > 0.0001f) scale = Mathf.Min(scale, (centres - 2f * Gap) / widths);
-            }
-            if (spans.Count > 0)
-            {
-                float firstCentre = (spans[0].x + spans[0].y) * 0.5f, firstHalf = (spans[0].y - spans[0].x) * 0.5f;
-                float lastCentre = (spans[spans.Count - 1].x + spans[spans.Count - 1].y) * 0.5f, lastHalf = (spans[spans.Count - 1].y - spans[spans.Count - 1].x) * 0.5f;
-                if (firstHalf > 0.0001f) scale = Mathf.Min(scale, (firstCentre - Gap) / firstHalf);
-                if (lastHalf > 0.0001f) scale = Mathf.Min(scale, (1f - Gap - lastCentre) / lastHalf);
-            }
-            if (scale >= 0.995f) break;
-            scale = Mathf.Max(0.2f, scale * 0.98f);
-            foreach (var kid in made)
-            {
-                var before = VisibleBounds(kid).center;
-                kid.transform.localScale *= scale;
-                kid.transform.position += before - VisibleBounds(kid).center;
-            }
         }
         return made;
     }
 
-    /// <summary>Where a kid starts and ends across the picture (x = left edge, y = right edge, 0 to 1).</summary>
-    private static Vector2 ViewportSpan(Camera camera, GameObject kid)
+    /// <summary>Moves a kid further from the camera along its line of sight and scales it to match, so it looks the same on the picture.</summary>
+    private static void PushBack(Camera camera, GameObject kid, float distance)
     {
-        var b = VisibleBounds(kid);
-        float min = float.MaxValue, max = float.MinValue;
-        for (int i = 0; i < 8; i++)
-        {
-            var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
-            float x = camera.WorldToViewportPoint(corner).x;
-            min = Mathf.Min(min, x);
-            max = Mathf.Max(max, x);
-        }
-        return new Vector2(min, max);
+        if (distance <= 0f) return;
+        var eye = camera.transform.position;
+        var centre = VisibleBounds(kid).center;
+        float depth = Vector3.Dot(centre - eye, camera.transform.forward);
+        if (depth <= 0.01f) return;
+        float ratio = (depth + distance) / depth;
+        kid.transform.localScale *= ratio;
+        kid.transform.position += eye + (centre - eye) * ratio - VisibleBounds(kid).center;
     }
 
     /// <summary>The game's logo and the pack's name, in front of everything.</summary>
