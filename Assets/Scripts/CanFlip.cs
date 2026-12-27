@@ -340,10 +340,13 @@ public class CanFlip : MonoBehaviour
         if (big) IgnoreFences(house);
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.isKinematic = false;
-        rb.AddExplosionForce(flipForce * ForceScale * flippable.launchScale, flippable.explosionPoint.position, flipRadius);
-        Tumble(house, rb);
+        float force = flipForce * ForceScale * flippable.launchScale;
+        rb.AddExplosionForce(force, flippable.explosionPoint.position, flipRadius);
+        float side = Tumble(house, rb, transform.position, 0);
         flippable.EnableDisableLookAt(false);
         _juice.OnHouseLaunched(house, big);
+        // Online Frenzy: the others see the same push, from here, rolling the same way.
+        LastLaunch = new FlipLaunch(transform.position, force / FlipRules.StartingFlipForce(1), side);
 
         int timesBefore = flippable.RecordFlip();
         if (timesBefore == 0 && gameManager != null)
@@ -358,9 +361,11 @@ public class CanFlip : MonoBehaviour
     /// Knocks the object away from the player and spins it so it goes over backwards and lands on its side,
     /// whatever its mass: the explosion lifts it, this decides how it turns. Big objects turn slower.
     /// </summary>
-    private void Tumble(GameObject house, Rigidbody rb)
+    /// <param name="from">Where the player who flipped it stands.</param>
+    /// <param name="side">-1 or 1 to roll that way, 0 to pick one. Returns the way it rolls.</param>
+    private float Tumble(GameObject house, Rigidbody rb, Vector3 from, float side)
     {
-        Vector3 away = house.transform.position - transform.position;
+        Vector3 away = house.transform.position - from;
         away.y = 0f;
         if (away.sqrMagnitude < 0.0001f) away = transform.forward;
         away.Normalize();
@@ -372,11 +377,47 @@ public class CanFlip : MonoBehaviour
 
         // Spinning about up x away tips the top away from the player; spinning about away rolls it sideways.
         Vector3 backwards = Vector3.Cross(Vector3.up, away);
-        float side = Random.value < 0.5f ? -1f : 1f;
+        if (side == 0f) side = Random.value < 0.5f ? -1f : 1f;
         Vector3 spin = (backwards * tumbleSpeed + away * side * rollSpeed * Random.Range(0.8f, 1.2f)) * Mathf.Clamp(slow * 1.6f, 0.25f, 1f);
         rb.maxAngularVelocity = Mathf.Max(rb.maxAngularVelocity, 20f);
         rb.angularVelocity += spin;
         rb.linearVelocity += away * Mathf.Min(backKick + size * 0.1f, backKick * 2.5f);
+        return side;
+    }
+
+    /// <summary>How the last flip was launched: where from, how hard (in starting pushes) and which way it rolled.</summary>
+    public readonly struct FlipLaunch
+    {
+        public readonly Vector3 From;
+        public readonly float Strength;
+        public readonly float Side;
+        public FlipLaunch(Vector3 from, float strength, float side) { From = from; Strength = strength; Side = side; }
+    }
+
+    public FlipLaunch LastLaunch { get; private set; }
+
+    /// <summary>
+    /// Online Frenzy: another player flipped this. It flies on this screen the same way (no wind-up,
+    /// no points here: the host scores it for them), and stays out of this player's way while it flies.
+    /// </summary>
+    public void LaunchRemote(Flippable flippable, Vector3 from, float strength, float side)
+    {
+        if (flippable == null) return;
+        var house = flippable.gameObject;
+        var rb = flippable.Body;
+        if (rb == null || flippable.explosionPoint == null) return;
+        bool big = flippable.houseNumber >= 0;
+        var trunk = house.GetComponent<TrunkCollider>();
+        if (trunk != null) trunk.UseFull();
+        EnableConvex.Apply(house.transform);
+        StartCoroutine(IgnorePlayerWhileFlying(house, rb));
+        if (big) IgnoreFences(house);
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
+        rb.isKinematic = false;
+        rb.AddExplosionForce(Mathf.Clamp(strength, 0.01f, 1000f) * FlipRules.StartingFlipForce(1), flippable.explosionPoint.position, flipRadius);
+        Tumble(house, rb, from, side < 0f ? -1f : 1f);
+        flippable.EnableDisableLookAt(false);
+        flippable.RecordFlip(); // the same cooldown as on their screen
     }
 
     /// <summary>

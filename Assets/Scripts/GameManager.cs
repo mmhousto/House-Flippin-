@@ -114,6 +114,11 @@ public class GameManager : MonoBehaviour
     public PlayerProgression Progression => progression;
     /// <summary>The player's level (1 and up), raised by earning XP.</summary>
     public int PlayerLevel => progression.Level;
+    public Transform PlayerTransform => player;
+
+    /// <summary>True in an online Frenzy match.</summary>
+    public bool IsOnline => runRules != null && runRules.Online;
+    private OnlineRun online;
     public GameHud Hud { get; private set; }
 
     private void Awake()
@@ -158,6 +163,8 @@ public class GameManager : MonoBehaviour
         FrontEnd.ClickSound = uiClick;
         frontEnd = FrontEnd.Create(session.LevelAt, session.LevelCount);
         frontEnd.Resumed += OnResumed;
+        // Every screen numbers the town's things the same way (online Frenzy says "thing 42").
+        OnlineTown.Build();
         AchievementService.Unlocked += OnAchievement;
         AchievementService.SyncAll();
 
@@ -183,7 +190,8 @@ public class GameManager : MonoBehaviour
                 break;
             case GameFlow.Entry.MainMenu:
                 OpenMenu();
-                if (GameFlow.NextMenuStage >= 0) frontEnd.ShowStagesFromReplay(this, GameFlow.NextMenuStage);
+                if (GameFlow.NextOnline) frontEnd.ShowOnline(this);
+                else if (GameFlow.NextMenuStage >= 0) frontEnd.ShowStagesFromReplay(this, GameFlow.NextMenuStage);
                 else frontEnd.ShowMain(this);
                 break;
             default:
@@ -263,12 +271,73 @@ public class GameManager : MonoBehaviour
 
         CloseMenu();
         Hud.SetXp(progression.Level, progression.Xp, progression.XpToNext, true);
+        if (runRules.Online)
+        {
+            // Online: everyone starts together on the host's clock. Until then, wait at the start.
+            onlineStartStage = startStage;
+            SetPlayerControl(false);
+            Hud.SetObjective(string.Empty, 0, 0);
+            Hud.ShowLevelBanner(runRules.Title, "Waiting for everyone...");
+            online = gameObject.AddComponent<OnlineRun>();
+            online.Begin(this);
+            return;
+        }
         timeAttack.Start(runRules.Seconds, startStage);
         SetTimeAttackStage(true);
         Hud.SetObjective(TimeAttackObjective(), 0, 0);
         string twists = runRules.Twists != Twist.None ? $"\n<size=80%><color=#FFD133>{Twists.Label(runRules.Twists)}</color></size>" : string.Empty;
         string goal = runRules.FlipGoal > 0 ? $"Flip {runRules.FlipGoal} things in {LevelTimer.Format(runRules.Seconds)}!" : $"Flip as much as you can in {LevelTimer.Format(runRules.Seconds)}!";
         Hud.ShowLevelBanner(runRules.Title, goal + twists);
+    }
+
+    private int onlineStartStage;
+
+    /// <summary>Online: the host's countdown is over. The clock runs to the host's end time.</summary>
+    public void StartOnlineClock(float seconds)
+    {
+        if (timeAttack == null || timeAttack.IsRunning || timeAttack.IsOver) return;
+        timeAttack.Start(Mathf.Clamp(seconds, 0.1f, runRules.Seconds + OnlineRules.CountdownSeconds), onlineStartStage);
+        SetTimeAttackStage(true);
+        if (frontEnd == null || !frontEnd.IsOpen) SetPlayerControl(true);
+        Hud.SetObjective(TimeAttackObjective(), 0, 0);
+    }
+
+    /// <summary>Online: the host scored one of this player's flips.</summary>
+    public void OnlineFlipScored(Flippable flippable, int xp, float multiplier)
+    {
+        if (timeAttack == null || !timeAttack.IsRunning) return;
+        string label = "+" + xp + " XP";
+        if (multiplier > 1.01f) label += $"  <size=70%>COMBO x{multiplier:0.#}</size>";
+        if (flippable != null) Hud.PopText(BoundsCenter(flippable), label, flippable.TimesFlipped <= 1);
+        GainXp(Mathf.Max(xp, Mathf.RoundToInt(xp * timeAttackGrowthXp)));
+        timeAttack.AddFlip(xp);
+        Hud.SetObjective(TimeAttackObjective(), 0, 0);
+        if (flippable == null) return;
+        if (!flipIds.TryGetValue(flippable, out int id))
+        {
+            id = flipIds.Count;
+            flipIds[flippable] = id;
+        }
+        TimeAttackHouseFlipped(flippable, id);
+    }
+
+    /// <summary>Online: the host has called time. No solo best or leaderboard: the standings are the result.</summary>
+    public void EndOnlineRun()
+    {
+        if (timeAttack != null && timeAttack.IsRunning) timeAttack.Tick(timeAttack.Timer.Remaining + 1f);
+        NoteLevel();
+        SaveStore.WriteSave();
+        LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.TotalFlips, SaveStore.Save.TotalFlips);
+        AchievementService.Check();
+        Juice?.PlaySuccess();
+        SetPlayerControl(false);
+    }
+
+    /// <summary>The online results card's buttons (labels set by who may do what).</summary>
+    public void ShowOnlineCardButtons(System.Action again, string againLabel, System.Action menu, string menuLabel)
+    {
+        Hud.SetCardButtons(again, menu, againLabel, menuLabel);
+        SetPlayerControl(false);
     }
 
     /// <summary>Frenzy and the Daily Challenge: flipped things go back where they stood after a while.</summary>
@@ -335,6 +404,11 @@ public class GameManager : MonoBehaviour
 
     private void EndTimeAttack()
     {
+        if (IsOnline)
+        {
+            online?.LocalTimeUp();
+            return;
+        }
         var save = SaveStore.Save;
         long previousBest = runRules.Ranked ? TimeAttackRun.BestFor(save, runRules) : 0;
         bool goalWasMet = runRules.Mode == RunMode.Daily && save.DailyDay == runRules.Day && save.DailyGoalMet;
@@ -439,6 +513,13 @@ public class GameManager : MonoBehaviour
 
     private void OpenPause()
     {
+        if (IsOnline)
+        {
+            // The match goes on for everyone else: no pausing time online.
+            SetPlayerControl(false);
+            frontEnd.ShowOnlinePause(GameFlow.ToMainMenu);
+            return;
+        }
         TimeController.Instance.Paused = true;
         SetPlayerControl(false);
         frontEnd.ShowPause(
@@ -454,6 +535,14 @@ public class GameManager : MonoBehaviour
     {
         // The same Esc/Start press that closed the menu must not open it again this frame.
         resumedFrame = Time.frameCount;
+        if (IsOnline)
+        {
+            TimeController.Instance.Paused = false;
+            bool waiting = online == null || !online.Started || timeAttack.IsOver;
+            SetPlayerControl(!waiting && !Hud.CardButtonsShown);
+            if (Hud.CardButtonsShown) online?.ShowResultButtons();
+            return;
+        }
         // Time-up keeps the game paused under its own card.
         TimeController.Instance.Paused = session.State == SessionState.TimeUp || (IsTimeAttack && timeAttack.IsOver);
         // Back on the game-over card: keep the cursor free for its buttons.
@@ -536,7 +625,7 @@ public class GameManager : MonoBehaviour
 
         if (IsTimeAttack)
         {
-            if (timeAttack.Tick(Time.deltaTime)) EndTimeAttack();
+            if (timeAttack.Tick(IsOnline ? (online != null ? online.ClockStep(timeAttack) : 0f) : Time.deltaTime)) EndTimeAttack();
             UpdateRespawns();
             if (Hud.SetTimer(timeAttack.IsRunning || timeAttack.IsOver ? timeAttack.Timer.Remaining : float.PositiveInfinity))
                 Juice?.PlayTick();
@@ -566,7 +655,7 @@ public class GameManager : MonoBehaviour
             TouchControls.ConsumeRetry();
             return;
         }
-        bool playing = IsTimeAttack ? timeAttack.IsRunning : session.State == SessionState.Playing;
+        bool playing = IsOnline ? !timeAttack.IsOver : IsTimeAttack ? timeAttack.IsRunning : session.State == SessionState.Playing;
         if (Time.frameCount != resumedFrame && playing && PausePressed())
         {
             OpenPause();
@@ -593,6 +682,13 @@ public class GameManager : MonoBehaviour
         }
 
         RunTwists.OnLaunched(flippable);
+        if (IsOnline)
+        {
+            // The host scores it, and says when it comes back.
+            if (timeAttack.IsRunning && online != null && Flipper != null) online.SendFlip(flippable, Flipper.LastLaunch);
+            AchievementService.Check();
+            return;
+        }
         if (IsTimeAttack && timeAttack.IsRunning && runRules.RespawnAfter > 0f)
         {
             respawns.RemoveAll(r => r.flippable == flippable);
@@ -833,6 +929,7 @@ public class GameManager : MonoBehaviour
                      TouchControls.ConsumeRetry();
         bool menu = PausePressed();
 
+        if (IsOnline) return; // the results card's buttons decide what's next
         if (IsTimeAttack)
         {
             if (!timeAttack.IsOver) return;
@@ -900,7 +997,7 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
-    private CanFlip Flipper
+    public CanFlip Flipper
     {
         get
         {
@@ -909,7 +1006,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private FlipJuice Juice
+    public FlipJuice Juice
     {
         get
         {

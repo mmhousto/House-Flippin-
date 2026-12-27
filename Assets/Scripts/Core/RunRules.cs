@@ -35,9 +35,12 @@ namespace HouseFlippin.Core
         public int FlipGoal { get; }
         /// <summary>Daily Challenge: days since 1 January 2000 (UTC).</summary>
         public int Day { get; }
+        /// <summary>Online Frenzy: other players share the town, and the host keeps the clock and the scores.</summary>
+        public bool Online { get; }
 
-        public RunRules(RunMode mode, float seconds, int startStage, int startLevel, Twist twists, float respawnAfter, int flipGoal = 0, int day = 0)
+        public RunRules(RunMode mode, float seconds, int startStage, int startLevel, Twist twists, float respawnAfter, int flipGoal = 0, int day = 0, bool online = false)
         {
+            Online = online;
             Mode = mode;
             Seconds = seconds > 0f && !float.IsInfinity(seconds) ? seconds : TimeAttackRun.DefaultSeconds;
             StartStage = Math.Max(0, startStage);
@@ -54,6 +57,10 @@ namespace HouseFlippin.Core
         public static RunRules Frenzy(Twist twists) =>
             new RunRules(RunMode.Frenzy, FrenzySeconds, FrenzyStartStage, FrenzyStartLevel, twists, RespawnSeconds);
 
+        /// <summary>Online Frenzy: the same rules as Frenzy, no twists, against up to three other players.</summary>
+        public static RunRules OnlineFrenzy() =>
+            new RunRules(RunMode.Frenzy, FrenzySeconds, FrenzyStartStage, FrenzyStartLevel, Twist.None, RespawnSeconds, online: true);
+
         public bool Has(Twist twist) => (Twists & twist) != 0;
 
         /// <summary>Player levels to add at the start: up to the start level, plus the Giant twist.</summary>
@@ -63,9 +70,9 @@ namespace HouseFlippin.Core
         /// Whether the score counts for the best score and the leaderboards. Twists you pick make it easier, so
         /// those runs are just for fun; the Daily Challenge's twists are the same for everyone.
         /// </summary>
-        public bool Ranked => Mode == RunMode.Daily || Twists == Twist.None;
+        public bool Ranked => !Online && (Mode == RunMode.Daily || Twists == Twist.None);
 
-        public string Title => Mode == RunMode.Frenzy ? "Frenzy" : Mode == RunMode.Daily ? "Daily Challenge" : "Time Attack";
+        public string Title => Online ? "Online Frenzy" : Mode == RunMode.Frenzy ? "Frenzy" : Mode == RunMode.Daily ? "Daily Challenge" : "Time Attack";
 
         /// <summary>The leaderboard the score goes to (Daily: the daily board, reset by Game Center each day).</summary>
         public string LeaderboardId => Mode == RunMode.Frenzy ? Leaderboards.Frenzy : Mode == RunMode.Daily ? Leaderboards.Daily : Leaderboards.TimeAttack;

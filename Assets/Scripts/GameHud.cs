@@ -43,6 +43,10 @@ public class GameHud : MonoBehaviour
     private Coroutine cardRoutine;
     private int lastTimerSecond = -1;
 
+    private RectTransform leaderboard;
+    private TextMeshProUGUI leaderboardText;
+    private static readonly Vector2 CardBodySize = new Vector2(820f, 120f);
+
     private StarRow cardStars;
     private Button cardAgain, cardMenu;
     private System.Action onCardAgain, onCardMenu;
@@ -88,6 +92,7 @@ public class GameHud : MonoBehaviour
         Anchor(objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(36f, -30f), new Vector2(760f, 460f), new Vector2(0f, 1f));
 
         BuildXpBar(rect);
+        BuildLeaderboard(rect);
 
         var banner = NewChild("Banner", rect);
         Anchor(banner, new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(1400f, 220f));
@@ -163,8 +168,10 @@ public class GameHud : MonoBehaviour
     /// Shows Play Again (if <paramref name="again"/> is set) and Main Menu on the card that's up, selects the first
     /// for controllers and keyboards, and lets the mouse and touch click them.
     /// </summary>
-    public void SetCardButtons(System.Action again, System.Action menu)
+    public void SetCardButtons(System.Action again, System.Action menu, string againLabel = null, string menuLabel = null)
     {
+        cardAgain.GetComponentInChildren<TextMeshProUGUI>().text = againLabel ?? "Play Again";
+        cardMenu.GetComponentInChildren<TextMeshProUGUI>().text = menuLabel ?? "Main Menu";
         onCardAgain = again;
         onCardMenu = menu;
         cardAgain.gameObject.SetActive(again != null);
@@ -221,6 +228,67 @@ public class GameHud : MonoBehaviour
         xpAmountText = NewText("Amount", back.rectTransform, 26, TextAlignmentOptions.Center);
         Stretch(xpAmountText.rectTransform);
     }
+
+    /// <summary>Online Frenzy: everyone's score, live, under the XP bar.</summary>
+    private void BuildLeaderboard(RectTransform rect)
+    {
+        var back = NewImage("Leaderboard", rect, BarBack);
+        back.sprite = ProceduralSprites.RoundedRect;
+        back.type = Image.Type.Sliced;
+        leaderboard = back.rectTransform;
+        Anchor(leaderboard, new Vector2(1f, 1f), new Vector2(-36f, -130f), new Vector2(520f, 230f), new Vector2(1f, 1f));
+        leaderboardText = NewText("Rows", leaderboard, 32, TextAlignmentOptions.TopLeft);
+        Stretch(leaderboardText.rectTransform);
+        leaderboardText.rectTransform.offsetMin = new Vector2(22f, 12f);
+        leaderboardText.rectTransform.offsetMax = new Vector2(-22f, -12f);
+        leaderboardText.textWrappingMode = TextWrappingModes.NoWrap;
+        leaderboardText.overflowMode = TextOverflowModes.Ellipsis;
+        leaderboard.gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// Shows the online leaderboard, best first, this player's row in gold; null hides it. Names are other
+    /// players' text: they arrive sanitized, and the rows are built so a name can't add tags.
+    /// </summary>
+    public void SetLeaderboard(System.Collections.Generic.IReadOnlyList<HouseFlippin.Core.OnlinePlayer> players, ulong me)
+    {
+        if (leaderboard == null) return;
+        bool show = players != null && players.Count > 0;
+        leaderboard.gameObject.SetActive(show);
+        if (!show) return;
+        leaderboardText.text = StandingRows(players, me, 32);
+        leaderboard.sizeDelta = new Vector2(leaderboard.sizeDelta.x, 30f + 46f * players.Count);
+    }
+
+    private static string StandingRows(System.Collections.Generic.IReadOnlyList<HouseFlippin.Core.OnlinePlayer> players, ulong me, int size)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < players.Count; i++)
+        {
+            var p = players[i];
+            string name = HouseFlippin.Core.PlayerNames.Sanitize(p.Name); // plain letters and digits: no tags can sneak in
+            string row = $"{i + 1}.  {name}<pos=62%><b>{p.Score:N0}</b>";
+            if (p.Id == me) row = $"<color=#FFD133>{row}</color>";
+            if (i > 0) sb.Append('\n');
+            sb.Append(row);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Online Frenzy's end card: the final standings, and the winner up top.</summary>
+    public void ShowOnlineResult(System.Collections.Generic.IReadOnlyList<HouseFlippin.Core.OnlinePlayer> standings, ulong me, string footer)
+    {
+        int place = 0;
+        for (int i = 0; i < standings.Count; i++) if (standings[i].Id == me) place = i + 1;
+        string title = place == 1 ? "YOU WIN!" : place > 0 ? $"{Ordinal(place)} PLACE" : "TIME!";
+        ShowCard(title, StandingRows(standings, me, 40), footer);
+        cardBody.alignment = TextAlignmentOptions.Top;
+        cardBody.rectTransform.sizeDelta = new Vector2(640f, 60f * Mathf.Max(1, standings.Count));
+        cardBody.rectTransform.anchoredPosition = new Vector2(0f, 20f);
+        cardTitle.color = place == 1 ? Gold : Color.white;
+    }
+
+    private static string Ordinal(int n) => n == 2 ? "2ND" : n == 3 ? "3RD" : n + "TH";
 
     private void Update()
     {
@@ -408,6 +476,8 @@ public class GameHud : MonoBehaviour
         HideCardButtons();
         cardStars.gameObject.SetActive(false);
         cardBody.rectTransform.anchoredPosition = new Vector2(0f, -10f);
+        cardBody.rectTransform.sizeDelta = CardBodySize;
+        cardBody.alignment = TextAlignmentOptions.Center;
         cardTitle.text = title;
         cardTitle.color = Color.white;
         cardBody.text = body;

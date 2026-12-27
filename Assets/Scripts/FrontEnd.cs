@@ -159,6 +159,7 @@ public class FrontEnd : MonoBehaviour
         AddButton(column, "Daily Challenge", () => ShowDaily(again));
         AddButton(column, "Time Attack", () => ShowTimeAttack(again));
         AddButton(column, "Frenzy", () => ShowFrenzy(again));
+        AddButton(column, "Online Frenzy", () => ShowOnlineMenu(again));
         AddButton(column, "Back", back);
         Open(panel, back, story);
     }
@@ -355,6 +356,214 @@ public class FrontEnd : MonoBehaviour
         }
         AddButton(column, "Back", back);
         Open(panel, back, start);
+    }
+
+    // ---------- Online Frenzy ----------
+
+    /// <summary>The Online Frenzy screen: the lobby while in a match, otherwise Quick Match / Host / Join.</summary>
+    public void ShowOnline(GameManager game)
+    {
+        Action main = () => ShowMain(game);
+        if (OnlineFrenzy.IsOnline) ShowLobby(main);
+        else ShowOnlineMenu(main);
+    }
+
+    private void ShowOnlineMenu(Action back)
+    {
+        var online = OnlineFrenzy.GetOrCreate();
+        if (online.Status == OnlineFrenzy.State.Connected) { ShowLobby(back); return; }
+        if (online.Status == OnlineFrenzy.State.Connecting) { ShowConnecting(back); return; }
+        var panel = NewScreen("Online Frenzy", true);
+        var column = Column(panel, "ONLINE FRENZY");
+        var about = NewText("About", column, 28, TextAlignmentOptions.Center);
+        about.text = $"Up to {OnlineRules.MaxPlayers} players, one town, {LevelTimer.Format(RunRules.FrenzySeconds)}.\nMost points wins!";
+        about.color = new Color(1f, 1f, 1f, 0.75f);
+        Size(about, 780f, 90f);
+        if (!string.IsNullOrEmpty(online.LastError))
+        {
+            var error = NewText("Error", column, 28, TextAlignmentOptions.Center);
+            error.richText = false;
+            error.text = online.LastError;
+            error.color = new Color(1f, 0.45f, 0.4f);
+            Size(error, 780f, 80f);
+        }
+        Action again = () => ShowOnlineMenu(back);
+        var quick = AddButton(column, "Quick Match", () => Connect(online.QuickMatch, back));
+        AddButton(column, "Host Game", () => Connect(online.Host, back));
+        AddButton(column, "Join with Code", () => ShowJoinCode(again, back));
+        AddButton(column, "Back", back);
+        Open(panel, back, quick);
+    }
+
+    private void Connect(Func<System.Threading.Tasks.Task> start, Action back)
+    {
+        _ = start();
+        ShowConnecting(back);
+    }
+
+    /// <summary>Connecting: moves on by itself to the lobby, or back with what went wrong.</summary>
+    private void ShowConnecting(Action back)
+    {
+        var online = OnlineFrenzy.GetOrCreate();
+        if (online.Status == OnlineFrenzy.State.Connected) { ShowLobby(back); return; }
+        if (online.Status == OnlineFrenzy.State.Offline) { ShowOnlineMenu(back); return; }
+        var panel = NewScreen("Connecting", true);
+        var column = Column(panel, "ONLINE FRENZY");
+        var text = NewText("Connecting", column, 40, TextAlignmentOptions.Center);
+        text.text = "Connecting...";
+        Size(text, 760f, 120f);
+        Action cancel = () => { _ = online.Leave(); ShowOnlineMenu(back); };
+        var cancelButton = AddButton(column, "Cancel", cancel);
+        Watch(panel, () => ShowConnecting(back));
+        Open(panel, cancel, cancelButton);
+    }
+
+    private void ShowJoinCode(Action back, Action menuBack)
+    {
+        var panel = NewScreen("Join with Code", true);
+        var column = Column(panel, "JOIN WITH CODE");
+        var hint = NewText("Hint", column, 28, TextAlignmentOptions.Center);
+        hint.text = "Type the code your friend sees in their lobby.";
+        hint.color = new Color(1f, 1f, 1f, 0.75f);
+        Size(hint, 780f, 60f);
+        var field = AddInputField(column, "ABC123");
+        var join = AddButton(column, "Join", () =>
+        {
+            if (OnlineFrenzy.CleanCode(field.text) == null) { field.text = string.Empty; return; }
+            Connect(() => OnlineFrenzy.GetOrCreate().Join(field.text), menuBack);
+        });
+        field.onSubmit.AddListener(_ => join.onClick.Invoke());
+        AddButton(column, "Back", back);
+        Open(panel, back, field);
+    }
+
+    /// <summary>The lobby: the code to share (Host Game), who's in, and Start for the host.</summary>
+    private void ShowLobby(Action back)
+    {
+        var online = OnlineFrenzy.Instance;
+        if (online == null || online.Status != OnlineFrenzy.State.Connected) { ShowOnlineMenu(back); return; }
+        var panel = NewScreen("Lobby", true);
+        var column = Column(panel, "LOBBY");
+        var code = NewText("Code", column, 40, TextAlignmentOptions.Center);
+        code.text = !string.IsNullOrEmpty(online.JoinCode)
+            ? $"Code  <color=#FFD133>{online.JoinCode}</color>" // letters and digits only (checked when joining)
+            : online.IsHost ? "Waiting for players to join..." : "Quick Match";
+        Size(code, 760f, 70f);
+
+        var list = NewText("Players", column, 36, TextAlignmentOptions.Center);
+        var names = new System.Text.StringBuilder();
+        foreach (var p in online.Players)
+        {
+            if (names.Length > 0) names.Append('\n');
+            string name = PlayerNames.Sanitize(p.Name); // someone else's text: plain letters only, no tags
+            names.Append(p.Id == online.LocalId ? $"<color=#FFD133>{name}</color>" : name);
+        }
+        if (names.Length == 0) names.Append("<color=#FFFFFF88>Joining...</color>");
+        list.text = names.ToString();
+        Size(list, 760f, 60f * OnlineRules.MaxPlayers);
+
+        Action leave = () => { _ = online.Leave(); ShowOnlineMenu(back); };
+        Selectable first;
+        if (online.IsHost)
+        {
+            bool enough = online.Players.Count >= 2;
+            var start = AddButton(column, enough ? "Start" : "Start (needs 2 players)", online.StartMatch);
+            start.interactable = enough;
+            first = start;
+        }
+        else
+        {
+            var wait = NewText("Wait", column, 28, TextAlignmentOptions.Center);
+            wait.text = "<color=#FFFFFFAA>The host starts the match.</color>";
+            Size(wait, 760f, 50f);
+            first = null;
+        }
+        var leaveButton = AddButton(column, "Leave", leave);
+        if (first == null || !first.interactable) first = leaveButton;
+        Watch(panel, () => ShowLobby(back));
+        Open(panel, leave, first);
+    }
+
+    /// <summary>Pause in an online match: the match goes on, so there's no Restart.</summary>
+    public void ShowOnlinePause(Action leave)
+    {
+        var panel = NewScreen("Pause", true);
+        var column = Column(panel, "MENU");
+        var note = NewText("Note", column, 28, TextAlignmentOptions.Center);
+        note.text = "<color=#FFFFFFAA>The match keeps going while this is open.</color>";
+        Size(note, 760f, 50f);
+        var resume = AddButton(column, "Resume", Resume);
+        AddButton(column, "Options", () => ShowOptions(() => ShowOnlinePause(leave)));
+        AddButton(column, "Leave Match", () => Confirm("Leave the match?", leave, () => ShowOnlinePause(leave)));
+        Open(panel, Resume, resume);
+    }
+
+    /// <summary>Rebuilds a screen when the online match changes (players come and go, connected, refused).</summary>
+    private void Watch(RectTransform screen, Action rebuild)
+    {
+        var watcher = screen.gameObject.AddComponent<OnlineWatcher>();
+        watcher.Rebuild = () => { if (current == screen) rebuild(); };
+    }
+
+    private sealed class OnlineWatcher : MonoBehaviour
+    {
+        public Action Rebuild;
+        private OnlineFrenzy online;
+
+        private void OnEnable()
+        {
+            online = OnlineFrenzy.Instance;
+            if (online != null) online.Changed += Fire;
+        }
+
+        private void OnDisable()
+        {
+            if (online != null) online.Changed -= Fire;
+        }
+
+        private void Fire()
+        {
+            if (this != null && isActiveAndEnabled) Rebuild?.Invoke();
+        }
+    }
+
+    /// <summary>A text box for a join code: letters and digits, upper case, up to 12.</summary>
+    private static TMP_InputField AddInputField(RectTransform column, string placeholder)
+    {
+        var image = NewImage("Input", column, Color.white);
+        image.sprite = ProceduralSprites.RoundedRect;
+        image.type = Image.Type.Sliced;
+        image.raycastTarget = true;
+        var element = image.gameObject.AddComponent<LayoutElement>();
+        element.preferredWidth = 640f;
+        element.preferredHeight = 96f;
+        var area = NewChild("Text Area", image.rectTransform);
+        Stretch(area);
+        area.offsetMin = new Vector2(24f, 8f);
+        area.offsetMax = new Vector2(-24f, -8f);
+        area.gameObject.AddComponent<RectMask2D>();
+        var hint = NewText("Placeholder", area, 48, TextAlignmentOptions.Center);
+        Stretch(hint.rectTransform);
+        hint.text = placeholder;
+        hint.color = new Color(1f, 1f, 1f, 0.3f);
+        hint.textWrappingMode = TextWrappingModes.NoWrap;
+        var text = NewText("Text", area, 48, TextAlignmentOptions.Center);
+        Stretch(text.rectTransform);
+        text.richText = false;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        var field = image.gameObject.AddComponent<TMP_InputField>();
+        field.targetGraphic = image;
+        field.colors = Colors();
+        field.textViewport = area;
+        field.textComponent = text;
+        field.placeholder = hint;
+        field.richText = false;
+        field.characterLimit = 12;
+        field.contentType = TMP_InputField.ContentType.Alphanumeric;
+        field.onValidateInput = (s, i, c) => char.IsLetterOrDigit(c) && c < 128 ? char.ToUpperInvariant(c) : '\0';
+        field.fontAsset = text.font;
+        field.pointSize = 48f;
+        return field;
     }
 
     /// <summary>Turn twists on and off. Locked ones say how many stars they need.</summary>
