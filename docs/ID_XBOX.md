@@ -217,6 +217,107 @@ FEATURES
 
 ---
 
+## Part 2b: Game Information form, question by question
+
+These are the form's questions as worded, with answers to paste.
+
+### The High Concept
+
+```
+House Flippin' is a bright, cartoon physics arcade game where "flipping houses" means exactly that: you play a fed-up kid who grabs anything from a dollhouse to a skyscraper and sends it tumbling. The hook: every flip makes you bigger, so you start in your front room and finish by flipping the tallest tower in the city.
+```
+
+### Gameplay details and summary (under 300 words; this is 290)
+
+```
+You start in your bedroom, kid-sized, next to two dollhouses. Walk up, press flip, and the dollhouse cartwheels across the floor in a burst of blocks and a big "DO A FLIP!". XP pops up, you level up, and you grow.
+
+Each stage gives you one minute and a short checklist: flip the playhouse and the shed, flip every house on the block, flip a duplex, a two-story and a gas station. You're always reading the street: what's heavy enough to be worth it, what you can flip yet, and which route reaches the goals fastest. A ring at your feet points to the next goal you can flip. Flip things quickly one after another to chain combos for bonus XP.
+
+As you grow, the camera pulls back and the world shrinks around you. Sheds become houses, houses become shops, and before long you're stepping over streets to toss apartment blocks, the Mansion, the Factory and the Stadium, until the last stage hands you the SkyScraper. Clear a stage fast enough and you earn up to three stars.
+
+Once the story is done, the same town becomes a playground:
+- Time Attack: 3 minutes from scratch, every flip scores.
+- Frenzy: start big and flip non-stop for 2 minutes while flipped buildings rebuild.
+- Daily Challenge: one run a day, the same for everyone, with a goal and a streak.
+- Twists: Low Gravity, Speedy, Bouncy, Mega Flips and Giant, unlocked with stars and mixed freely.
+- Online Frenzy: up to 4 players in one town, racing up a live leaderboard. Players can join mid-match, and the match carries on if the host leaves.
+
+The player is always thinking "what can I flip next?", and the answer keeps getting bigger.
+```
+
+### How long will a first playthrough take?
+
+**< 1 hour.** Story Mode is 16 one-minute stages, so the golden path, with retries and menus, takes roughly 30–45 minutes; a speedrun finishes in under 3 minutes (that's an achievement). The replay content is the bigger draw: 48 stars, 18 achievements, daily runs, five twists and online matches.
+
+### Levels and content variety
+
+```
+The whole game takes place on one island town that you grow through, so each area feels different mainly because of your size and what's in reach:
+
+- The Neighborhood (stages 1–4): your bedroom with dollhouses, then the backyard (playhouse, shed, tree house), then over the fence to the houses on your block. Close fixed cameras; everything feels huge. Two more suburbs, Maple Grove and Willow Creek, have fenced lots and backyards.
+- Uptown (stages 5–9): small homes and shops: studios, the bar, coffee shop, corner store, diner and gas station. The camera starts following you and the streets open up into loops with more than one route.
+- Downtown (stages 10–13): apartments, the bookstore, office towers, the Mansion and the high rises. Buildings are heavy enough that picking the right target and keeping a combo going matters.
+- City Center (stages 14–16): the department store, Factory, Stadium and finally the SkyScraper. By now you're 20–50 m tall and every flip throws a landmark across the map.
+
+Bonus buildings (bakeries, pizza places, glass towers and more), trees and street props fill every street, so there's always something to flip for XP between goals. A coast road circles the island.
+
+The replay modes reuse the town with different rules: Frenzy rebuilds what you flip, the Daily Challenge changes each day, and Twists change the physics (low gravity, bouncy landings, giant size).
+```
+
+### Number of levels / stages
+
+```
+16 Story Mode stages across 4 districts (Neighborhood, Uptown, Downtown, City Center), each with 3 stars to earn (48 in all). Plus 4 other modes on the same town: Time Attack, Frenzy, Daily Challenge and Online Frenzy (2–4 players), and 5 Twists that can be combined.
+```
+
+### Characters
+
+```
+1 player character, playable as any of 22 kids (3 free, 10 unlocked by achievements, 9 optional cosmetic purchases; all play the same), with 5 optional pet companions that follow you (a dog, cat, chicken, penguin and tiger). In Online Frenzy, up to 3 other players. There are no enemies or NPCs.
+
+Things you flip: 24 goal building types (from dollhouses, a shed and a tree house up to the Mansion, Factory, Stadium and SkyScraper) and 19 bonus building types, plus trees and street props: hundreds of flippable objects in the town.
+```
+
+### Please briefly describe the cross-platform experiences.
+
+```
+House Flippin' is the same game, with the same content and modes, on every platform: Xbox, PC (Steam, including Steam Deck) and iOS. Achievements and leaderboards use each platform's own service (Xbox achievements, Steam, Game Center), and optional cosmetic kids are bought through each platform's store.
+
+Online Frenzy runs on Unity Multiplayer Services (Relay and Lobby), which isn't tied to one platform, so Xbox players can be matched with PC and iOS players. On Xbox, cross-play would follow the player's Xbox privacy and cross-network settings, show gamertags, and offer Xbox-only matchmaking for players who opt out. Progress is saved per platform at launch (no cross-save).
+```
+
+✏️ If you'd rather keep Xbox Online Frenzy Xbox-only at launch, replace the second paragraph with: "At launch, Online Frenzy on Xbox matches Xbox players only; cross-play with PC and iOS may follow."
+
+### Development studio experience
+
+From the games listed on mms-gaming.com. ✏️ **Check each one's platforms and release status before you paste**: I only read the site's game list, and it doesn't say which were shipped by MM's Gaming Co. as developer and which it published.
+
+**Titles previously shipped by your studio**
+
+```
+MM's Gaming Community LLC (MM's Gaming Co.):
+- ZombCube: 3D wave-based zombie survival FPS (PC, Xbox, macOS, tvOS, iOS)
+- Imprecision: first/third-person action-adventure rogue-lite set in the Scandinavian Middle Ages
+- Kaleidoscopic Illusions: 97 moving optical illusions and kaleidoscopes (iPhone and iPad)
+- Have Gun, Will Kill: 2D platform shooter (browser)
+- Paddle Balls: Pong with gravity (browser)
+- Magnet Destroyer: arcade endless runner (browser)
+- Ricomet: one-finger neon arcade roguelite (iOS, releasing January 4)
+```
+
+ZombCube already being on Xbox is worth leading with: it shows you've been through Xbox publishing before. Drop Ricomet if it's not out by the time you submit, or keep it with its date.
+
+**Titles previously shipped by your team members**
+
+```
+Morgan Houston (developer): designed and built all of the above for MM's Gaming Co. House Flippin' is developed solo, with licensed art, audio and models.
+```
+
+✏️ Adjust if other people worked on any of these, or if Morgan has credits from other studios.
+
+---
+
 ## Part 3: What the Xbox version needs (for your planning, and if asked)
 
 **Have these answers ready if a reviewer asks about the port.** Nothing in this part has been started:
@@ -248,5 +349,5 @@ FEATURES
 2. Price, and whether you're open to Game Pass.
 3. Platforms: Series X|S only, or One too, and whether to include PC on the Microsoft Store.
 4. Cross-play with Steam: yes, later, or no.
-5. Team size and previous titles.
+5. Team size, and check the previous titles listed in Part 2b.
 6. Trailer and gameplay video links (unlisted).
