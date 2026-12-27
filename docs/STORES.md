@@ -300,6 +300,30 @@ Fastest Story is uploaded in milliseconds on Steam. The game converts it.
    | `houseflippin.pack.kung_fu` (bundle) | House Flippin' - Kung Fu Pack |
    | `houseflippin.pack.space` (bundle) | House Flippin' - Space Pack |
 
+   **DLC descriptions** (the same text works for the short description and *About This Content*):
+
+   | DLC | Description |
+   | --- | --- |
+   | Space Cadet | Couldn't go to space camp, so space came to the suburbs. Play as Space Cadet in a teddy space suit and flip the whole city from orbit height. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Astro Fox | Grounded on Earth. Literally. Play as Astro Fox, the space fox who'd rather be flipping houses than stuck on the launch pad. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | T-Bot | A robot teddy with a single setting: flip. Play as T-Bot and send houses, shops and skyscrapers tumbling. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Space Fish | Too puffy for the pool, so she tried orbit instead. Splashdown was rough. Play as Space Fish, back from space and puffed up about it. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Polka Niko | Dressed up for a party nobody invited her to. Play as Niko in her polka-dot party outfit and flip the party to her. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Xiao Mao | Skipped nap time. Every ounce of that crankiness goes into kung fu flips. Play as Xiao Mao from the Kung Fu Pack. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Xiong | Big bear energy, tiny patience. Play as Xiong from the Kung Fu Pack and flip anything that gets in the way. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Jiantou | Practised one move for a month. It's a flip. Play as Jiantou from the Kung Fu Pack. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Ci | Banned from the trampoline. Found something bigger to flip. Play as Ci from the Kung Fu Pack. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Dashi | The grumpiest kid in town. Has flipped it all, twice. Play as Dashi from the Kung Fu Pack. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+
+   **Bundles:** set the **bundle discount to 40%**. That matches the App Store packs ($2.99 for about $4.95 of
+   kids). Steam takes the discount off the total of the DLC inside, and a player who already owns some kids
+   pays only for the rest, with the discount still applied.
+
+   | Bundle | Description |
+   | --- | --- |
+   | Kung Fu Pack | All five Kung Fu kids for less: Xiao Mao, Xiong, Jiantou, Ci and Dashi. Already own some? You only pay for the rest. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+   | Space Pack | All four space kids for less: Space Cadet, Astro Fox, Space Fish and T-Bot. Already own some? You only pay for the rest. Cosmetic only: every kid plays the same. Requires House Flippin'. |
+
 2. Create a **Steam bundle** called *Kung Fu Pack* holding the five Kung Fu DLC, and one called
    *Space Pack* holding Space Cadet, Astro Fox, Space Fish and T-Bot. Steam prices a bundle
    for what the player doesn't own yet, so owners of some kids pay less.
