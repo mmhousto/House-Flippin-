@@ -24,8 +24,8 @@ ALL_TWISTS,,Client,false,false,,0,0
 TA_SKYSCRAPER,,Client,false,false,,0,0
 ONLINE_WIN,,Client,false,false,,0,0
 STREAK_3,,Client,false,false,BEST_DAILY_STREAK,0,3
-DAILY_GOALS_5,,Client,false,false,DAILY_GOALS,0,5
-FULL_HOUSE,,Client,false,false,,0,0
 CAR,,Client,false,false,,0,0
 TREES,,Client,false,false,TREES_FLIPPED,0,10
 TABLE,,Client,false,false,,0,0
+TIDY_ROOM,,Client,false,false,FURNITURE_FLIPPED,0,10
+BUS,,Client,false,false,,0,0

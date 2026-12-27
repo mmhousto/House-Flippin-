@@ -147,6 +147,9 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual(100, Pts("SUPERSTAR"));
             Assert.AreEqual(50, Pts("COMBO_15"));
             foreach (var id in new[] { "CAR", "TREES", "TABLE" }) Assert.LessOrEqual(Pts(id), 15, id + " is a quick one");
+            Assert.That(FurnitureCatalog.Pieces.Count(p => FlipKinds.Of(p.model, Flippable_Prop).HasFlag(FlipKind.Table)), Is.GreaterThan(0), "the house has a table");
+            Assert.GreaterOrEqual(FurnitureCatalog.Pieces.Length, Achievements.FurnitureToFlip, "enough furniture for Tidy Your Room");
+            Assert.That(FurnitureCatalog.Pieces.All(p => p.mass <= 0.8f), "all flippable at level 1, like a dollhouse");
             Assert.AreEqual(100, Pts("TA_SKYSCRAPER"), "the hardest");
             Assert.IsTrue(Achievements.Find("PHOTO_FINISH").Hidden);
         }
@@ -154,13 +157,15 @@ namespace HouseFlippin.Core.Tests
         [Test]
         public void HardOnesNeedTheirFullCount()
         {
-            var save = new SaveData { BestCombo = 14, BestDailyStreak = 2, DailyGoals = 4 };
-            foreach (var id in new[] { "COMBO_15", "STREAK_3", "DAILY_GOALS_5" })
+            var save = new SaveData { BestCombo = 14, BestDailyStreak = 2 };
+            foreach (var id in new[] { "COMBO_15", "STREAK_3" })
                 Assert.IsFalse(Achievements.Find(id).IsEarned(save), id);
-            save.BestCombo = 15; save.BestDailyStreak = 3; save.DailyGoals = 5;
-            foreach (var id in new[] { "COMBO_15", "STREAK_3", "DAILY_GOALS_5" })
+            save.BestCombo = 15; save.BestDailyStreak = 3;
+            foreach (var id in new[] { "COMBO_15", "STREAK_3" })
                 Assert.IsTrue(Achievements.Find(id).IsEarned(save), id);
             Assert.IsNull(Achievements.Find("FLIPS_10000"), "no 10,000-flip grind");
+            Assert.IsNull(Achievements.Find("DAILY_GOALS_5"), "replaced by Tidy Your Room");
+            Assert.IsNull(Achievements.Find("FULL_HOUSE"), "replaced by Big Wheels");
         }
 
         [Test]
@@ -217,15 +222,12 @@ namespace HouseFlippin.Core.Tests
             Assert.IsFalse(Achievements.IsOnlineWin(null, 1, out _));
 
             var save = new SaveData();
+            save.RecordOnlineWin(1);
+            Assert.IsFalse(Achievements.Find("ONLINE_WIN").IsEarned(save), "a match needs two players");
             save.RecordOnlineWin(2);
-            save.RecordOnlineMatch(2);
             Assert.IsTrue(Achievements.Find("ONLINE_WIN").IsEarned(save));
-            Assert.IsFalse(Achievements.Find("FULL_HOUSE").IsEarned(save));
-            // Full House is playing a 4-player match to the end: last place counts.
             Assert.IsFalse(Achievements.IsOnlineWin(new[] { Player(1, 1), Player(2, 4), Player(3, 3), Player(4, 2) }, 1, out n));
             Assert.AreEqual(4, n);
-            save.RecordOnlineMatch(n);
-            Assert.IsTrue(Achievements.Find("FULL_HOUSE").IsEarned(save));
             Assert.IsFalse(Achievements.IsOnlineWin(new[] { Player(2, 4), Player(3, 3), Player(4, 2), Player(5, 1) }, 1, out n));
             Assert.AreEqual(0, n, "a match this player isn't in doesn't count");
         }
@@ -233,11 +235,11 @@ namespace HouseFlippin.Core.Tests
         [Test]
         public void NewStatsSurviveTheSaveAndNewGame()
         {
-            var save = new SaveData { OnlineWins = 3, FullHouseWin = true, AllTwistsRun = true, PhotoFinish = true, TimeAttackSkyScraper = true };
+            var save = new SaveData { OnlineWins = 3, AllTwistsRun = true, PhotoFinish = true, TimeAttackSkyScraper = true };
             save.TakePet("DOG");
             Assert.IsTrue(SaveCodec.TryRead(SaveCodec.Write(save.NewGame()), out var back));
             Assert.AreEqual(3, back.OnlineWins);
-            Assert.IsTrue(back.FullHouseWin && back.AllTwistsRun && back.PhotoFinish && back.TimeAttackSkyScraper);
+            Assert.IsTrue(back.AllTwistsRun && back.PhotoFinish && back.TimeAttackSkyScraper);
             Assert.AreEqual(1, back.PetsTakenCount);
 
             Assert.IsTrue(SaveCodec.TryRead("{\"version\":2,\"onlineWins\":-5,\"petsTaken\":-1}", out var odd));
@@ -251,10 +253,12 @@ namespace HouseFlippin.Core.Tests
         public void PropKindsComeFromTheirNames()
         {
             Assert.AreEqual(FlipKind.Car, FlipKinds.Of("Vehicle_Taxi", Flippable_Prop));
-            Assert.AreEqual(FlipKind.Car, FlipKinds.Of("Vehicle_Bus_color01", Flippable_Prop));
             Assert.AreEqual(FlipKind.Tree, FlipKinds.Of("Natures_Fir Tree", Flippable_Prop));
-            Assert.AreEqual(FlipKind.Table, FlipKinds.Of("tableRound", Flippable_Prop));
-            Assert.AreEqual(FlipKind.Table, FlipKinds.Of("sideTable", Flippable_Prop));
+            Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("tableRound", Flippable_Prop));
+            Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("sideTable", Flippable_Prop));
+            Assert.AreEqual(FlipKind.Furniture, FlipKinds.Of("bedSingle", Flippable_Prop));
+            Assert.AreEqual(FlipKind.Car | FlipKind.Bus, FlipKinds.Of("Vehicle_Bus_color02", Flippable_Prop));
+            Assert.AreEqual(FlipKind.None, FlipKinds.Of("Props_Bus Stop", Flippable_Prop), "a bus stop isn't a bus");
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("lampRoundTable", Flippable_Prop), "a lamp");
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("cabinetBedDrawerTable", Flippable_Prop), "a nightstand");
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("Props_Dustbin", Flippable_Prop));
@@ -276,13 +280,21 @@ namespace HouseFlippin.Core.Tests
             Assert.IsFalse(Achievements.Find("TREES").IsEarned(save));
             save.NoteFlipped(FlipKind.Tree);
             Assert.IsTrue(Achievements.Find("TREES").IsEarned(save));
-            save.NoteFlipped(FlipKind.Table);
+            save.NoteFlipped(FlipKind.Table | FlipKind.Furniture);
             Assert.IsTrue(Achievements.Find("TABLE").IsEarned(save));
+            Assert.IsFalse(Achievements.Find("BUS").IsEarned(save), "a car isn't a bus");
+            save.NoteFlipped(FlipKinds.Of("Vehicle_Bus_color01", Flippable_Prop));
+            Assert.IsTrue(Achievements.Find("BUS").IsEarned(save));
+            for (int i = 1; i < Achievements.FurnitureToFlip - 1; i++) save.NoteFlipped(FlipKind.Furniture);
+            Assert.IsFalse(Achievements.Find("TIDY_ROOM").IsEarned(save));
+            save.NoteFlipped(FlipKinds.Of("bear", Flippable_Prop));
+            Assert.IsTrue(Achievements.Find("TIDY_ROOM").IsEarned(save));
             save.NoteFlipped(FlipKind.None);
 
             Assert.IsTrue(SaveCodec.TryRead(SaveCodec.Write(save.NewGame()), out var back));
             Assert.IsTrue(back.HasFlipped(FlipKind.Car) && back.HasFlipped(FlipKind.Table));
             Assert.AreEqual(Achievements.TreesToFlip, back.TreesFlipped);
+            Assert.AreEqual(Achievements.FurnitureToFlip, back.FurnitureFlipped);
             Assert.IsTrue(SaveCodec.TryRead("{\"version\":2,\"flippedKinds\":2147483647,\"treesFlipped\":-3}", out var odd));
             Assert.AreEqual(SaveData.AllKindBits, odd.FlippedKinds, "only known kinds are kept");
             Assert.AreEqual(0, odd.TreesFlipped);

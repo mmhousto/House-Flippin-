@@ -17,16 +17,6 @@ public static partial class SimplePolyNeighborhood
     private const string FurnitureRoot = "Assets/Kenney-furniture-FBX format/";
     private const string FurnitureGroupName = "==== FURNITURE ====";
 
-    /// <summary>Model, height in metres for a 1.4 m kid, mass (the dollhouse is 0.8).</summary>
-    private static readonly (string model, float height, float mass)[] Furniture =
-    {
-        ("table", 0.75f, 0.6f), ("tableRound", 0.75f, 0.5f), ("tableCoffee", 0.45f, 0.4f), ("sideTable", 0.55f, 0.3f),
-        ("chair", 0.9f, 0.3f), ("chairCushion", 0.9f, 0.3f), ("desk", 0.75f, 0.6f), ("chairDesk", 0.95f, 0.3f),
-        ("bedSingle", 0.6f, 0.8f), ("loungeSofa", 0.8f, 0.8f), ("bookcaseOpenLow", 0.8f, 0.6f),
-        ("televisionVintage", 0.5f, 0.3f), ("lampRoundFloor", 1.5f, 0.2f), ("pottedPlant", 0.8f, 0.2f),
-        ("cardboardBoxClosed", 0.4f, 0.1f), ("bear", 0.4f, 0.05f),
-    };
-
     private const float KidHeight = 1.4f;
 
     [MenuItem("House Flippin/Furnish Starting House (Kenney Furniture)")]
@@ -73,7 +63,7 @@ public static partial class SimplePolyNeighborhood
         var rng = new System.Random(20261227);
         Physics.SyncTransforms();
 
-        foreach (var (model, height, mass) in Furniture)
+        foreach (var (model, height, mass) in FurnitureCatalog.Pieces)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FurnitureRoot + model + ".fbx");
             if (prefab == null) { skipped.Add(model + " (no model)"); continue; }

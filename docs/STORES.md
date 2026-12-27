@@ -55,12 +55,12 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 | `houseflippin.achievement.all_twists` | Total Chaos | 50 | No | Finish a Time Attack or Frenzy run with all five twists on. | You finished a run with every twist on. |
 | `houseflippin.achievement.ta_skyscraper` | Skyline Sprint | 100 | No | Flip the SkyScraper in one Time Attack run, without twists. | You flipped the SkyScraper in Time Attack. |
 | `houseflippin.achievement.streak_3` | Flip Habit | 15 | No | Play the Daily Challenge 3 days in a row. | You played the Daily Challenge 3 days in a row. |
-| `houseflippin.achievement.daily_goals_5` | Goal Digger | 30 | No | Beat the Daily Challenge goal on 5 days. | You beat the Daily Challenge goal on 5 days. |
 | `houseflippin.achievement.online_win` | King of the Block | 50 | No | Win an Online Frenzy match. | You won an Online Frenzy match. |
-| `houseflippin.achievement.full_house` | Full House | 50 | No | Play an Online Frenzy match to the end with 4 players. | You played a full 4-player Online Frenzy match. |
 | `houseflippin.achievement.car` | Car Flippin' | 10 | No | Flip a car. | You flipped a car. |
 | `houseflippin.achievement.trees` | Down with Trees | 15 | No | Flip 10 trees. | You flipped 10 trees. |
 | `houseflippin.achievement.table` | Table Flippin' | 10 | No | Flip a table. | You flipped a table. (╯°□°)╯︵ ┻━┻ |
+| `houseflippin.achievement.tidy_room` | Tidy Your Room | 40 | No | Flip 10 pieces of furniture. | You tidied your room. Sort of. |
+| `houseflippin.achievement.bus` | Big Wheels | 40 | No | Flip a bus. | You flipped a bus. |
 
 Some achievements also unlock a kid in the game:
 
@@ -314,6 +314,7 @@ lower number (your level after New Game, say) is never sent. A stat Steamworks d
 | `ONLINE_WINS` | Online Frenzy wins | Online matches won outright |
 | `PETS_TAKEN` | Pets taken through a stage | Different pets a story stage was cleared with (out of 5) |
 | `TREES_FLIPPED` | Trees flipped | Trees flipped, all time |
+| `FURNITURE_FLIPPED` | Furniture flipped | Pieces of furniture flipped, all time |
 
 **Progress bars:** in each achievement below, set **Progress Stat** to the stat and the range from 0 to the max.
 Steam then shows how close the player is ("37 / 100"). The game unlocks the achievement itself at the same number.
@@ -332,7 +333,7 @@ Steam then shows how close the player is ("37 / 100"). The game unlocks the achi
 | `COMBO_15` | `BEST_COMBO` | 15 |
 | `PET_PARADE` | `PETS_TAKEN` | 5 |
 | `STREAK_3` | `BEST_DAILY_STREAK` | 3 |
-| `DAILY_GOALS_5` | `DAILY_GOALS` | 5 |
+| `TIDY_ROOM` | `FURNITURE_FLIPPED` | 10 |
 | `TREES` | `TREES_FLIPPED` | 10 |
 
 Stats are set on the device whenever they change, and uploaded to Steam at most every 30 seconds and when the

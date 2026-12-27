@@ -60,8 +60,8 @@ namespace HouseFlippin.Core
         public const int StreakDays = 7;
         /// <summary>Flip Habit: the Daily Challenge this many days in a row.</summary>
         public const int ShortStreakDays = 3;
-        /// <summary>Goal Digger: the Daily Challenge goal beaten on this many days.</summary>
-        public const int DailyGoalDays = 5;
+        /// <summary>Tidy Your Room: "tidy" it Niko's way.</summary>
+        public const int FurnitureToFlip = 10;
         /// <summary>Down with Trees.</summary>
         public const int TreesToFlip = 10;
         /// <summary>Domino Effect: this many flips in one combo.</summary>
@@ -129,14 +129,14 @@ namespace HouseFlippin.Core
             new AchievementDef("ALL_TWISTS", "Total Chaos", "Finish a Time Attack or Frenzy run with all five twists on.", false, 50, s => s.AllTwistsRun),
             new AchievementDef("TA_SKYSCRAPER", "Skyline Sprint", "Flip the SkyScraper in one Time Attack run, without twists.", false, 100, s => s.TimeAttackSkyScraper),
             new AchievementDef("STREAK_3", "Flip Habit", $"Play the Daily Challenge {ShortStreakDays} days in a row.", false, 15, s => s.BestDailyStreak >= ShortStreakDays),
-            new AchievementDef("DAILY_GOALS_5", "Goal Digger", $"Beat the Daily Challenge goal on {DailyGoalDays} days.", false, 30, s => s.DailyGoals >= DailyGoalDays),
             new AchievementDef("ONLINE_WIN", "King of the Block", "Win an Online Frenzy match.", false, 50, s => s.OnlineWins >= 1),
-            new AchievementDef("FULL_HOUSE", "Full House", "Play an Online Frenzy match to the end with 4 players.", false, 50, s => s.FullHouseMatch || s.FullHouseWin),
 
             // Quick ones on the way: flip a few everyday things.
             new AchievementDef("CAR", "Car Flippin'", "Flip a car.", false, 10, s => s.HasFlipped(FlipKind.Car)),
             new AchievementDef("TREES", "Down with Trees", $"Flip {TreesToFlip} trees.", false, 15, s => s.TreesFlipped >= TreesToFlip),
             new AchievementDef("TABLE", "Table Flippin'", "Flip a table.", false, 10, s => s.HasFlipped(FlipKind.Table)),
+            new AchievementDef("TIDY_ROOM", "Tidy Your Room", $"Flip {FurnitureToFlip} pieces of furniture.", false, 40, s => s.FurnitureFlipped >= FurnitureToFlip),
+            new AchievementDef("BUS", "Big Wheels", "Flip a bus.", false, 40, s => s.HasFlipped(FlipKind.Bus)),
         };
 
         public static AchievementDef Find(string id)

@@ -77,6 +77,7 @@ namespace HouseFlippin.Core.Tests
                 case "BEST_FRENZY": s.BestFrenzy = value; break;
                 case "DAILY_GOALS": s.DailyGoals = value; break;
                 case "TREES_FLIPPED": s.TreesFlipped = value; break;
+                case "FURNITURE_FLIPPED": s.FurnitureFlipped = value; break;
                 case "PETS_TAKEN":
                     foreach (var pet in PetCatalog.All)
                         if (!pet.IsNone && s.PetsTakenCount < value) s.TakePet(pet.Id);

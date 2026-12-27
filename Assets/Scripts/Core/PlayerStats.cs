@@ -62,6 +62,7 @@ namespace HouseFlippin.Core
             new StatDef("ONLINE_WINS", "Online Frenzy wins", s => s.OnlineWins),
             new StatDef("PETS_TAKEN", "Pets taken through a stage", s => s.PetsTakenCount),
             new StatDef("TREES_FLIPPED", "Trees flipped", s => s.TreesFlipped),
+            new StatDef("FURNITURE_FLIPPED", "Furniture flipped", s => s.FurnitureFlipped),
         };
 
         /// <summary>Achievements to link to a stat in Steamworks, so Steam shows how close the player is.</summary>
@@ -79,7 +80,7 @@ namespace HouseFlippin.Core
             new AchievementProgress("COMBO_15", "BEST_COMBO", Achievements.BigCombo),
             new AchievementProgress("PET_PARADE", "PETS_TAKEN", PetCatalog.All.Length - 1),
             new AchievementProgress("STREAK_3", "BEST_DAILY_STREAK", Achievements.ShortStreakDays),
-            new AchievementProgress("DAILY_GOALS_5", "DAILY_GOALS", Achievements.DailyGoalDays),
+            new AchievementProgress("TIDY_ROOM", "FURNITURE_FLIPPED", Achievements.FurnitureToFlip),
             new AchievementProgress("TREES", "TREES_FLIPPED", Achievements.TreesToFlip),
         };
 
