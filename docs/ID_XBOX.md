@@ -43,7 +43,7 @@ This doc has everything for applying to ID@Xbox with House Flippin': the pitch, 
 4. **Online Frenzy:** up to 4 players in one town, racing for the top of a live leaderboard. Quick Match, private matches with a join code, joining mid-match, and host migration so a match never ends when the host leaves.
 5. **Twists:** unlock Low Gravity, Speedy, Bouncy, Mega Flips and Giant with stars, and mix them freely.
 6. **Kids and pets:** play as Niko, Koko and a crew of fed-up kids, earning more through achievements and optional cosmetic packs. Bring a pet along: Biscuit, Mittens, Nugget, Waddles or Stripes.
-7. **18 achievements worth exactly 1,000 points.** The set maps directly onto 1,000 Gamerscore.
+7. **28 achievements worth exactly 1,000 points.** The set maps directly onto 1,000 Gamerscore, with most of it on hard, niche goals: flipping the SkyScraper inside one Time Attack, a 15-flip combo, a 30-day Daily streak, winning a 4-player online match.
 8. **Family friendly:** no blood, no people hurt, no chat. Cartoon buildings tumble and scatter. Expected rating: **ESRB E / PEGI 3** (final rating via IARC).
 9. **Built for controllers:** full controller support today, every menu included, with Xbox button prompts.
 10. **Accessibility:** remappable controls, toggles for screen shake and screen flashes, and hold-to-flip to prevent accidental presses. Nothing relies on colour alone.
@@ -56,7 +56,7 @@ This doc has everything for applying to ID@Xbox with House Flippin': the pitch, 
 
 ### Why Xbox
 
-- **Gamerscore.** The 18 achievements already total 1,000 points and cover every mode, from a first flip to a 3-minute story run.
+- **Gamerscore.** The 28 achievements already total 1,000 points, all multiples of 5, and cover every mode: easy early ones, then hard ones for completionists (Skyline Sprint, Domino Effect, Flip Habit, Full House).
 - **Couch-to-online.** The game is controller-first with Xbox prompts, and Online Frenzy fits Xbox's party-and-play habits.
 - **Game Pass fit (optional ✏️).** It's short-session, family-friendly and very replayable, which suits a subscription catalogue. Only say you're interested if you are.
 - **Quick Resume and Series X|S.** Short stages suit jumping in and out. The low-poly art style runs comfortably at high frame rates.
@@ -163,7 +163,7 @@ Play as Niko, Koko and a growing crew of kids, from teddy suits to space suits. 
 
 FEATURES
 - Full controller support
-- 18 achievements
+- 28 achievements
 - Leaderboards for every mode
 - Accessibility options: screen shake, screen flashes, hold-to-flip and remappable controls
 ```
@@ -176,14 +176,14 @@ FEATURES
 4. Online Frenzy for up to 4 players, with mid-match joining and host migration.
 5. Twists that change the physics: Low Gravity, Bouncy, Giant and more.
 6. Unlockable kids and pets.
-7. 18 achievements and leaderboards.
+7. 28 achievements and leaderboards.
 8. Family friendly, fully playable with a controller.
 
 ### Xbox network features
 
 | Feature | Answer |
 | --- | --- |
-| Achievements | **Yes.** 18 achievements, 1,000 Gamerscore (the in-game set already totals 1,000 points). |
+| Achievements | **Yes.** 28 achievements, 1,000 Gamerscore (the in-game set already totals 1,000 points, in multiples of 5; see `docs/STORES.md`). |
 | Leaderboards | **Yes**: Time Attack, Frenzy, Daily Challenge, Fastest Story, Highest Level, Total Flips. Either Xbox stats/leaderboards or the in-game boards ✏️. |
 | Online multiplayer | **Yes**: Online Frenzy, 2–4 players, matchmaking (Quick Match) and invites by code. On Xbox: game invites and joining through the Xbox party/friends flow ✏️ (planned with the port). |
 | Cross-play | ✏️ Say whether you want Xbox players to meet Steam players. The networking already runs on Unity Multiplayer Services (Relay and Lobby); Xbox cross-play needs the Xbox cross-network privacy settings. Answer "planned" or "Xbox-only at launch". |

@@ -118,20 +118,7 @@ namespace HouseFlippin.Core
         /// <summary>Achievement ID in App Store Connect (Game Center).</summary>
         public static string GameCenterId(string id) => "houseflippin.achievement." + (id ?? string.Empty).ToLowerInvariant();
 
-        /// <summary>Game Center points (each at most 100, at most 1,000 for the game).</summary>
-        public static int Points(string id)
-        {
-            switch (id)
-            {
-                case "FIRST_FLIP": return 10;
-                case "FLIPS_100": case "LEVEL_5": case "COMBO_5": return 25;
-                case "LEVEL_10": case "SPEEDY": case "WHOLE_BLOCK": case "MANSION": return 50;
-                case "FLIPS_1000": case "FACTORY": case "STADIUM": return 75;
-                case "SKYSCRAPER": case "FINISHED": case "SUPERSTAR": case "QUICK_FLIP": return 100;
-                case "TIME_ATTACK": case "FRENZY": return 20;
-                case "DAILY_STREAK": return 50;
-                default: return 0;
-            }
-        }
+        /// <summary>Game Center points and Xbox Gamerscore (each at most 100, 1,000 for the game). 0 for an unknown ID.</summary>
+        public static int Points(string id) => Achievements.Find(id)?.Points ?? 0;
     }
 }

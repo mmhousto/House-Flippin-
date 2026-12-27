@@ -65,7 +65,7 @@ Play as Niko, Koko and a growing crew of kids, from teddy suits to space suits. 
 [h2]Features[/h2]
 [list]
 [*]Full controller support (Xbox, PlayStation and Switch Pro), plus keyboard and mouse
-[*]18 Steam Achievements
+[*]28 Steam Achievements
 [*]Steam Leaderboards for Time Attack, Frenzy, Daily Challenge goals, Fastest Story, Highest Level and Total Flips
 [*]Settings for screen shake, screen flashes and hold-to-flip
 [/list]

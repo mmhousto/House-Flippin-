@@ -75,6 +75,11 @@ namespace HouseFlippin.Core.Tests
                 case "BEST_DAILY_STREAK": s.BestDailyStreak = value; break;
                 case "BEST_TIME_ATTACK": s.BestTimeAttack = value; break;
                 case "BEST_FRENZY": s.BestFrenzy = value; break;
+                case "DAILY_GOALS": s.DailyGoals = value; break;
+                case "PETS_TAKEN":
+                    foreach (var pet in PetCatalog.All)
+                        if (!pet.IsNone && s.PetsTakenCount < value) s.TakePet(pet.Id);
+                    break;
                 case "TOTAL_STARS":
                     for (int i = 0; value > 0; i++, value -= 3) s.RecordStars(i, System.Math.Min(3, value));
                     break;

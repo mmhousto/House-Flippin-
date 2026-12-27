@@ -413,6 +413,8 @@ public class GameManager : MonoBehaviour
         long previousBest = runRules.Ranked ? TimeAttackRun.BestFor(save, runRules) : 0;
         bool goalWasMet = runRules.Mode == RunMode.Daily && save.DailyDay == runRules.Day && save.DailyGoalMet;
         bool newBest = timeAttack.Record(save, runRules);
+        if ((runRules.Mode == RunMode.TimeAttack || runRules.Mode == RunMode.Frenzy) && Achievements.HasEveryTwist(runRules.Twists))
+            save.AllTwistsRun = true;
         NoteLevel();
         SaveStore.WriteSave();
         int today = DailyChallenge.DayNumber(System.DateTime.UtcNow);
@@ -715,6 +717,10 @@ public class GameManager : MonoBehaviour
 
         if (IsTimeAttack)
         {
+            // Skyline Sprint: all the way up to the SkyScraper in one plain 3-minute run.
+            if (timeAttack.IsRunning && runRules.Mode == RunMode.TimeAttack && runRules.Twists == Twist.None &&
+                flippable.houseNumber == Achievements.SkyScraperHouseNumber)
+                save.TimeAttackSkyScraper = true;
             if (timeAttack.IsRunning) TimeAttackHouseFlipped(flippable, id);
             AchievementService.Check();
             return;
@@ -781,6 +787,8 @@ public class GameManager : MonoBehaviour
             if (progression.Level > fromLevel && Flipper != null) Flipper.LevelUp(progression.Level - fromLevel);
             NoteLevel();
             if (Achievements.IsFastClear(result.Seconds)) SaveStore.Save.FastClear = true;
+            if (Achievements.IsPhotoFinish(result.SecondsLeft)) SaveStore.Save.PhotoFinish = true;
+            SaveStore.Save.TakePet(SaveStore.Settings.Pet);
             AchievementService.Check();
             yield return new WaitForSecondsRealtime(resultSeconds);
             Hud.HideCard();

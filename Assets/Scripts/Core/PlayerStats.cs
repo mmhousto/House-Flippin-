@@ -59,6 +59,8 @@ namespace HouseFlippin.Core
             new StatDef("BEST_FRENZY", "Best Frenzy score", s => s.BestFrenzy),
             new StatDef("DAILY_GOALS", "Daily Challenge goals beaten", s => s.DailyGoals),
             new StatDef("BEST_DAILY_STREAK", "Longest Daily Challenge streak", s => s.BestDailyStreak),
+            new StatDef("ONLINE_WINS", "Online Frenzy wins", s => s.OnlineWins),
+            new StatDef("PETS_TAKEN", "Pets taken through a stage", s => s.PetsTakenCount),
         };
 
         /// <summary>Achievements to link to a stat in Steamworks, so Steam shows how close the player is.</summary>
@@ -73,6 +75,11 @@ namespace HouseFlippin.Core
             new AchievementProgress("DAILY_STREAK", "BEST_DAILY_STREAK", Achievements.StreakDays),
             new AchievementProgress("TIME_ATTACK", "BEST_TIME_ATTACK", (int)Achievements.TimeAttackScore),
             new AchievementProgress("FRENZY", "BEST_FRENZY", (int)Achievements.FrenzyScore),
+            new AchievementProgress("FLIPS_10000", "TOTAL_FLIPS", Achievements.LegendFlips),
+            new AchievementProgress("COMBO_15", "BEST_COMBO", Achievements.BigCombo),
+            new AchievementProgress("PET_PARADE", "PETS_TAKEN", PetCatalog.All.Length - 1),
+            new AchievementProgress("STREAK_30", "BEST_DAILY_STREAK", Achievements.LongStreakDays),
+            new AchievementProgress("DAILY_GOALS_25", "DAILY_GOALS", Achievements.DailyGoalDays),
         };
 
         public static StatDef Find(string apiName)

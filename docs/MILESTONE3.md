@@ -248,7 +248,17 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
   - Industrial Revolution (flip the Factory), Home Field Disadvantage (flip the Stadium), Top of the World (flip the SkyScraper, the last building; hidden)
   - City Flipped (finish Story Mode)
   - Superstar (earn all 48 stars), Every Day I'm Flippin' (play the Daily Challenge 7 days in a row)
-  - Quick Flip (finish Story Mode in under 3 minutes, 100 points), Beat the Clock and Flip Out (1,000,000 in one Time Attack or Frenzy run without twists, 20 points each). That makes 18 achievements and exactly 1,000 Game Center points.
+  - Quick Flip (finish Story Mode in under 3 minutes), Beat the Clock and Flip Out (1,000,000 in one Time Attack or Frenzy run without twists).
+  - **The hard ones (added later, worth most of the points):**
+    - Flipping Legend (10,000 flips) and Domino Effect (a 15-flip combo).
+    - Photo Finish (clear a stage with under a second left; hidden).
+    - Pet Parade (clear a stage with each of the five pets).
+    - Total Chaos (a Time Attack or Frenzy run with all five twists).
+    - Skyline Sprint (flip the SkyScraper in one Time Attack without twists; 100 points, the most).
+    - Flip Habit (30-day Daily streak) and Goal Digger (Daily goal beaten on 25 days).
+    - King of the Block (win an Online Frenzy match) and Full House (win one against 3 others). A win means the most points outright in the host's final standings, with no tie.
+  - That makes 28 achievements and exactly 1,000 points. The points are in `Achievements.cs`, each a multiple of 5 so they work as Xbox Gamerscore too; the first 18 were cut to make room. Table in [STORES.md](STORES.md#game-center-achievements).
+  - **Check in play:** Skyline Sprint and Domino Effect are guesses at "hard but possible". Try a Time Attack run to the SkyScraper and a long combo in Frenzy, and lower `BigCombo` in `Achievements.cs` (or drop Skyline Sprint) if they turn out impossible.
 - **How they're tracked:** they're worked out from lifetime stats in the save (total flips, best combo, highest level, houses ever flipped and so on), so an achievement can't be missed.
   - Earned ones are saved and kept through New Game.
   - An unlock shows a message on the HUD.

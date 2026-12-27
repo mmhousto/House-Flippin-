@@ -19,6 +19,8 @@ public sealed class OnlineRun : MonoBehaviour
     private CharacterController playerController;
     private bool started;
     private bool ended;
+    /// <summary>The final standings have been counted for achievements (once a match).</summary>
+    private bool resultCounted;
     private int lastCountdown = -1;
     private float nextPose;
     private bool flipping;
@@ -200,8 +202,20 @@ public sealed class OnlineRun : MonoBehaviour
     private void ShowResults()
     {
         if (!ended) { ended = true; game.Hud.SetLeaderboard(null, 0); game.EndOnlineRun(); }
+        CountResult();
         game.Hud.ShowOnlineResult(online.Players, online.MyKey, online.IsHost ? "Play again, or back to the lobby to let others join." : "Waiting for the host...");
         ShowResultButtons();
+    }
+
+    /// <summary>King of the Block and Full House: a win in the host's final standings.</summary>
+    private void CountResult()
+    {
+        if (resultCounted || online.Phase != OnlinePhase.Results) return;
+        resultCounted = true;
+        if (!Achievements.IsOnlineWin(online.Players, online.MyKey, out int players)) return;
+        SaveStore.Save.RecordOnlineWin(players);
+        SaveStore.WriteSave();
+        AchievementService.Check();
     }
 
     /// <summary>The host picks what's next; the others can leave whenever they like.</summary>

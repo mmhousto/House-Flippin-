@@ -71,6 +71,18 @@ namespace HouseFlippin.Core
         public int BestDailyStreak;
         /// <summary>Daily Challenge goals beaten, all time.</summary>
         public int DailyGoals;
+        /// <summary>Online Frenzy matches won (most points, against at least one other player).</summary>
+        public int OnlineWins;
+        /// <summary>Won an Online Frenzy match with four players in it.</summary>
+        public bool FullHouseWin;
+        /// <summary>Finished a Time Attack or Frenzy run with every twist on.</summary>
+        public bool AllTwistsRun;
+        /// <summary>Pets a story stage was cleared with: bit i is <see cref="PetCatalog.All"/>[i] (never "No pet").</summary>
+        public int PetsTaken;
+        /// <summary>Cleared a story stage with under a second left.</summary>
+        public bool PhotoFinish;
+        /// <summary>Flipped the SkyScraper in a Time Attack run without twists.</summary>
+        public bool TimeAttackSkyScraper;
 
         public bool HasProgress => HighestStage >= 0;
 
@@ -85,6 +97,43 @@ namespace HouseFlippin.Core
             houseNumber >= 0 && houseNumber <= MaxHouseNumber && (FlippedHouses & (1L << houseNumber)) != 0;
 
         public bool HasAchievement(string id) => EarnedAchievements.Contains(id);
+
+        /// <summary>Every bit a real pet can have in <see cref="PetsTaken"/>.</summary>
+        public static int AllPetBits
+        {
+            get
+            {
+                int bits = 0;
+                for (int i = 0; i < PetCatalog.All.Length && i < 31; i++)
+                    if (!PetCatalog.All[i].IsNone) bits |= 1 << i;
+                return bits;
+            }
+        }
+
+        /// <summary>Notes that a story stage was cleared with this pet. Unknown IDs and "No pet" are ignored.</summary>
+        public void TakePet(string petId)
+        {
+            for (int i = 0; i < PetCatalog.All.Length && i < 31; i++)
+                if (PetCatalog.All[i].Id == petId && !PetCatalog.All[i].IsNone) PetsTaken |= 1 << i;
+        }
+
+        public int PetsTakenCount
+        {
+            get
+            {
+                int n = 0;
+                for (int bits = PetsTaken & AllPetBits; bits != 0; bits &= bits - 1) n++;
+                return n;
+            }
+        }
+
+        /// <summary>An Online Frenzy win, in a match of this many players.</summary>
+        public void RecordOnlineWin(int players)
+        {
+            if (players < 2) return;
+            if (OnlineWins < 1000000) OnlineWins++;
+            if (players >= OnlineRules.MaxPlayers) FullHouseWin = true;
+        }
 
         public int StarsFor(int stage) => stage >= 0 && stage < Stars.Length ? Stars[stage] : 0;
 
@@ -211,6 +260,12 @@ namespace HouseFlippin.Core
                 DailyStreak = DailyStreak,
                 BestDailyStreak = BestDailyStreak,
                 DailyGoals = DailyGoals,
+                OnlineWins = OnlineWins,
+                FullHouseWin = FullHouseWin,
+                AllTwistsRun = AllTwistsRun,
+                PetsTaken = PetsTaken,
+                PhotoFinish = PhotoFinish,
+                TimeAttackSkyScraper = TimeAttackSkyScraper,
             };
         }
 
@@ -277,6 +332,12 @@ namespace HouseFlippin.Core
                 .Field("dailyStreak", save.DailyStreak)
                 .Field("bestDailyStreak", save.BestDailyStreak)
                 .Field("dailyGoals", save.DailyGoals)
+                .Field("onlineWins", save.OnlineWins)
+                .Field("fullHouseWin", save.FullHouseWin)
+                .Field("allTwistsRun", save.AllTwistsRun)
+                .Field("petsTaken", save.PetsTaken)
+                .Field("photoFinish", save.PhotoFinish)
+                .Field("timeAttackSkyScraper", save.TimeAttackSkyScraper)
                 .BeginArray("stars");
             foreach (var n in save.Stars) w.Item(n);
             w.EndArray().BeginArray("achievements");
@@ -367,6 +428,13 @@ namespace HouseFlippin.Core
             save.DailyStreak = (int)Clamp(MiniJson.Number(obj, "dailyStreak", 0), 0, 1e6);
             save.BestDailyStreak = (int)Clamp(MiniJson.Number(obj, "bestDailyStreak", 0), save.DailyStreak, 1e6);
             save.DailyGoals = (int)Clamp(MiniJson.Number(obj, "dailyGoals", 0), 0, 1e6);
+            save.OnlineWins = (int)Clamp(MiniJson.Number(obj, "onlineWins", 0), 0, 1e6);
+            save.FullHouseWin = MiniJson.Bool(obj, "fullHouseWin", false);
+            save.AllTwistsRun = MiniJson.Bool(obj, "allTwistsRun", false);
+            // Only bits for real pets: anything else in the file is dropped.
+            save.PetsTaken = (int)Clamp(MiniJson.Number(obj, "petsTaken", 0), 0, int.MaxValue) & SaveData.AllPetBits;
+            save.PhotoFinish = MiniJson.Bool(obj, "photoFinish", false);
+            save.TimeAttackSkyScraper = MiniJson.Bool(obj, "timeAttackSkyScraper", false);
             if (version < 2) MigrateFromV1(save);
             save.Version = SaveData.CurrentVersion;
             return true;

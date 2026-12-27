@@ -17,3 +17,13 @@ SUPERSTAR,,Client,false,false,TOTAL_STARS,0,48
 TIME_ATTACK,,Client,false,false,BEST_TIME_ATTACK,0,1000000
 FRENZY,,Client,false,false,BEST_FRENZY,0,1000000
 DAILY_STREAK,,Client,false,false,BEST_DAILY_STREAK,0,7
+FLIPS_10000,,Client,false,false,TOTAL_FLIPS,0,10000
+COMBO_15,,Client,false,false,BEST_COMBO,0,15
+PHOTO_FINISH,,Client,true,false,,0,0
+PET_PARADE,,Client,false,false,PETS_TAKEN,0,5
+ALL_TWISTS,,Client,false,false,,0,0
+TA_SKYSCRAPER,,Client,false,false,,0,0
+STREAK_30,,Client,false,false,BEST_DAILY_STREAK,0,30
+DAILY_GOALS_25,,Client,false,false,DAILY_GOALS,0,25
+ONLINE_WIN,,Client,false,false,,0,0
+FULL_HOUSE,,Client,false,false,,0,0
