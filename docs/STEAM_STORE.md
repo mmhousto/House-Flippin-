@@ -22,12 +22,12 @@ them. Text in boxes is ready to paste. Achievements, leaderboards and DLC setup 
 
 ## Description
 
-**Short description** (max 300 characters; this is 230):
+**Short description** (max 300 characters; this is 251):
 
 ```
 Flip houses. Literally. Grab anything from a dollhouse to a skyscraper and send it flying. Every flip grows
-you bigger, so you can flip bigger things. Race the clock, chase three stars, and take on a new Daily
-Challenge every day.
+you bigger, so you can flip bigger things. Race the clock, chase three stars, take on the Daily Challenge,
+and battle up to 3 friends in Online Frenzy.
 ```
 
 **About This Game** (Steam formatting; paste as is):
@@ -51,13 +51,21 @@ Start small in your own front room, flipping dollhouses. Every flip earns XP, an
 [*][b]Twists:[/b] unlock Low Gravity, Speedy, Bouncy, Mega Flips and Giant with your stars, and mix them however you like
 [/list]
 
+[h2]Online Frenzy[/h2]
+[list]
+[*]Up to 4 players, one town, two minutes: most points wins
+[*]Quick Match into a game, or host a private one and share the code
+[*]Join mid-match, and if the host leaves, the match carries on
+[*]A live leaderboard shows who's on top
+[/list]
+
 [h2]Kids and pets[/h2]
 Play as Niko, Koko and a growing crew of kids, from teddy suits to space suits. Unlock more by earning achievements, and bring a pet along: Biscuit, Mittens, Nugget, Waddles or Stripes.
 
 [h2]Features[/h2]
 [list]
 [*]Full controller support (Xbox, PlayStation and Switch Pro), plus keyboard and mouse
-[*]15 Steam Achievements
+[*]18 Steam Achievements
 [*]Steam Leaderboards for Time Attack, Frenzy, Daily Challenge goals, Fastest Story, Highest Level and Total Flips
 [*]Settings for screen shake, screen flashes and hold-to-flip
 [/list]
@@ -129,7 +137,13 @@ Answer from what the game has:
   scattering blocks. Nobody is hurt.
 - **Blood/gore, nudity, sexual content, drugs, alcohol, gambling, mature language:** none. The bar in Night
   Out is a building model only.
-- **User-generated content, chat or online interaction between players:** none.
+- **Online interaction between players:** yes, in **Online Frenzy** (up to 4 players, matched by Unity
+  Multiplayer Services). Players see each other's kids and display names (the Steam persona name), and nothing
+  else: there's **no voice or text chat** and no way to send messages, images or anything else. Names are
+  shown as plain text (letters, digits and a few marks, 16 characters at most). If Steam asks whether the game
+  has unmoderated user-generated content, the honest answer is that player names are the only thing one player
+  shows another.
+- **User-generated content:** none apart from those display names (no level editor, uploads or sharing).
 - **In-game purchases:** paid kids are Steam DLC (cosmetic only, no gameplay advantage). There are no loot
   boxes or random rewards.
 - **AI-generated content disclosure:** Steam asks whether AI tools were used to make the game's content.
@@ -156,13 +170,17 @@ These are estimates for a Unity 6 URP game of this size. **Check them on a low-e
 
 **Tags** (Steam allows 20; the first ones carry the most weight):
 Casual, Physics, Destruction, Arcade, Funny, Cute, Colorful, Family Friendly, Score Attack, Time Attack,
-3D, Cartoony, Stylized, Singleplayer, Action, Controller, Replay Value, Short, Indie, Relaxing.
+3D, Cartoony, Stylized, Singleplayer, Online PvP, Multiplayer, Action, Controller, Replay Value, Indie.
+
+(Short and Relaxing were dropped to make room for the online tags; Online PvP fits a 4-player score race.)
 
 **Store features** (under *Edit Store Page > Features*, and the Steamworks settings each one needs):
 
 | Feature | Tick? |
 | --- | --- |
 | Single-player | Yes |
+| Online PvP | Yes (Online Frenzy, 2–4 players) |
+| Cross-Platform Multiplayer | Leave unticked unless you test Steam players matching iOS players (the same build version can meet online) |
 | Full controller support | Yes (see below) |
 | Steam Achievements | Yes, once they're created in Steamworks |
 | Steam Leaderboards | Yes, once tested (the game creates the boards on first use) |
@@ -175,8 +193,9 @@ Casual, Physics, Destruction, Arcade, Funny, Cute, Colorful, Family Friendly, Sc
 **Answer: Full Controller Support, without the Steam Input API.**
 
 The game reads controllers directly through Unity's Input System, not through Steam Input. Everything works
-on a controller: every menu, the store, options, the pause menu and the game-over buttons. There's no text entry,
-so no on-screen keyboard is needed. Button prompts follow the controller in use:
+on a controller: every menu, the store, options, the pause menu and the game-over buttons. The only text entry is
+the Online Frenzy join code, and that screen has its own on-screen keys (the left face button deletes, the top one
+joins), so Steam's on-screen keyboard isn't needed. Button prompts follow the controller in use:
 
 | Controller | Prompts shown |
 | --- | --- |
