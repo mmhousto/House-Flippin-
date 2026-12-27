@@ -247,8 +247,8 @@ public class GameHud : MonoBehaviour
     }
 
     /// <summary>
-    /// Shows the online leaderboard, best first, this player's row in gold; null hides it. Names are other
-    /// players' text: they arrive sanitized, and the rows are built so a name can't add tags.
+    /// Shows the online leaderboard, best first, this player's row (by key) in gold; null hides it. Names are
+    /// other players' text: they arrive sanitized, and the rows are built so a name can't add tags.
     /// </summary>
     public void SetLeaderboard(System.Collections.Generic.IReadOnlyList<HouseFlippin.Core.OnlinePlayer> players, ulong me)
     {
@@ -268,7 +268,8 @@ public class GameHud : MonoBehaviour
             var p = players[i];
             string name = HouseFlippin.Core.PlayerNames.Sanitize(p.Name); // plain letters and digits: no tags can sneak in
             string row = $"{i + 1}.  {name}<pos=62%><b>{p.Score:N0}</b>";
-            if (p.Id == me) row = $"<color=#FFD133>{row}</color>";
+            if (p.Waiting) row = $"<color=#FFFFFF77>{row}  <size=70%>reconnecting</size></color>";
+            else if (me != 0 && p.Key == me) row = $"<color=#FFD133>{row}</color>";
             if (i > 0) sb.Append('\n');
             sb.Append(row);
         }
@@ -279,7 +280,7 @@ public class GameHud : MonoBehaviour
     public void ShowOnlineResult(System.Collections.Generic.IReadOnlyList<HouseFlippin.Core.OnlinePlayer> standings, ulong me, string footer)
     {
         int place = 0;
-        for (int i = 0; i < standings.Count; i++) if (standings[i].Id == me) place = i + 1;
+        for (int i = 0; i < standings.Count; i++) if (me != 0 && standings[i].Key == me) place = i + 1;
         string title = place == 1 ? "YOU WIN!" : place > 0 ? $"{Ordinal(place)} PLACE" : "TIME!";
         ShowCard(title, StandingRows(standings, me, 40), footer);
         cardBody.alignment = TextAlignmentOptions.Top;

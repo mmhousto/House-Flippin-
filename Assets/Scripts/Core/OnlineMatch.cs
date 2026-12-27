@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace HouseFlippin.Core
@@ -23,7 +25,7 @@ namespace HouseFlippin.Core
     {
         public const int MaxPlayers = 4;
         /// <summary>Bump when the messages change, so old and new builds never meet in a match.</summary>
-        public const int ProtocolVersion = 1;
+        public const int ProtocolVersion = 2;
         public const float CountdownSeconds = 3f;
         /// <summary>The host starts without anyone still loading after this long.</summary>
         public const float LoadTimeoutSeconds = 20f;
@@ -38,6 +40,51 @@ namespace HouseFlippin.Core
         public const int NameMaxLength = 16;
         public const int CharacterIdMaxLength = 24;
         public const int MaxLevel = 999;
+        /// <summary>Length of each player's secret (sent only to the host, never shown to the others).</summary>
+        public const int SecretBytes = 16;
+        /// <summary>After a host change, how long a new host keeps a player's place (and score) for them to reconnect.</summary>
+        public const float RejoinSeconds = 20f;
+        /// <summary>How long a player waits for a new host before giving up on the match.</summary>
+        public const float MigrationWaitSeconds = 30f;
+        /// <summary>How often the host saves the match for whoever takes over if it leaves.</summary>
+        public const float MigrationUploadSeconds = 2f;
+    }
+
+    /// <summary>
+    /// Who's who across a host change. Network ids change when everyone reconnects to a new host, so each
+    /// player makes a random secret when they join and tells only the host. Everyone sees just a key made
+    /// from it (the first 8 bytes of its SHA-256), which can't be turned back into the secret: a new host
+    /// gives a place back only to the player who shows the secret behind its key.
+    /// </summary>
+    public static class PlayerKeys
+    {
+        public static byte[] NewSecret()
+        {
+            var secret = new byte[OnlineRules.SecretBytes];
+            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(secret);
+            return secret;
+        }
+
+        /// <summary>The public key for a secret, or 0 for anything that isn't a secret.</summary>
+        public static ulong KeyOf(byte[] secret)
+        {
+            if (secret == null || secret.Length != OnlineRules.SecretBytes) return 0;
+            byte[] hash;
+            using (var sha = SHA256.Create()) hash = sha.ComputeHash(secret);
+            ulong key = BitConverter.ToUInt64(hash, 0);
+            return key == 0 ? 1 : key;
+        }
+    }
+
+    /// <summary>What happened when a player asked to join.</summary>
+    public enum JoinResult
+    {
+        Joined,
+        /// <summary>Back in their old place, with their score (after a host change).</summary>
+        Rejoined,
+        Full,
+        /// <summary>Already in, or someone else is using that key.</summary>
+        Duplicate,
     }
 
     /// <summary>Player names as other players see them: short, plain text, nothing that styles or breaks the screen.</summary>
@@ -84,7 +131,12 @@ namespace HouseFlippin.Core
     /// <summary>One player in an online match, as everyone sees them.</summary>
     public sealed class OnlinePlayer
     {
-        public ulong Id { get; }
+        public ulong Id { get; internal set; }
+        /// <summary>Made from the player's secret (see <see cref="PlayerKeys"/>): who they are across a host change.</summary>
+        public ulong Key { get; internal set; }
+        /// <summary>Lost in a host change and not back yet: their place is kept for a while.</summary>
+        public bool Waiting { get; internal set; }
+        internal double WaitingSince;
         public string Name { get; internal set; }
         public string Character { get; internal set; }
         public long Score { get; internal set; }
@@ -92,7 +144,7 @@ namespace HouseFlippin.Core
         public int Level { get; internal set; } = 1;
         public bool Ready { get; internal set; }
         /// <summary>Order of joining, to break ties.</summary>
-        public int JoinOrder { get; }
+        public int JoinOrder { get; internal set; }
 
         internal readonly ComboTracker Combo = new ComboTracker();
         internal readonly Queue<double> RecentFlips = new Queue<double>();
@@ -104,10 +156,11 @@ namespace HouseFlippin.Core
         }
 
         /// <summary>A copy for the screen (and for clients, built from the host's roster).</summary>
-        public static OnlinePlayer FromRoster(ulong id, string name, string character, long score, int flips, int level, bool ready, int order)
+        public static OnlinePlayer FromRoster(ulong id, string name, string character, long score, int flips, int level, bool ready, int order, ulong key = 0, bool waiting = false)
             => new OnlinePlayer(id, PlayerNames.Sanitize(name), PlayerNames.SanitizeCharacterId(character), order)
             {
                 Score = Math.Max(0, score), Flips = Math.Max(0, flips), Level = Clamp(level, 1, OnlineRules.MaxLevel), Ready = ready,
+                Key = key, Waiting = waiting,
             };
 
         internal static int Clamp(int v, int lo, int hi) => v < lo ? lo : v > hi ? hi : v;
@@ -162,13 +215,69 @@ namespace HouseFlippin.Core
         public bool Has(ulong id) => players.ContainsKey(id);
         public OnlinePlayer Get(ulong id) => players.TryGetValue(id, out var p) ? p : null;
 
-        /// <summary>Adds a player in the lobby. False when full, already in, or a match is on (no joining mid-match).</summary>
-        public bool Join(ulong id, string name, string character)
+        /// <summary>
+        /// Adds a player, in the lobby or mid-match (they start from zero and play what's left of the clock).
+        /// A player whose key matches a place kept after a host change gets that place, and its score, back.
+        /// </summary>
+        public JoinResult Join(ulong id, string name, string character, ulong key = 0)
         {
-            if (players.ContainsKey(id) || IsFull || Phase != OnlinePhase.Lobby) return false;
-            players[id] = new OnlinePlayer(id, PlayerNames.Sanitize(name), PlayerNames.SanitizeCharacterId(character), joined++);
+            if (players.ContainsKey(id)) return JoinResult.Duplicate;
+            OnlinePlayer kept = null;
+            if (key != 0)
+            {
+                foreach (var p in players.Values)
+                {
+                    if (p.Key != key) continue;
+                    if (!p.Waiting) return JoinResult.Duplicate;
+                    kept = p;
+                }
+            }
+            name = PlayerNames.Sanitize(name);
+            character = PlayerNames.SanitizeCharacterId(character);
+            if (kept != null)
+            {
+                players.Remove(kept.Id);
+                kept.Id = id;
+                kept.Name = name;
+                kept.Character = character;
+                kept.Waiting = false;
+                kept.Ready = false;
+                players[id] = kept;
+                Dirty = true;
+                return JoinResult.Rejoined;
+            }
+            if (IsFull) return JoinResult.Full;
+            players[id] = new OnlinePlayer(id, name, character, joined++) { Key = key };
             Dirty = true;
-            return true;
+            return JoinResult.Joined;
+        }
+
+        /// <summary>
+        /// A new host picks up the match from the last roster it was sent (times already on its own clock):
+        /// it keeps its own place, and holds everyone else's for <see cref="OnlineRules.RejoinSeconds"/>
+        /// while they reconnect. <paramref name="things"/> is the old host's last save of the town, if any.
+        /// </summary>
+        public static OnlineMatch Restore(RosterMsg roster, ulong selfKey, ulong selfId, double now, int thingCount, byte[] things = null)
+        {
+            var m = new OnlineMatch { ThingCount = thingCount, Phase = roster.Phase, StartAt = roster.StartAt, EndAt = roster.EndAt };
+            m.loadingSince = now;
+            ulong placeholder = ulong.MaxValue;
+            if (roster.Players != null)
+            {
+                foreach (var r in roster.Players)
+                {
+                    bool self = selfKey != 0 && r.Key == selfKey;
+                    if (!self && (r.Key == 0 || m.players.Count >= OnlineRules.MaxPlayers)) continue; // no way to come back
+                    var p = OnlinePlayer.FromRoster(self ? selfId : placeholder--, r.Name, r.Character, r.Score, r.Flips, r.Level, false, r.JoinOrder, r.Key, !self);
+                    p.WaitingSince = now;
+                    if (m.players.ContainsKey(p.Id)) continue;
+                    m.players[p.Id] = p;
+                    m.joined = Math.Max(m.joined, p.JoinOrder + 1);
+                }
+            }
+            if (things != null) m.LoadThings(things, now);
+            m.Dirty = true;
+            return m;
         }
 
         public bool Leave(ulong id)
@@ -182,6 +291,7 @@ namespace HouseFlippin.Core
         public bool Start(double now)
         {
             if (Phase != OnlinePhase.Lobby && Phase != OnlinePhase.Results) return false;
+            DropWaiting(double.MaxValue);
             if (players.Count == 0) return false;
             foreach (var p in players.Values)
             {
@@ -226,11 +336,12 @@ namespace HouseFlippin.Core
         /// <summary>Moves the match on with the clock: loading to countdown (everyone ready, or waited long enough), then play, then results.</summary>
         public void Tick(double now)
         {
+            DropWaiting(now);
             switch (Phase)
             {
                 case OnlinePhase.Loading:
                     bool allReady = players.Count > 0;
-                    foreach (var p in players.Values) allReady &= p.Ready;
+                    foreach (var p in players.Values) allReady &= p.Ready || p.Waiting;
                     if (allReady || now - loadingSince >= OnlineRules.LoadTimeoutSeconds)
                     {
                         Phase = OnlinePhase.Countdown;
@@ -292,6 +403,76 @@ namespace HouseFlippin.Core
             }
             due.Sort();
             return due;
+        }
+
+        /// <summary>Places kept after a host change whose players didn't come back in time are let go.</summary>
+        private void DropWaiting(double now)
+        {
+            List<ulong> gone = null;
+            foreach (var p in players.Values)
+                if (p.Waiting && (now == double.MaxValue || now - p.WaitingSince >= OnlineRules.RejoinSeconds)) (gone ??= new List<ulong>()).Add(p.Id);
+            if (gone == null) return;
+            foreach (var id in gone) players.Remove(id);
+            Dirty = true;
+        }
+
+        /// <summary>
+        /// The town as the host knows it (what's lying flipped, how often, and for how long), saved for a
+        /// new host. Small: one entry per thing that's down.
+        /// </summary>
+        public byte[] SaveThings(double now)
+        {
+            using var ms = new MemoryStream(16 + lastFlip.Count * 10);
+            using (var w = new BinaryWriter(ms, Encoding.UTF8, true))
+            {
+                w.Write((byte)1);
+                int n = Math.Min(lastFlip.Count, MaxSavedThings);
+                w.Write((ushort)n);
+                foreach (var kv in lastFlip)
+                {
+                    if (n-- <= 0) break;
+                    timesFlipped.TryGetValue(kv.Key, out int times);
+                    w.Write(kv.Key);
+                    w.Write((ushort)Math.Min(times, ushort.MaxValue));
+                    w.Write((float)Math.Max(0, now - kv.Value));
+                }
+            }
+            return ms.ToArray();
+        }
+
+        private const int MaxSavedThings = 4096;
+
+        /// <summary>Reads <see cref="SaveThings"/> (from another player's machine: checked, and ignored whole if anything is off).</summary>
+        public bool LoadThings(byte[] data, double now)
+        {
+            if (data == null || data.Length < 3 || data.Length > 3 + MaxSavedThings * 10) return false;
+            var times = new Dictionary<int, int>();
+            var last = new Dictionary<int, double>();
+            try
+            {
+                using var ms = new MemoryStream(data, false);
+                using var r = new BinaryReader(ms, Encoding.UTF8);
+                if (r.ReadByte() != 1) return false;
+                int n = r.ReadUInt16();
+                if (n > MaxSavedThings) return false;
+                for (int i = 0; i < n; i++)
+                {
+                    int thing = r.ReadInt32();
+                    int count = r.ReadUInt16();
+                    float ago = r.ReadSingle();
+                    if (thing < 0 || (ThingCount > 0 && thing >= ThingCount)) return false;
+                    if (float.IsNaN(ago) || ago < 0f || ago > 3600f) return false;
+                    if (count > 0) times[thing] = count;
+                    last[thing] = now - ago;
+                }
+                if (ms.Position != ms.Length) return false;
+            }
+            catch (EndOfStreamException) { return false; }
+            timesFlipped.Clear();
+            lastFlip.Clear();
+            foreach (var kv in times) timesFlipped[kv.Key] = kv.Value;
+            foreach (var kv in last) lastFlip[kv.Key] = kv.Value;
+            return true;
         }
 
         /// <summary>Everyone, best first: score, then flips, then who joined first.</summary>

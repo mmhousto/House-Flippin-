@@ -418,23 +418,110 @@ public class FrontEnd : MonoBehaviour
         Open(panel, cancel, cancelButton);
     }
 
+    /// <summary>
+    /// Join with Code: type on a keyboard or phone keyboard, or pick letters on the on-screen keys with a
+    /// controller (or mouse or touch). With a controller, the left face button rubs out and the top one joins.
+    /// </summary>
     private void ShowJoinCode(Action back, Action menuBack)
     {
         var panel = NewScreen("Join with Code", true);
-        var column = Column(panel, "JOIN WITH CODE");
-        var hint = NewText("Hint", column, 28, TextAlignmentOptions.Center);
-        hint.text = "Type the code your friend sees in their lobby.";
+        var column = CompactColumn(panel, "JOIN WITH CODE");
+        var device = InputGlyphs.Current;
+        bool pad = device != DeviceFamily.Keyboard && device != DeviceFamily.Touch;
+        var hint = NewText("Hint", column, 26, TextAlignmentOptions.Center);
+        hint.text = pad
+            ? $"Pick the code your friend sees in their lobby.\n{ButtonGlyphs.Erase(device)}: delete      {ButtonGlyphs.Retry(device)}: join"
+            : "Type the code your friend sees in their lobby.";
         hint.color = new Color(1f, 1f, 1f, 0.75f);
-        Size(hint, 780f, 60f);
+        Size(hint, 780f, pad ? 76f : 44f);
         var field = AddInputField(column, "ABC123");
-        var join = AddButton(column, "Join", () =>
+        Action join = () =>
         {
-            if (OnlineFrenzy.CleanCode(field.text) == null) { field.text = string.Empty; return; }
+            if (OnlineFrenzy.CleanCode(field.text) == null) { Shake(field.transform); return; }
             Connect(() => OnlineFrenzy.GetOrCreate().Join(field.text), menuBack);
-        });
-        field.onSubmit.AddListener(_ => join.onClick.Invoke());
+        };
+        Action erase = () => { if (field.text.Length > 0) field.text = field.text.Substring(0, field.text.Length - 1); };
+        var firstKey = CodeKeys(column, c => { if (field.text.Length < field.characterLimit) field.text += c; }, erase);
+        AddButton(column, "Join", join);
+        field.onSubmit.AddListener(_ => join());
         AddButton(column, "Back", back);
-        Open(panel, back, field);
+        var shortcuts = panel.gameObject.AddComponent<PadShortcuts>();
+        shortcuts.Erase = erase;
+        shortcuts.Submit = join;
+        shortcuts.Typing = () => field.isFocused; // a keyboard typing in the box uses its own keys
+        Open(panel, back, pad ? firstKey : field);
+    }
+
+    /// <summary>On-screen keys for a join code: digits, then letters in keyboard order, and delete. Returns the first key.</summary>
+    private static Selectable CodeKeys(RectTransform column, Action<char> type, Action erase)
+    {
+        string[] rows = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" };
+        var grid = NewChild("Keys", column);
+        var element = grid.gameObject.AddComponent<LayoutElement>();
+        element.preferredWidth = 760f;
+        element.preferredHeight = rows.Length * 70f;
+        Selectable first = null;
+        for (int r = 0; r < rows.Length; r++)
+        {
+            string row = rows[r];
+            int count = row.Length + (r == rows.Length - 1 ? 2 : 0); // the last row ends with a wide delete key
+            float x0 = -(count * 72f) / 2f + 36f;
+            for (int i = 0; i < row.Length; i++)
+            {
+                char c = row[i];
+                var key = KeyButton(grid, c.ToString(), new Vector2(x0 + i * 72f, (rows.Length / 2f - r - 0.5f) * 70f), 64f, () => type(c));
+                if (first == null) first = key;
+            }
+            if (r == rows.Length - 1)
+                KeyButton(grid, "DEL", new Vector2(x0 + (row.Length + 0.5f) * 72f, (rows.Length / 2f - r - 0.5f) * 70f), 136f, erase);
+        }
+        return first;
+    }
+
+    private static Button KeyButton(RectTransform parent, string label, Vector2 position, float width, Action onClick)
+    {
+        var image = NewImage(label, parent, Color.white);
+        image.sprite = ProceduralSprites.RoundedRect;
+        image.type = Image.Type.Sliced;
+        image.raycastTarget = true;
+        Anchor(image.rectTransform, new Vector2(0.5f, 0.5f), position, new Vector2(width, 62f));
+        var button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.colors = Colors();
+        button.onClick.AddListener(() => { Click(); onClick(); });
+        var text = NewText("Label", image.rectTransform, 32, TextAlignmentOptions.Center);
+        Stretch(text.rectTransform);
+        text.text = label;
+        return button;
+    }
+
+    private void Shake(Transform target) => StartCoroutine(ShakeRoutine(target));
+
+    private static System.Collections.IEnumerator ShakeRoutine(Transform target)
+    {
+        var rt = (RectTransform)target;
+        Vector2 start = rt.anchoredPosition;
+        for (float t = 0f; t < 0.3f && rt != null; t += Time.unscaledDeltaTime)
+        {
+            rt.anchoredPosition = start + new Vector2(Mathf.Sin(t * 60f) * 12f * (1f - t / 0.3f), 0f);
+            yield return null;
+        }
+        if (rt != null) rt.anchoredPosition = start;
+    }
+
+    /// <summary>Controller shortcuts on the code screen: the left face button rubs out, the top one joins.</summary>
+    private sealed class PadShortcuts : MonoBehaviour
+    {
+        public Action Erase, Submit;
+        public Func<bool> Typing;
+
+        private void Update()
+        {
+            var pad = Gamepad.current;
+            if (pad == null || (Typing != null && Typing())) return;
+            if (pad.buttonWest.wasPressedThisFrame) { Click(); Erase?.Invoke(); }
+            else if (pad.buttonNorth.wasPressedThisFrame) { Click(); Submit?.Invoke(); }
+        }
     }
 
     /// <summary>The lobby: the code to share (Host Game), who's in, and Start for the host.</summary>
@@ -456,7 +543,7 @@ public class FrontEnd : MonoBehaviour
         {
             if (names.Length > 0) names.Append('\n');
             string name = PlayerNames.Sanitize(p.Name); // someone else's text: plain letters only, no tags
-            names.Append(p.Id == online.LocalId ? $"<color=#FFD133>{name}</color>" : name);
+            names.Append(online.IsMe(p) ? $"<color=#FFD133>{name}</color>" : p.Waiting ? $"<color=#FFFFFF77>{name} (reconnecting)</color>" : name);
         }
         if (names.Length == 0) names.Append("<color=#FFFFFF88>Joining...</color>");
         list.text = names.ToString();
@@ -464,7 +551,14 @@ public class FrontEnd : MonoBehaviour
 
         Action leave = () => { _ = online.Leave(); ShowOnlineMenu(back); };
         Selectable first;
-        if (online.IsHost)
+        if (online.Migrating)
+        {
+            var wait = NewText("Wait", column, 28, TextAlignmentOptions.Center);
+            wait.text = "<color=#FFD133>The host left. Switching to a new host...</color>";
+            Size(wait, 760f, 50f);
+            first = null;
+        }
+        else if (online.IsHost)
         {
             bool enough = online.Players.Count >= 2;
             var start = AddButton(column, enough ? "Start" : "Start (needs 2 players)", online.StartMatch);

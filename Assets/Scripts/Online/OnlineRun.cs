@@ -22,6 +22,7 @@ public sealed class OnlineRun : MonoBehaviour
     private int lastCountdown = -1;
     private float nextPose;
     private bool flipping;
+    private bool wasMigrating;
     private float flippingUntil;
     private readonly List<(int thing, float at)> respawns = new List<(int, float)>();
 
@@ -64,7 +65,13 @@ public sealed class OnlineRun : MonoBehaviour
     private void OnChanged()
     {
         if (online == null || game == null) return;
-        game.Hud.SetLeaderboard(online.Players, online.LocalId);
+        if (!ended) game.Hud.SetLeaderboard(online.Players, online.MyKey);
+        if (online.Migrating != wasMigrating)
+        {
+            wasMigrating = online.Migrating;
+            if (wasMigrating) game.Hud.ShowHint("The host left. Switching to a new host...", OnlineRules.MigrationWaitSeconds);
+            else game.Hud.ShowHint("New host. Carry on!", 2f);
+        }
         if (online.Phase == OnlinePhase.Results) ShowResults();
     }
 
@@ -187,13 +194,13 @@ public sealed class OnlineRun : MonoBehaviour
         game.Hud.SetLeaderboard(null, 0);
         game.EndOnlineRun();
         if (online.Phase == OnlinePhase.Results) ShowResults();
-        else game.Hud.ShowOnlineResult(online.Players, online.LocalId, "Adding up the scores...");
+        else game.Hud.ShowOnlineResult(online.Players, online.MyKey, "Adding up the scores...");
     }
 
     private void ShowResults()
     {
         if (!ended) { ended = true; game.Hud.SetLeaderboard(null, 0); game.EndOnlineRun(); }
-        game.Hud.ShowOnlineResult(online.Players, online.LocalId, online.IsHost ? "Play again, or back to the lobby to let others join." : "Waiting for the host...");
+        game.Hud.ShowOnlineResult(online.Players, online.MyKey, online.IsHost ? "Play again, or back to the lobby to let others join." : "Waiting for the host...");
         ShowResultButtons();
     }
 

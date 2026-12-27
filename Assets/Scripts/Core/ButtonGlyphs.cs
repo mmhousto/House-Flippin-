@@ -100,5 +100,19 @@ namespace HouseFlippin.Core
                 default: return "Right button";
             }
         }
+
+        /// <summary>Typing with a controller: the left face button rubs out the last character.</summary>
+        public static string Erase(DeviceFamily device)
+        {
+            switch (device)
+            {
+                case DeviceFamily.Keyboard: return "Backspace";
+                case DeviceFamily.Touch: return "DEL";
+                case DeviceFamily.Xbox: return "X";
+                case DeviceFamily.PlayStation: return "Square";
+                case DeviceFamily.Switch: return "Y";
+                default: return "Left button";
+            }
+        }
     }
 }

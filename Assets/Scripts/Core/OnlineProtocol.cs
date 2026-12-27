@@ -39,6 +39,8 @@ namespace HouseFlippin.Core
         public uint TownChecksum;
         public string Name;
         public string Character;
+        /// <summary><see cref="OnlineRules.SecretBytes"/> random bytes: the player's proof of who they are after a host change.</summary>
+        public byte[] Secret;
     }
 
     /// <summary>A flip: which thing, and how (so other screens can throw it the same way).</summary>
@@ -119,6 +121,8 @@ namespace HouseFlippin.Core
             w.Write(m.TownChecksum);
             WriteString(w, PlayerNames.Sanitize(m.Name));
             WriteString(w, PlayerNames.SanitizeCharacterId(m.Character));
+            var secret = m.Secret != null && m.Secret.Length == OnlineRules.SecretBytes ? m.Secret : new byte[OnlineRules.SecretBytes];
+            w.Write(secret);
         });
 
         public static byte[] Ready() => Write(OnlineMessage.Ready, null);
@@ -180,8 +184,9 @@ namespace HouseFlippin.Core
                 w.Write(p.Score);
                 w.Write(p.Flips);
                 w.Write((ushort)OnlinePlayer.Clamp(p.Level, 1, OnlineRules.MaxLevel));
-                w.Write(p.Ready);
+                w.Write((byte)((p.Ready ? 1 : 0) | (p.Waiting ? 2 : 0)));
                 w.Write((byte)Math.Min(255, p.JoinOrder));
+                w.Write(p.Key);
             }
         });
 
@@ -243,7 +248,15 @@ namespace HouseFlippin.Core
             TownChecksum = r.ReadUInt32(),
             Name = PlayerNames.Sanitize(ReadString(r)),
             Character = PlayerNames.SanitizeCharacterId(ReadString(r)),
+            Secret = ReadExactly(r, OnlineRules.SecretBytes),
         }, out m);
+
+        private static byte[] ReadExactly(BinaryReader r, int n)
+        {
+            var bytes = r.ReadBytes(n);
+            if (bytes.Length != n) throw new EndOfStreamException();
+            return bytes;
+        }
 
         public static bool TryReadReady(byte[] data) => TryRead(data, OnlineMessage.Ready, r => true, out _);
 
@@ -321,9 +334,11 @@ namespace HouseFlippin.Core
                 long score = r.ReadInt64();
                 int flips = r.ReadInt32();
                 int level = r.ReadUInt16();
-                bool ready = r.ReadBoolean();
+                byte flags = r.ReadByte();
+                if (flags > 3) throw new InvalidDataException();
                 int order = r.ReadByte();
-                msg.Players.Add(OnlinePlayer.FromRoster(id, name, character, score, flips, level, ready, order));
+                ulong key = r.ReadUInt64();
+                msg.Players.Add(OnlinePlayer.FromRoster(id, name, character, score, flips, level, (flags & 1) != 0, order, key, (flags & 2) != 0));
             }
             return msg;
         }, out m);

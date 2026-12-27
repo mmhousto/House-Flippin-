@@ -97,7 +97,8 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 - [ ] **Performance:** a steady 60 fps on an older iPhone and a low-end PC. Profile physics when large houses break apart.
 - [x] **Replayability:** stars per story stage (and a Stages screen to replay them), twists unlocked by stars (Low Gravity, Speedy, Bouncy, Mega Flips, Giant), Frenzy (start at Level 4, buildings come back) and a Daily Challenge with a streak and a daily leaderboard. Still to balance in play.
 - [x] **Online Frenzy** (v0.3): up to 4 players on Unity Multiplayer Services (Sessions over Relay) and Netcode for GameObjects, with the host deciding scores. Quick Match, Host with a code, Join with a code, a live leaderboard during the match and final standings. See [NETWORKING.md](NETWORKING.md). Still to do: turn on Relay and Lobby in the Unity Cloud dashboard, test in Multiplayer Play Mode, and update the privacy answers.
-- [ ] **Online, later:** join mid-round, next round after a countdown, flip other players to stun them, host migration.
+- [x] **Online:** join mid-match, host migration (the match carries on with a new host), controller entry for join codes.
+- [ ] **Online, later:** next round after a countdown, flip other players to stun them.
 - [x] **Builds:** Windows and Linux build jobs in CI with GameCI `unity-builder`, attached to tagged releases (`.github/workflows/release.yml`).
 - [ ] **Wider playtest:** a TestFlight beta.
 
