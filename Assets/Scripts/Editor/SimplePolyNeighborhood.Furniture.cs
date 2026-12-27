@@ -7,17 +7,41 @@ using UnityEngine;
 
 /// <summary>
 /// House Flippin ▸ Furnish Starting House (Kenney Furniture).
-/// Puts flippable furniture from the Kenney Furniture Kit (CC0) on the floor round the dollhouses in the
-/// starting house: tables (for Table Flippin'), chairs, a bed, a sofa and small things. Every piece is a
-/// street prop (house number -1), light enough to flip at level 1, and sized to the player.
-/// Run it again to put the furniture back in new spots: it replaces what it placed before.
+/// Furnishes the starting house room by room with the Kenney Furniture Kit (CC0), from
+/// <see cref="FurnitureCatalog"/>: a dining room where the player starts (Room 4), a living room to the
+/// right of the entry hall (Room 1) and a bedroom upstairs (Room 5). Each room is found by its camera
+/// zone. Pieces are sized to the room's real ceiling height, stand on clear floor inside the room,
+/// back onto a wall facing in (or sit round the table, or in front of the sofa), and keep clear of the
+/// player's start and the dollhouses. Every piece is a light flippable prop (house number -1).
+/// Run it again to redo it: it replaces what it placed before.
 /// </summary>
 public static partial class SimplePolyNeighborhood
 {
     private const string FurnitureRoot = "Assets/Kenney-furniture-FBX format/";
     private const string FurnitureGroupName = "==== FURNITURE ====";
 
-    private const float KidHeight = 1.4f;
+    /// <summary>
+    /// The way a Kenney model faces, in its own space. If the sofas and beds end up facing the wall,
+    /// change this to Vector3.forward and run the tool again.
+    /// </summary>
+    private static readonly Vector3 KenneyFront = Vector3.back;
+
+    /// <summary>Space kept clear round the player's start and each dollhouse, in metres.</summary>
+    private const float KeepClear = 0.9f;
+    private const float WallGap = 0.05f;
+
+    private sealed class Room
+    {
+        public FurnitureRoom Kind;
+        public string ZoneName;
+        public Rect Floor;      // inside of the room on the floor (x, z), a little in from the walls
+        public float FloorY;
+        public float Height;
+        public float Scale;
+        public Transform Group;
+        public readonly List<GameObject> Placed = new List<GameObject>();
+        public GameObject Table, Sofa;
+    }
 
     [MenuItem("House Flippin/Furnish Starting House (Kenney Furniture)")]
     public static void FurnishStartingHouse()
@@ -28,134 +52,324 @@ public static partial class SimplePolyNeighborhood
             return;
         }
         var player = GameObject.FindGameObjectWithTag("Player");
-        var dollhouses = Object.FindObjectsByType<Flippable>(FindObjectsInactive.Exclude).Where(f => f.houseNumber == 0).ToList();
-        if (player == null || dollhouses.Count == 0)
+        if (player == null)
         {
-            EditorUtility.DisplayDialog("House Flippin'", "Open GameScene first. It needs the Player and the level 1 dollhouses (house number 0).", "OK");
+            EditorUtility.DisplayDialog("House Flippin'", "Open GameScene first. It needs the object tagged Player.", "OK");
             return;
         }
 
         Undo.IncrementCurrentGroup();
-        int group = Undo.GetCurrentGroup();
+        int undoGroup = Undo.GetCurrentGroup();
         Undo.SetCurrentGroupName("Furnish Starting House");
 
         var old = GameObject.Find(FurnitureGroupName);
         if (old != null) Undo.DestroyObjectImmediate(old);
-
-        // Where: the floor the dollhouses stand on, round the middle of them.
-        var dollBounds = dollhouses.Select(d => RendererBounds(d.gameObject)).ToList();
-        var middle = dollBounds.Aggregate(Vector3.zero, (sum, b) => sum + b.center) / dollBounds.Count;
-        float floorY = dollBounds.Min(b => b.min.y);
-        var room = dollhouses[0].transform.parent;
-
-        // How big: real furniture sizes for a kid as tall as the player.
-        var controller = player.GetComponent<CharacterController>();
-        float playerHeight = controller != null ? controller.height * Mathf.Abs(player.transform.lossyScale.y) : 1.8f;
-        float sizeScale = playerHeight / KidHeight;
-
-        var group0 = new GameObject(FurnitureGroupName);
-        Undo.RegisterCreatedObjectUndo(group0, "Create furniture");
-        if (room != null) group0.transform.SetParent(room, true);
-
-        var pivotTemplate = FindPivotTemplate();
-        var placed = new List<string>();
-        var skipped = new List<string>();
-        var rng = new System.Random(20261227);
         Physics.SyncTransforms();
 
-        foreach (var (model, height, mass) in FurnitureCatalog.Pieces)
+        var root = new GameObject(FurnitureGroupName);
+        Undo.RegisterCreatedObjectUndo(root, "Create furniture");
+
+        var report = new StringBuilder();
+        var keepClear = new List<Vector3> { player.transform.position };
+        keepClear.AddRange(Object.FindObjectsByType<Flippable>(FindObjectsInactive.Exclude)
+            .Where(f => f.houseNumber == 0).Select(f => RendererBounds(f.gameObject).center));
+
+        var zones = Object.FindObjectsByType<CameraZone>(FindObjectsInactive.Include);
+        var rooms = new Dictionary<FurnitureRoom, Room>();
+        foreach (FurnitureRoom kind in System.Enum.GetValues(typeof(FurnitureRoom)))
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FurnitureRoot + model + ".fbx");
-            if (prefab == null) { skipped.Add(model + " (no model)"); continue; }
-            float scale = ScaleToHeight(prefab, height * sizeScale);
-            if (scale <= 0f) { skipped.Add(model + " (empty model)"); continue; }
-
-            float yaw = rng.Next(4) * 90f;
-            var go = NewFlippable(model, group0.transform, prefab, new Vector3(middle.x, floorY, middle.z), yaw, scale, mass,
-                Flippable.PropNumber, player.transform, pivotTemplate);
-            go.GetComponent<Flippable>().flipCooldownSeconds = 3f;
-
-            if (TryFindSpot(go, middle, floorY, playerHeight, rng, out var spot))
-            {
-                go.transform.position += spot - new Vector3(middle.x, floorY, middle.z);
-                Physics.SyncTransforms();
-                placed.Add(model);
-            }
-            else
-            {
-                Undo.DestroyObjectImmediate(go);
-                skipped.Add(model + " (no room)");
-            }
+            string name = FurnitureCatalog.ZoneName(kind);
+            var zone = zones.FirstOrDefault(z => z.name == name);
+            if (zone == null) { report.AppendLine($"• {kind}: no camera room called \"{name}\", so it's left empty."); continue; }
+            var room = MeasureRoom(kind, zone, root.transform);
+            if (room == null) { report.AppendLine($"• {kind} ({name}): couldn't find its floor, so it's left empty."); continue; }
+            rooms[kind] = room;
         }
 
-        Undo.CollapseUndoOperations(group);
+        var pivotTemplate = FindPivotTemplate();
+        var skipped = new List<string>();
+        foreach (var piece in FurnitureCatalog.Pieces)
+        {
+            if (!rooms.TryGetValue(piece.Room, out var room)) continue;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FurnitureRoot + piece.Model + ".fbx");
+            if (prefab == null) { skipped.Add(piece.Model + " (no model)"); continue; }
+            float scale = ScaleFor(prefab, piece) * room.Scale;
+            if (scale <= 0f) { skipped.Add(piece.Model + " (empty model)"); continue; }
+
+            var go = PlacePiece(piece, prefab, scale, room, keepClear, player.transform, pivotTemplate);
+            if (go == null) { skipped.Add($"{piece.Model} ({piece.Room}: no room)"); continue; }
+            room.Placed.Add(go);
+            if (piece.Spot == FurnitureSpot.Middle && room.Table == null && FlipKinds.Of(piece.Model, Flippable.PropNumber).HasFlag(FlipKind.Table)) room.Table = go;
+            if (piece.Model.StartsWith("loungeSofa")) room.Sofa = go;
+            Physics.SyncTransforms();
+        }
+
+        Undo.CollapseUndoOperations(undoGroup);
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(player.scene);
-        var report = new StringBuilder();
-        report.AppendLine($"Placed {placed.Count} pieces of furniture round the dollhouses: {string.Join(", ", placed)}.");
-        report.AppendLine($"Tables: {placed.Count(p => FlipKinds.Of(p, Flippable.PropNumber) == FlipKind.Table)} (Table Flippin' needs at least one).");
+
+        foreach (var room in rooms.Values)
+            report.AppendLine($"• {room.Kind} ({room.ZoneName}, ceiling {room.Height:0.0} m, sizes x{room.Scale:0.00}): " +
+                              (room.Placed.Count > 0 ? string.Join(", ", room.Placed.Select(p => p.name)) : "nothing fitted"));
         if (skipped.Count > 0) report.AppendLine("Left out: " + string.Join(", ", skipped) + ".");
-        report.AppendLine("\nCheck them in the Scene view, move any that look wrong, then save the scene.");
+        report.AppendLine("\nCheck each room in the Scene view, nudge anything that looks off, then save the scene. " +
+                          "If the sofa and bed face the wall, flip KenneyFront in SimplePolyNeighborhood.Furniture.cs and run it again.");
         Debug.Log(report.ToString());
         EditorUtility.DisplayDialog("Furnish Starting House", report.ToString(), "OK");
     }
 
-    /// <summary>The scale that makes the model this tall, measured from a throwaway copy.</summary>
-    private static float ScaleToHeight(GameObject prefab, float height)
+    // ---------- The rooms ----------
+
+    /// <summary>The room's floor from its camera zone: the box on the ground, the floor height under the middle, the ceiling above.</summary>
+    private static Room MeasureRoom(FurnitureRoom kind, CameraZone zone, Transform root)
+    {
+        var t = zone.transform;
+        var half = zone.size * 0.5f;
+        var min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+        var max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+        for (int i = 0; i < 8; i++)
+        {
+            var local = zone.center + new Vector3((i & 1) == 0 ? -half.x : half.x, (i & 2) == 0 ? -half.y : half.y, (i & 4) == 0 ? -half.z : half.z);
+            var w = t.TransformPoint(local);
+            min = Vector3.Min(min, w);
+            max = Vector3.Max(max, w);
+        }
+        var middle = (min + max) * 0.5f;
+
+        // The floor: the first fixed thing straight down from the middle of the box.
+        if (!FixedHit(new Vector3(middle.x, max.y, middle.z), Vector3.down, max.y - min.y + 1f, out var floor)) return null;
+        // The ceiling: straight up from the floor (or the top of the box if there's none).
+        float ceiling = FixedHit(floor.point + Vector3.up * 0.05f, Vector3.up, 6f, out var up) ? up.point.y : max.y;
+        float height = Mathf.Max(1f, ceiling - floor.point.y);
+
+        // The walls: out from the middle at knee height, so a zone drawn past a wall doesn't put furniture in it.
+        var knee = floor.point + Vector3.up * 0.4f;
+        float WallAt(Vector3 dir, float zoneEdge, bool positive)
+        {
+            if (!FixedHit(knee, dir, 12f, out var wall)) return zoneEdge; // an open doorway: the zone's edge will do
+            float hitAt = positive ? Vector3.Dot(wall.point, dir) : -Vector3.Dot(wall.point, dir);
+            return positive ? Mathf.Min(zoneEdge, hitAt) : Mathf.Max(zoneEdge, hitAt);
+        }
+        float xMax = WallAt(Vector3.right, max.x, true), xMin = WallAt(Vector3.left, min.x, false);
+        float zMax = WallAt(Vector3.forward, max.z, true), zMin = WallAt(Vector3.back, min.z, false);
+
+        var group = new GameObject(kind + " furniture");
+        Undo.RegisterCreatedObjectUndo(group, "Create furniture");
+        group.transform.SetParent(root, false);
+
+        return new Room
+        {
+            Kind = kind,
+            ZoneName = zone.name,
+            Floor = Rect.MinMaxRect(xMin, zMin, xMax, zMax),
+            FloorY = floor.point.y,
+            Height = height,
+            Scale = Mathf.Clamp(height / FurnitureCatalog.RoomHeight, 0.6f, 1.3f),
+            Group = group.transform,
+        };
+    }
+
+    /// <summary>A raycast that ignores triggers, flippables and the player: walls, floors and ceilings only.</summary>
+    private static bool FixedHit(Vector3 from, Vector3 dir, float distance, out RaycastHit hit)
+    {
+        var hits = Physics.RaycastAll(from, dir, distance, ~0, QueryTriggerInteraction.Ignore);
+        foreach (var h in hits.OrderBy(h => h.distance))
+        {
+            if (h.collider.GetComponentInParent<Flippable>() != null || h.collider.GetComponentInParent<CharacterController>() != null) continue;
+            hit = h;
+            return true;
+        }
+        hit = default;
+        return false;
+    }
+
+    // ---------- Sizes ----------
+
+    /// <summary>The scale that gives the model its real size (height, or longest side on the floor), measured from a throwaway copy.</summary>
+    private static float ScaleFor(GameObject prefab, FurniturePiece piece)
     {
         var probe = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         try
         {
             probe.transform.localScale = Vector3.one;
             var b = RendererBounds(probe);
-            return b.size.y > 0.0001f ? height / b.size.y : 0f;
+            float measured = piece.ByLength ? Mathf.Max(b.size.x, b.size.z) : b.size.y;
+            return measured > 0.0001f ? piece.Size / measured : 0f;
         }
         finally { Object.DestroyImmediate(probe); }
     }
 
-    /// <summary>
-    /// A clear patch of the same floor, in the same room as the dollhouses: floor under it, nothing in the way
-    /// (walls, the dollhouses, furniture already placed), and a clear line back to the middle so it isn't
-    /// through a wall in the next room.
-    /// </summary>
-    private static bool TryFindSpot(GameObject piece, Vector3 middle, float floorY, float playerHeight, System.Random rng, out Vector3 spot)
+    // ---------- Placing ----------
+
+    private struct Candidate
     {
-        spot = default;
-        var own = piece.GetComponentsInChildren<Collider>();
+        public Vector3 Point;   // middle of the footprint, on the floor
+        public float Yaw;
+        public float Score;     // lower is better
+    }
+
+    private static GameObject PlacePiece(FurniturePiece piece, GameObject prefab, float scale, Room room,
+        List<Vector3> keepClear, Transform player, Transform pivotTemplate)
+    {
+        var candidates = new List<Candidate>();
+        var floorMiddle = new Vector3(room.Floor.center.x, room.FloorY, room.Floor.center.y);
+
+        // A copy to measure and test with, turned to each yaw in turn.
+        var go = NewFlippable(piece.Model, room.Group, prefab, floorMiddle, 0f, scale, piece.Mass, Flippable.PropNumber, player, pivotTemplate);
+        go.GetComponent<Flippable>().flipCooldownSeconds = 3f;
+        var own = go.GetComponentsInChildren<Collider>();
+
+        switch (piece.Spot)
+        {
+            case FurnitureSpot.Wall:
+                foreach (var yaw in new[] { 0f, 90f, 180f, 270f }) AddWallCandidates(go, yaw, room, candidates);
+                break;
+            case FurnitureSpot.Middle:
+                AddMiddleCandidates(go, room, candidates);
+                break;
+            case FurnitureSpot.AtTable:
+                if (room.Table != null) AddAroundCandidates(go, room.Table, room, candidates, facing: true);
+                if (candidates.Count == 0) AddMiddleCandidates(go, room, candidates);
+                break;
+            case FurnitureSpot.BeforeSofa:
+                if (room.Sofa != null) AddInFrontCandidates(go, room.Sofa, candidates);
+                if (candidates.Count == 0) AddMiddleCandidates(go, room, candidates);
+                break;
+        }
+
+        // Spread out: prefer spots away from what's already in the room.
+        foreach (var c in candidates.OrderBy(c => c.Score - 0.15f * NearestPlaced(c.Point, room)))
+        {
+            Pose(go, c.Yaw, c.Point);
+            if (Fits(go, own, room, keepClear)) return go;
+        }
+        Undo.DestroyObjectImmediate(go);
+        return null;
+    }
+
+    /// <summary>Turns the piece and moves its footprint's middle onto the point, standing on the floor.</summary>
+    private static void Pose(GameObject go, float yaw, Vector3 point)
+    {
+        // Turn so the model's front points along yaw.
+        float frontYaw = Mathf.Atan2(KenneyFront.x, KenneyFront.z) * Mathf.Rad2Deg;
+        go.transform.rotation = Quaternion.Euler(0f, yaw - frontYaw, 0f);
+        Physics.SyncTransforms();
+        var b = RendererBounds(go);
+        go.transform.position += new Vector3(point.x - b.center.x, point.y - b.min.y, point.z - b.center.z);
+        Physics.SyncTransforms();
+    }
+
+    private static Vector3 FootprintAt(GameObject go, float yaw)
+    {
+        Pose(go, yaw, go.transform.position);
+        return RendererBounds(go).size;
+    }
+
+    /// <summary>Spots along each wall, back to the wall, facing into the room.</summary>
+    private static void AddWallCandidates(GameObject go, float yaw, Room room, List<Candidate> list)
+    {
+        var size = FootprintAt(go, yaw);
+        var r = room.Floor;
+        var face = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward; // facing into the room
+        // Which wall faces that way: the piece's back is on the opposite side.
+        float hx = size.x * 0.5f + WallGap, hz = size.z * 0.5f + WallGap;
+        const float step = 0.25f;
+        if (face.z > 0.5f) for (float x = r.xMin + hx; x <= r.xMax - hx; x += step) list.Add(new Candidate { Point = new Vector3(x, room.FloorY, r.yMin + hz), Yaw = yaw, Score = 0f });
+        else if (face.z < -0.5f) for (float x = r.xMin + hx; x <= r.xMax - hx; x += step) list.Add(new Candidate { Point = new Vector3(x, room.FloorY, r.yMax - hz), Yaw = yaw, Score = 0f });
+        else if (face.x > 0.5f) for (float z = r.yMin + hz; z <= r.yMax - hz; z += step) list.Add(new Candidate { Point = new Vector3(r.xMin + hx, room.FloorY, z), Yaw = yaw, Score = 0f });
+        else for (float z = r.yMin + hz; z <= r.yMax - hz; z += step) list.Add(new Candidate { Point = new Vector3(r.xMax - hx, room.FloorY, z), Yaw = yaw, Score = 0f });
+    }
+
+    /// <summary>Spots out on the floor, the middle of the room first, its long side along the room's.</summary>
+    private static void AddMiddleCandidates(GameObject go, Room room, List<Candidate> list)
+    {
+        var r = room.Floor;
+        float along = r.width >= r.height ? 90f : 0f; // a long side along the room's long side
+        foreach (var yaw in new[] { along, along + 90f })
+        {
+            var size = FootprintAt(go, yaw);
+            float hx = size.x * 0.5f + WallGap, hz = size.z * 0.5f + WallGap;
+            for (float x = r.xMin + hx; x <= r.xMax - hx; x += 0.2f)
+                for (float z = r.yMin + hz; z <= r.yMax - hz; z += 0.2f)
+                {
+                    var p = new Vector3(x, room.FloorY, z);
+                    list.Add(new Candidate { Point = p, Yaw = yaw, Score = Vector2.Distance(new Vector2(x, z), r.center) + (yaw == along ? 0f : 0.3f) });
+                }
+        }
+    }
+
+    /// <summary>Round a table, one on each side, facing it.</summary>
+    private static void AddAroundCandidates(GameObject go, GameObject table, Room room, List<Candidate> list, bool facing)
+    {
+        var tb = RendererBounds(table);
+        foreach (var yaw in new[] { 0f, 90f, 180f, 270f })
+        {
+            var size = FootprintAt(go, yaw);
+            var face = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            // Facing the table: the chair is on the side the face points away from.
+            float dx = -face.x * (tb.extents.x + size.x * 0.5f + 0.05f);
+            float dz = -face.z * (tb.extents.z + size.z * 0.5f + 0.05f);
+            var p = new Vector3(tb.center.x + dx, room.FloorY, tb.center.z + dz);
+            list.Add(new Candidate { Point = p, Yaw = yaw, Score = -1f });
+        }
+    }
+
+    /// <summary>In front of the sofa, a little out from it.</summary>
+    private static void AddInFrontCandidates(GameObject go, GameObject sofa, List<Candidate> list)
+    {
+        var sb = RendererBounds(sofa);
+        var face = Vector3.ProjectOnPlane(sofa.transform.rotation * KenneyFront, Vector3.up).normalized;
+        float yaw = Mathf.Round(Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg / 90f) * 90f;
+        var size = FootprintAt(go, yaw);
+        float depthSofa = Mathf.Abs(face.x) > 0.5f ? sb.extents.x : sb.extents.z;
+        float depthTable = Mathf.Abs(face.x) > 0.5f ? size.x * 0.5f : size.z * 0.5f;
+        for (float gap = 0.35f; gap <= 0.8f; gap += 0.15f)
+        {
+            var p = sb.center + face * (depthSofa + gap + depthTable);
+            list.Add(new Candidate { Point = new Vector3(p.x, sb.min.y, p.z), Yaw = yaw, Score = -1f + gap });
+        }
+    }
+
+    private static float NearestPlaced(Vector3 point, Room room)
+    {
+        float best = 3f; // past this it makes no difference
+        foreach (var p in room.Placed)
+        {
+            if (p == null) continue;
+            var c = p.transform.position;
+            best = Mathf.Min(best, Vector2.Distance(new Vector2(point.x, point.z), new Vector2(c.x, c.z)));
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// Inside the room, with floor under every corner (not over the stairwell), nothing in the way
+    /// (walls, other furniture, the dollhouses) and clear of the player's start.
+    /// </summary>
+    private static bool Fits(GameObject go, Collider[] own, Room room, List<Vector3> keepClear)
+    {
+        var b = RendererBounds(go);
+        if (b.min.x < room.Floor.xMin - 0.01f || b.max.x > room.Floor.xMax + 0.01f ||
+            b.min.z < room.Floor.yMin - 0.01f || b.max.z > room.Floor.yMax + 0.01f) return false;
+        if (b.size.y > room.Height - 0.1f) return false;
+
+        foreach (var k in keepClear)
+        {
+            var nearest = b.ClosestPoint(new Vector3(k.x, b.center.y, k.z));
+            if (Vector2.Distance(new Vector2(nearest.x, nearest.z), new Vector2(k.x, k.z)) < KeepClear) return false;
+        }
+
         foreach (var c in own) c.enabled = false; // don't find itself
         try
         {
-            var size = RendererBounds(piece).size;
-            var half = new Vector3(size.x * 0.5f + 0.1f, size.y * 0.5f, size.z * 0.5f + 0.1f);
-            var origin = new Vector3(middle.x, floorY + Mathf.Min(0.5f, playerHeight * 0.3f), middle.z);
-            float start = (float)rng.NextDouble() * 360f;
-            for (float radius = 1.2f; radius <= 6f; radius += 0.4f)
+            for (int i = 0; i < 5; i++)
             {
-                for (int step = 0; step < 16; step++)
-                {
-                    float angle = (start + step * 22.5f) * Mathf.Deg2Rad;
-                    var p = new Vector3(middle.x + Mathf.Cos(angle) * radius, floorY, middle.z + Mathf.Sin(angle) * radius);
-
-                    // Floor right under it, at the dollhouses' floor height.
-                    if (!Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out var hit, 0.6f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                    if (Mathf.Abs(hit.point.y - floorY) > 0.1f) continue;
-
-                    // Nothing in the way of the piece (lifted a little off the floor so the floor itself doesn't count).
-                    var centre = p + Vector3.up * (half.y + 0.05f);
-                    if (Physics.CheckBox(centre, half - new Vector3(0f, 0.04f, 0f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)) continue;
-
-                    // Same room: a clear line from the middle of the dollhouses.
-                    var target = new Vector3(p.x, origin.y, p.z);
-                    var toTarget = target - origin;
-                    // (the dollhouses and other flippables don't count: only walls and fixed things).
-                    bool walled = Physics.RaycastAll(origin, toTarget.normalized, toTarget.magnitude, ~0, QueryTriggerInteraction.Ignore)
-                        .Any(h => h.collider.GetComponentInParent<Flippable>() == null && h.collider.GetComponentInParent<CharacterController>() == null);
-                    if (walled) continue;
-
-                    spot = new Vector3(p.x, hit.point.y, p.z);
-                    return true;
-                }
+                var at = i == 4 ? b.center : new Vector3((i & 1) == 0 ? b.min.x + 0.05f : b.max.x - 0.05f, 0f, (i & 2) == 0 ? b.min.z + 0.05f : b.max.z - 0.05f);
+                if (!FixedHit(new Vector3(at.x, room.FloorY + 0.3f, at.z), Vector3.down, 0.6f, out var hit)) return false;
+                if (Mathf.Abs(hit.point.y - room.FloorY) > 0.08f) return false;
             }
-            return false;
+            var half = b.extents - new Vector3(0.02f, 0.04f, 0.02f);
+            var centre = b.center + Vector3.up * 0.05f;
+            return !Physics.CheckBox(centre, half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
         }
         finally { foreach (var c in own) if (c != null) c.enabled = true; }
     }

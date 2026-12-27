@@ -259,17 +259,23 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
   - The Achievements screen shows ten a page (arrows or LB / RB to turn).
   - **Check in play:** Skyline Sprint and Domino Effect are guesses at "hard but possible". Try a Time Attack run to the SkyScraper and a long combo in Frenzy, and lower `BigCombo` in `Achievements.cs` (or drop Skyline Sprint) if they turn out impossible.
 
-### Furniture in the starting house (Kenney Furniture Kit, CC0)
-- **House Flippin > Furnish Starting House (Kenney Furniture)** puts 16 pieces round the level 1 dollhouses: four tables, chairs, a desk, a bed, a sofa, a bookcase, a TV, a lamp, a plant, a box and a teddy bear.
-- Each is a flippable prop (house number -1), sized for a kid as tall as the player, and no heavier than a dollhouse (0.8), so it can be flipped at level 1 for a little XP.
-- It only uses clear floor in the dollhouses' room: floor under it, nothing in the way, and no wall between it and the dollhouses. Anything without room is left out and named in the report.
-- Run it again to redo it: it replaces what it placed before (under `==== FURNITURE ====`). Check the pieces in the Scene view, move any that look off, then save the scene.
-- **Check after import:** the kit's FBX colours come from its materials. If anything shows pink, set its materials to URP Lit (or use Render Pipeline Converter).
 - **How they're tracked:** they're worked out from lifetime stats in the save (total flips, best combo, highest level, houses ever flipped and so on), so an achievement can't be missed.
   - Earned ones are saved and kept through New Game.
   - An unlock shows a message on the HUD.
   - The main menu has an **Achievements** screen. Hidden ones show as "???" until earned.
 - **Save safety:** only known achievement IDs are read back from `save.json`, and the new stats are clamped like the rest of the save.
+
+### Furniture in the starting house (Kenney Furniture Kit, CC0)
+- **House Flippin > Furnish Starting House (Kenney Furniture)** furnishes the house room by room from `FurnitureCatalog` (`Core/FlipKinds.cs`), 19 pieces:
+  - **Dining room**, the starting room (camera room "Room 4"): a table in the middle with four chairs round it, and a plant.
+  - **Living room**, the room to the right of the entry hall ("Room 1"): a sofa with a coffee table in front of it, a TV cabinet and TV, a bookcase, a floor lamp and a side table.
+  - **Bedroom** upstairs ("Room 5 (upstairs)"): a bed and nightstand, a desk and desk chair, a box and a teddy bear.
+- **Sizes:** each piece has a real size (its height, or its length for beds, sofas, tables and the desk), scaled to the room's measured ceiling height. Change a size in `FurnitureCatalog` and run it again if something still looks too big or small.
+- **Where:** inside the room's walls (found from its camera room and by raycasts), on floor under every corner (so nothing hangs over the stairwell), with nothing in the way, and at least 0.9 m from the player's start and the dollhouses. Wall pieces stand with their back to a wall, facing in. Anything that doesn't fit is left out and named in the report.
+- **If the sofa, bed and TV face the wall,** change `KenneyFront` in `SimplePolyNeighborhood.Furniture.cs` to `Vector3.forward` and run it again. (I couldn't open the models to check which way they face.)
+- Every piece is a flippable prop (house number -1) no heavier than a dollhouse (0.8), so it can be flipped at level 1. They count for Tidy Your Room, and the tables for Table Flippin'.
+- Run it again to redo it: it replaces everything under `==== FURNITURE ====`. Check each room in the Scene view, nudge what looks off, then save the scene.
+- **Check after import:** if anything shows pink, set its materials to URP Lit (or use Render Pipeline Converter).
 
 ### Steam (App ID 5982460)
 `Assets/Scripts/Steam/` sends achievements and leaderboard scores to Steam and sells the paid kids as DLC. Steamworks.NET 2025.165 (SDK 1.65) is in the project, `SteamManager` has the App ID, and `HOUSEFLIPPIN_STEAM` is on for desktop builds (not iOS). The code compiles against Steamworks.NET; it hasn't been run against Steam yet.

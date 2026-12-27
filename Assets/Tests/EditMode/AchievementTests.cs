@@ -147,9 +147,13 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual(100, Pts("SUPERSTAR"));
             Assert.AreEqual(50, Pts("COMBO_15"));
             foreach (var id in new[] { "CAR", "TREES", "TABLE" }) Assert.LessOrEqual(Pts(id), 15, id + " is a quick one");
-            Assert.That(FurnitureCatalog.Pieces.Count(p => FlipKinds.Of(p.model, Flippable_Prop).HasFlag(FlipKind.Table)), Is.GreaterThan(0), "the house has a table");
+            Assert.That(FurnitureCatalog.Pieces.Count(p => FlipKinds.Of(p.Model, Flippable_Prop).HasFlag(FlipKind.Table)), Is.GreaterThan(0), "the house has a table");
             Assert.GreaterOrEqual(FurnitureCatalog.Pieces.Length, Achievements.FurnitureToFlip, "enough furniture for Tidy Your Room");
-            Assert.That(FurnitureCatalog.Pieces.All(p => p.mass <= 0.8f), "all flippable at level 1, like a dollhouse");
+            Assert.That(FurnitureCatalog.Pieces.All(p => p.Mass <= 0.8f), "all flippable at level 1, like a dollhouse");
+            foreach (FurnitureRoom room in System.Enum.GetValues(typeof(FurnitureRoom)))
+                Assert.That(FurnitureCatalog.Pieces.Any(p => p.Room == room), room + " gets furniture");
+            Assert.That(FurnitureCatalog.Pieces.Where(p => p.Spot == FurnitureSpot.AtTable).All(p => p.Room == FurnitureRoom.Dining), "chairs go round the dining table");
+            Assert.That(FurnitureCatalog.Pieces.All(p => FlipKinds.Of(p.Model, Flippable_Prop).HasFlag(FlipKind.Furniture)));
             Assert.AreEqual(100, Pts("TA_SKYSCRAPER"), "the hardest");
             Assert.IsTrue(Achievements.Find("PHOTO_FINISH").Hidden);
         }
@@ -254,13 +258,14 @@ namespace HouseFlippin.Core.Tests
         {
             Assert.AreEqual(FlipKind.Car, FlipKinds.Of("Vehicle_Taxi", Flippable_Prop));
             Assert.AreEqual(FlipKind.Tree, FlipKinds.Of("Natures_Fir Tree", Flippable_Prop));
-            Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("tableRound", Flippable_Prop));
+            Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("table", Flippable_Prop));
+            Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("tableCoffee", Flippable_Prop));
             Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("sideTable", Flippable_Prop));
             Assert.AreEqual(FlipKind.Furniture, FlipKinds.Of("bedSingle", Flippable_Prop));
             Assert.AreEqual(FlipKind.Car | FlipKind.Bus, FlipKinds.Of("Vehicle_Bus_color02", Flippable_Prop));
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("Props_Bus Stop", Flippable_Prop), "a bus stop isn't a bus");
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("lampRoundTable", Flippable_Prop), "a lamp");
-            Assert.AreEqual(FlipKind.None, FlipKinds.Of("cabinetBedDrawerTable", Flippable_Prop), "a nightstand");
+            Assert.AreEqual(FlipKind.Furniture, FlipKinds.Of("cabinetBedDrawerTable", Flippable_Prop), "a nightstand is furniture, not a table");
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("Props_Dustbin", Flippable_Prop));
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("Tree House", 3), "goal buildings have no kind");
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("Natures_Big Tree", 4));
