@@ -73,6 +73,8 @@ namespace HouseFlippin.Core.Tests
                 case "HIGHEST_LEVEL": s.PlayerLevel = value; break;
                 case "BEST_COMBO": s.BestCombo = value; break;
                 case "BEST_DAILY_STREAK": s.BestDailyStreak = value; break;
+                case "BEST_TIME_ATTACK": s.BestTimeAttack = value; break;
+                case "BEST_FRENZY": s.BestFrenzy = value; break;
                 case "TOTAL_STARS":
                     for (int i = 0; value > 0; i++, value -= 3) s.RecordStars(i, System.Math.Min(3, value));
                     break;

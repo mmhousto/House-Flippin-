@@ -71,6 +71,8 @@ namespace HouseFlippin.Core
             new AchievementProgress("COMBO_5", "BEST_COMBO", 5),
             new AchievementProgress("SUPERSTAR", "TOTAL_STARS", Achievements.SuperstarStars),
             new AchievementProgress("DAILY_STREAK", "BEST_DAILY_STREAK", Achievements.StreakDays),
+            new AchievementProgress("TIME_ATTACK", "BEST_TIME_ATTACK", (int)Achievements.TimeAttackScore),
+            new AchievementProgress("FRENZY", "BEST_FRENZY", (int)Achievements.FrenzyScore),
         };
 
         public static StatDef Find(string apiName)

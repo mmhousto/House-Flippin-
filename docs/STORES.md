@@ -23,7 +23,7 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 
 - *Achievable more than once:* **No** for all of them.
 - **Image:** 512x512 or 1024x1024 PNG (needed for each one).
-- **Points:** they total **860**, under Apple's 1,000 limit.
+- **Points:** they total **1,000**, exactly Apple's limit, so a new achievement needs points taken from another.
 
 | Achievement ID | Reference name / title | Points | Hidden | Pre-earned description | Earned description |
 | --- | --- | ---: | --- | --- | --- |
@@ -40,7 +40,10 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 | `houseflippin.achievement.stadium` | Home Field Disadvantage | 75 | No | Flip the Stadium. | You flipped the Stadium. |
 | `houseflippin.achievement.skyscraper` | Top of the World | 100 | **Yes** | Flip the SkyScraper, the biggest building in town. | You flipped the SkyScraper. |
 | `houseflippin.achievement.finished` | City Flipped | 100 | No | Finish Story Mode. | You flipped the whole city, SkyScraper and all! |
-| `houseflippin.achievement.superstar` | Superstar | 100 | No | Earn 40 stars in Story Mode. | You earned 40 stars. |
+| `houseflippin.achievement.quick_flip` | Quick Flip | 100 | No | Finish Story Mode in under 3 minutes. | You finished Story Mode in under 3 minutes. |
+| `houseflippin.achievement.superstar` | Superstar | 100 | No | Earn all 48 stars in Story Mode. | You earned all 48 stars. |
+| `houseflippin.achievement.time_attack` | Beat the Clock | 20 | No | Score 1,000,000 in one Time Attack run, without twists. | You scored 1,000,000 in Time Attack. |
+| `houseflippin.achievement.frenzy` | Flip Out | 20 | No | Score 1,000,000 in one Frenzy run, without twists. | You scored 1,000,000 in Frenzy. |
 | `houseflippin.achievement.daily_streak` | Every Day I'm Flippin' | 50 | No | Play the Daily Challenge 7 days in a row. | You played the Daily Challenge 7 days in a row. |
 
 Some achievements also unlock a kid in the game:
@@ -203,6 +206,11 @@ so the achievement, leaderboard and DLC code is live in desktop builds. The stor
 
 In *Steamworks > Stats & Achievements*, add one achievement per row in the Game Center table.
 
+**Quickest way:** add the stats below first (the progress bars point at them), then import
+`docs/steam/5982460-achievements-definitions.csv` on the Achievements page. It sets every API name, the two
+hidden ones and the progress bars. Then fill in each one's display name, description and its two 256x256
+icons (earned, and the grey unearned one) from the Game Center table, and publish.
+
 - **API name:** the upper-case ID (`FIRST_FLIP`, ...).
 - **Display name and description:** the same as Game Center.
 - **Hidden:** set for `MANSION` and `SKYSCRAPER`.
@@ -236,7 +244,9 @@ Steam then shows how close the player is ("37 / 100"). The game unlocks the achi
 | `LEVEL_5` | `HIGHEST_LEVEL` | 5 |
 | `LEVEL_10` | `HIGHEST_LEVEL` | 10 |
 | `COMBO_5` | `BEST_COMBO` | 5 |
-| `SUPERSTAR` | `TOTAL_STARS` | 40 |
+| `SUPERSTAR` | `TOTAL_STARS` | 48 |
+| `TIME_ATTACK` | `BEST_TIME_ATTACK` | 1000000 |
+| `FRENZY` | `BEST_FRENZY` | 1000000 |
 | `DAILY_STREAK` | `BEST_DAILY_STREAK` | 7 |
 
 Stats are set on the device whenever they change, and uploaded to Steam at most every 30 seconds and when the

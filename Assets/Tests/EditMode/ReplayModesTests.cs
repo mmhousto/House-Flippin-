@@ -309,11 +309,11 @@ namespace HouseFlippin.Core.Tests
         public void NewAchievementsAndBoards()
         {
             var save = new SaveData { BestDailyStreak = Achievements.StreakDays };
-            for (int i = 0; i < 14; i++) save.RecordStars(i, 3);
+            for (int i = 0; i < 16; i++) save.RecordStars(i, 3);
             var added = Achievements.Update(save).Select(a => a.Id).ToList();
             CollectionAssert.Contains(added, "SUPERSTAR");
             CollectionAssert.Contains(added, "DAILY_STREAK");
-            Assert.LessOrEqual(Achievements.All.Sum(a => AchievementPlatforms.Points(a.Id)), 1000);
+            Assert.AreEqual(1000, Achievements.All.Sum(a => AchievementPlatforms.Points(a.Id)), "exactly Game Center's limit");
             Assert.IsTrue(Achievements.All.All(a => AchievementPlatforms.Points(a.Id) > 0));
             Assert.IsNotNull(Leaderboards.Find(Leaderboards.Frenzy));
             Assert.IsNull(Leaderboards.BestFromSave(Leaderboards.Find(Leaderboards.Daily), save));

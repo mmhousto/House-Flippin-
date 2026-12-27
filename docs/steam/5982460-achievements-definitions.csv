@@ -1,0 +1,19 @@
+﻿"api_name (required, unique; the name your game passes to the API)",setid (optional; the id of a set that already exists),"permission (one of Client, GameServer, OfficialGameServer)",spoiler (true or false),archived (true or false),"progress_stat_name (optional; the name of a stat that already exists, blank for no progress bar)","progress_stat_min (number, no lower than the stat's own min)","progress_stat_max (number, above min and no higher than the stat's own max)"
+FIRST_FLIP,,Client,false,false,,0,0
+FLIPS_100,,Client,false,false,TOTAL_FLIPS,0,100
+FLIPS_1000,,Client,false,false,TOTAL_FLIPS,0,1000
+LEVEL_5,,Client,false,false,HIGHEST_LEVEL,0,5
+LEVEL_10,,Client,false,false,HIGHEST_LEVEL,0,10
+COMBO_5,,Client,false,false,BEST_COMBO,0,5
+SPEEDY,,Client,false,false,,0,0
+WHOLE_BLOCK,,Client,false,false,,0,0
+MANSION,,Client,true,false,,0,0
+FACTORY,,Client,false,false,,0,0
+STADIUM,,Client,false,false,,0,0
+SKYSCRAPER,,Client,true,false,,0,0
+FINISHED,,Client,false,false,,0,0
+QUICK_FLIP,,Client,false,false,,0,0
+SUPERSTAR,,Client,false,false,TOTAL_STARS,0,48
+TIME_ATTACK,,Client,false,false,BEST_TIME_ATTACK,0,1000000
+FRENZY,,Client,false,false,BEST_FRENZY,0,1000000
+DAILY_STREAK,,Client,false,false,BEST_DAILY_STREAK,0,7

@@ -36,7 +36,13 @@ namespace HouseFlippin.Core
         public const int StadiumHouseNumber = 22;
         /// <summary>The last building in Story Mode.</summary>
         public const int SkyScraperHouseNumber = 23;
-        public const int SuperstarStars = 40;
+        /// <summary>Superstar: every star in Story Mode (16 stages x 3).</summary>
+        public const int SuperstarStars = 48;
+        /// <summary>Quick Flip: finish Story Mode in under this many seconds.</summary>
+        public const float QuickFlipSeconds = 180f;
+        /// <summary>Beat the Clock and Flip Out: score this in one run without twists.</summary>
+        public const long TimeAttackScore = 1000000;
+        public const long FrenzyScore = 1000000;
         /// <summary>In a Hurry: clear a story stage in under this many seconds.</summary>
         public const float FastClearSeconds = 5f;
 
@@ -66,7 +72,10 @@ namespace HouseFlippin.Core
             // The SkyScraper is the last and biggest building: hidden, so the finale isn't spoiled.
             new AchievementDef("SKYSCRAPER", "Top of the World", "Flip the SkyScraper, the biggest building in town.", true, s => s.HasFlippedHouse(SkyScraperHouseNumber)),
             new AchievementDef("FINISHED", "City Flipped", "Finish Story Mode.", false, s => s.Finished),
-            new AchievementDef("SUPERSTAR", "Superstar", $"Earn {SuperstarStars} stars in Story Mode.", false, s => s.TotalStars >= SuperstarStars),
+            new AchievementDef("QUICK_FLIP", "Quick Flip", "Finish Story Mode in under 3 minutes.", false, s => s.BestStoryTime > 0f && s.BestStoryTime < QuickFlipSeconds),
+            new AchievementDef("SUPERSTAR", "Superstar", $"Earn all {SuperstarStars} stars in Story Mode.", false, s => s.TotalStars >= SuperstarStars),
+            new AchievementDef("TIME_ATTACK", "Beat the Clock", "Score 1,000,000 in one Time Attack run, without twists.", false, s => s.BestTimeAttack >= TimeAttackScore),
+            new AchievementDef("FRENZY", "Flip Out", "Score 1,000,000 in one Frenzy run, without twists.", false, s => s.BestFrenzy >= FrenzyScore),
             new AchievementDef("DAILY_STREAK", "Every Day I'm Flippin'", $"Play the Daily Challenge {StreakDays} days in a row.", false, s => s.BestDailyStreak >= StreakDays),
         };
 

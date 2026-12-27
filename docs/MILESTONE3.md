@@ -247,7 +247,8 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
   - Block Party (clear the whole block), Lifestyles of the Flipped (flip the Mansion; hidden)
   - Industrial Revolution (flip the Factory), Home Field Disadvantage (flip the Stadium), Top of the World (flip the SkyScraper, the last building; hidden)
   - City Flipped (finish Story Mode)
-  - Superstar (earn 40 stars), Every Day I'm Flippin' (play the Daily Challenge 7 days in a row)
+  - Superstar (earn all 48 stars), Every Day I'm Flippin' (play the Daily Challenge 7 days in a row)
+  - Quick Flip (finish Story Mode in under 3 minutes, 100 points), Beat the Clock and Flip Out (1,000,000 in one Time Attack or Frenzy run without twists, 20 points each). That makes 18 achievements and exactly 1,000 Game Center points.
 - **How they're tracked:** they're worked out from lifetime stats in the save (total flips, best combo, highest level, houses ever flipped and so on), so an achievement can't be missed.
   - Earned ones are saved and kept through New Game.
   - An unlock shows a message on the HUD.

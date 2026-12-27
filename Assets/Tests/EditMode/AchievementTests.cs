@@ -105,6 +105,24 @@ namespace HouseFlippin.Core.Tests
         }
 
         [Test]
+        public void SpeedAndScoreAchievements()
+        {
+            var save = new SaveData { BestStoryTime = 180f, BestTimeAttack = 999999, BestFrenzy = 999999 };
+            for (int i = 0; i < 16; i++) save.RecordStars(i, i == 15 ? 2 : 3);
+            Assert.IsFalse(Achievements.Find("QUICK_FLIP").IsEarned(save), "3:00 exactly isn't under 3 minutes");
+            Assert.IsFalse(Achievements.Find("SUPERSTAR").IsEarned(save), "47 stars");
+            Assert.IsFalse(Achievements.Find("TIME_ATTACK").IsEarned(save));
+            Assert.IsFalse(Achievements.Find("FRENZY").IsEarned(save));
+            save.BestStoryTime = 179.9f; save.BestTimeAttack = 1000000; save.BestFrenzy = 1000000; save.RecordStars(15, 3);
+            foreach (var id in new[] { "QUICK_FLIP", "SUPERSTAR", "TIME_ATTACK", "FRENZY" })
+                Assert.IsTrue(Achievements.Find(id).IsEarned(save), id);
+            Assert.IsFalse(Achievements.Find("QUICK_FLIP").IsEarned(new SaveData()), "no finish time yet");
+            Assert.AreEqual(100, AchievementPlatforms.Points("QUICK_FLIP"));
+            Assert.AreEqual(20, AchievementPlatforms.Points("TIME_ATTACK"));
+            Assert.AreEqual(20, AchievementPlatforms.Points("FRENZY"));
+        }
+
+        [Test]
         public void InAHurryMeansUnderFiveSeconds()
         {
             Assert.IsTrue(Achievements.IsFastClear(4.99f));
