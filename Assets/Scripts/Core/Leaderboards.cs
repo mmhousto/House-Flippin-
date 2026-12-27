@@ -11,6 +11,15 @@ namespace HouseFlippin.Core
         Centiseconds,
     }
 
+    /// <summary>Where a leaderboard exists.</summary>
+    [Flags]
+    public enum LeaderboardPlatforms
+    {
+        GameCenter = 1,
+        Steam = 2,
+        Both = GameCenter | Steam,
+    }
+
     /// <summary>One leaderboard, with its IDs on each platform.</summary>
     public sealed class LeaderboardDef
     {
@@ -24,11 +33,16 @@ namespace HouseFlippin.Core
         public string GameCenterId => "houseflippin.leaderboard." + Id.ToLowerInvariant();
         /// <summary>Leaderboard name in Steamworks.</summary>
         public string SteamName { get; }
+        public LeaderboardPlatforms Platforms { get; }
 
-        public LeaderboardDef(string id, string name, string description, bool higherIsBetter, ScoreFormat format, string steamName)
+        public LeaderboardDef(string id, string name, string description, bool higherIsBetter, ScoreFormat format, string steamName,
+            LeaderboardPlatforms platforms = LeaderboardPlatforms.Both)
         {
             Id = id; Name = name; Description = description; HigherIsBetter = higherIsBetter; Format = format; SteamName = steamName;
+            Platforms = platforms;
         }
+
+        public bool IsOn(LeaderboardPlatforms platform) => (Platforms & platform) != 0;
 
         /// <summary>A score as the player reads it.</summary>
         public string FormatScore(long score)
@@ -51,8 +65,10 @@ namespace HouseFlippin.Core
         public const string HighestLevel = "HIGHEST_LEVEL";
         public const string TotalFlips = "TOTAL_FLIPS";
         public const string Frenzy = "FRENZY";
-        /// <summary>A recurring board in App Store Connect that resets every day.</summary>
+        /// <summary>Game Center only: a recurring board in App Store Connect that resets every day.</summary>
         public const string Daily = "DAILY";
+        /// <summary>Steam only: Steam boards can't reset daily, so Steam ranks Daily Challenge goals beaten, all time.</summary>
+        public const string DailyGoals = "DAILY_GOALS";
 
         public static readonly LeaderboardDef[] All =
         {
@@ -61,8 +77,12 @@ namespace HouseFlippin.Core
             new LeaderboardDef(HighestLevel, "Biggest Kid", "Highest level reached.", true, ScoreFormat.Integer, "HighestLevel"),
             new LeaderboardDef(TotalFlips, "Most Flips", "Things flipped, all time.", true, ScoreFormat.Integer, "TotalFlips"),
             new LeaderboardDef(Frenzy, "Frenzy", "Most points in one 2-minute Frenzy run.", true, ScoreFormat.Integer, "Frenzy"),
-            new LeaderboardDef(Daily, "Daily Challenge", "Today's best Daily Challenge scores. Resets every day.", true, ScoreFormat.Integer, "Daily"),
+            new LeaderboardDef(Daily, "Daily Challenge", "Today's best Daily Challenge scores. Resets every day.", true, ScoreFormat.Integer, "Daily", LeaderboardPlatforms.GameCenter),
+            new LeaderboardDef(DailyGoals, "Daily Goals", "Daily Challenge goals beaten, all time.", true, ScoreFormat.Integer, "DailyGoals", LeaderboardPlatforms.Steam),
         };
+
+        /// <summary>The boards on one platform, in screen order.</summary>
+        public static LeaderboardDef[] For(LeaderboardPlatforms platform) => Array.FindAll(All, b => b.IsOn(platform));
 
         public static LeaderboardDef Find(string id)
         {
@@ -83,6 +103,7 @@ namespace HouseFlippin.Core
                 case Frenzy: return save.BestFrenzy > 0 ? save.BestFrenzy : (long?)null;
                 // Only today's: an old day's score would land on today's board.
                 case Daily: return null;
+                case DailyGoals: return save.DailyGoals > 0 ? save.DailyGoals : (long?)null;
                 default: return null;
             }
         }

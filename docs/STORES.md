@@ -78,7 +78,7 @@ Add these under *Leaderboards*.
 | `houseflippin.leaderboard.highest_level` | Biggest Kid | Integer | High to low | 1 to 1,000 | `HighestLevel` |
 | `houseflippin.leaderboard.total_flips` | Most Flips | Integer | High to low | 1 to 100,000,000 | `TotalFlips` |
 | `houseflippin.leaderboard.frenzy` | Frenzy | Integer | High to low | 1 to 10,000,000 | `Frenzy` |
-| `houseflippin.leaderboard.daily` | Daily Challenge | Integer | High to low | 1 to 10,000,000 | `Daily` |
+| `houseflippin.leaderboard.daily` | Daily Challenge | Integer | High to low | 1 to 10,000,000 | Not on Steam (see Daily Goals) |
 
 **Daily Challenge is a Recurring leaderboard,** not Classic: start date any midnight UTC, duration **1 day**,
 repeating, so it starts empty every day at the same moment the game's challenge changes (midnight UTC). The
@@ -93,7 +93,7 @@ What each board measures:
 - **Biggest Kid:** highest level reached.
 - **Most Flips:** things flipped, all time.
 - **Frenzy:** most points in one 2-minute Frenzy run (runs with twists don't count).
-- **Daily Challenge:** best score in today's challenge.
+- **Daily Challenge:** best score in today's challenge (Game Center only; Steam has **Daily Goals** instead, below).
 
 The score range is optional. It makes Game Center drop impossible scores, so set it.
 
@@ -268,7 +268,13 @@ The game creates them on first use with the right sort order. You can also make 
 | `HighestLevel` | Descending | Numeric |
 | `TotalFlips` | Descending | Numeric |
 | `Frenzy` | Descending | Numeric |
-| `Daily` | Descending | Numeric (Steam has no daily reset: clear it from the game or skip this board on Steam) |
+| `DailyGoals` | Descending | Numeric |
+
+**Daily Goals** is Steam's daily board: Daily Challenge goals beaten, all time. Steam boards can't reset each
+day the way Game Center's recurring board does, so a day's score would stay on top forever; a running count of
+goals rewards coming back every day instead. It's posted after each Daily Challenge run. The in-game
+Leaderboards screen shows Daily Goals on PC and Daily Challenge on iOS. If you already made a `Daily` board in
+Steamworks, delete it: the game no longer posts to it.
 
 Fastest Story is uploaded in milliseconds on Steam. The game converts it.
 

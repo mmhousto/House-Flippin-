@@ -17,6 +17,7 @@ using UnityEngine.SocialPlatforms.GameCenter;
 public sealed class GameCenter : ILeaderboardBackend, IAchievementBackend
 {
     public string PlatformName => "Game Center";
+    public LeaderboardPlatforms Platform => LeaderboardPlatforms.GameCenter;
     public bool IsAvailable => Social.localUser.authenticated;
     public bool HasNativeUI => true;
 

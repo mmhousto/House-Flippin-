@@ -19,6 +19,7 @@ public sealed class SteamLeaderboards : ILeaderboardBackend
     private readonly List<object> pending = new List<object>();
 
     public string PlatformName => "Steam";
+    public LeaderboardPlatforms Platform => LeaderboardPlatforms.Steam;
     public bool IsAvailable => SteamManager.Initialized;
     public bool HasNativeUI => false;
     public void ShowNativeLeaderboards() { }

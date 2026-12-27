@@ -346,6 +346,8 @@ public class GameManager : MonoBehaviour
         if (runRules.Ranked && (runRules.Mode != RunMode.Daily || runRules.Day == today))
             LeaderboardService.Submit(runRules.LeaderboardId, timeAttack.Score);
         LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.TotalFlips, save.TotalFlips);
+        // Steam's daily board is goals beaten, all time (Steam boards can't reset each day).
+        if (runRules.Mode == RunMode.Daily) LeaderboardService.Submit(HouseFlippin.Core.Leaderboards.DailyGoals, save.DailyGoals);
         AchievementService.Check();
         TimeController.Instance.Paused = true;
         Juice?.PlaySuccess();

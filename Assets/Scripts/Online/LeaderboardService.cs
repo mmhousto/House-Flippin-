@@ -23,6 +23,8 @@ public interface ILeaderboardBackend
 {
     /// <summary>"Steam" or "Game Center", for the screen.</summary>
     string PlatformName { get; }
+    /// <summary>Which boards this platform has (see LeaderboardDef.Platforms).</summary>
+    LeaderboardPlatforms Platform { get; }
     bool IsAvailable { get; }
     void Submit(LeaderboardDef board, long score);
     /// <summary>Loads up to <paramref name="count"/> rows; calls back with an empty list on failure.</summary>
@@ -55,11 +57,18 @@ public static class LeaderboardService
 
     public static bool IsAvailable => backend != null && backend.IsAvailable;
 
+    /// <summary>The platform whose boards apply: the backend's, or with none, iOS's Game Center or the PC's Steam.</summary>
+    public static LeaderboardPlatforms Platform => backend != null ? backend.Platform
+        : UnityEngine.Application.platform == UnityEngine.RuntimePlatform.IPhonePlayer ? LeaderboardPlatforms.GameCenter : LeaderboardPlatforms.Steam;
+
+    /// <summary>The boards to show and post to on this platform.</summary>
+    public static LeaderboardDef[] Boards => Leaderboards.For(Platform);
+
     /// <summary>Posts a score (the platform keeps the player's best).</summary>
     public static void Submit(string boardId, long score)
     {
         var board = Leaderboards.Find(boardId);
-        if (board == null || score <= 0 || !IsAvailable) return;
+        if (board == null || score <= 0 || !IsAvailable || !board.IsOn(backend.Platform)) return;
         backend.Submit(board, score);
     }
 
@@ -67,7 +76,7 @@ public static class LeaderboardService
     public static void SyncFromSave()
     {
         if (!IsAvailable) return;
-        foreach (var board in Leaderboards.All)
+        foreach (var board in Leaderboards.For(backend.Platform))
         {
             long? best = Leaderboards.BestFromSave(board, SaveStore.Save);
             if (best.HasValue && best.Value > 0) backend.Submit(board, best.Value);

@@ -21,6 +21,27 @@ namespace HouseFlippin.Core.Tests
         }
 
         [Test]
+        public void DailyIsTodaysScoreOnGameCenterAndGoalsOnSteam()
+        {
+            var gc = Leaderboards.For(LeaderboardPlatforms.GameCenter).Select(b => b.Id).ToList();
+            var steam = Leaderboards.For(LeaderboardPlatforms.Steam).Select(b => b.Id).ToList();
+            CollectionAssert.Contains(gc, Leaderboards.Daily);
+            CollectionAssert.DoesNotContain(gc, Leaderboards.DailyGoals);
+            CollectionAssert.Contains(steam, Leaderboards.DailyGoals);
+            CollectionAssert.DoesNotContain(steam, Leaderboards.Daily);
+            Assert.AreEqual(6, gc.Count);
+            Assert.AreEqual(6, steam.Count);
+
+            var save = new SaveData();
+            var goals = Leaderboards.Find(Leaderboards.DailyGoals);
+            Assert.IsNull(Leaderboards.BestFromSave(goals, save), "no goals beaten yet");
+            save.RecordDaily(100, 500, true);
+            save.RecordDaily(101, 400, true);
+            save.RecordDaily(101, 900, true); // the same day again: still one goal for that day
+            Assert.AreEqual(2, Leaderboards.BestFromSave(goals, save));
+        }
+
+        [Test]
         public void ScoresComeFromTheSave()
         {
             var save = new SaveData();
@@ -67,8 +88,8 @@ namespace HouseFlippin.Core.Tests
             foreach (var a in Achievements.All) StringAssert.Contains(AchievementPlatforms.GameCenterId(a.Id), doc);
             foreach (var b in Leaderboards.All)
             {
-                StringAssert.Contains(b.GameCenterId, doc);
-                StringAssert.Contains(b.SteamName, doc);
+                if (b.IsOn(LeaderboardPlatforms.GameCenter)) StringAssert.Contains(b.GameCenterId, doc);
+                if (b.IsOn(LeaderboardPlatforms.Steam)) StringAssert.Contains("`" + b.SteamName + "`", doc);
             }
             foreach (var p in StoreCatalog.All) StringAssert.Contains(p.Id, doc);
         }

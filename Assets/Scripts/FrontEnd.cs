@@ -889,7 +889,7 @@ public class FrontEnd : MonoBehaviour
     /// </summary>
     private void ShowLeaderboards(Action back, int boardIndex = 0, LeaderboardScope scope = LeaderboardScope.Global)
     {
-        var boards = Leaderboards.All;
+        var boards = LeaderboardService.Boards;
         int count = boards.Length;
         boardIndex = (boardIndex % count + count) % count;
         var board = boards[boardIndex];
