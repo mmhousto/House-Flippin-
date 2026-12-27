@@ -324,6 +324,11 @@ Fastest Story is uploaded in milliseconds on Steam. The game converts it.
    | Kung Fu Pack | All five Kung Fu kids for less: Xiao Mao, Xiong, Jiantou, Ci and Dashi. Already own some? You only pay for the rest. Cosmetic only: every kid plays the same. Requires House Flippin'. |
    | Space Pack | All four space kids for less: Space Cadet, Astro Fox, Space Fish and T-Bot. Already own some? You only pay for the rest. Cosmetic only: every kid plays the same. Requires House Flippin'. |
 
+   **Bundle graphics:** run **House Flippin > Capture Bundle Store Art (Steam)** in Unity. It writes eight PNGs
+   to `StoreArt/Bundles/` (git-ignored), four per pack at exactly Steam's sizes: package header 1414x464,
+   header capsule 920x430, small capsule 462x174 and main capsule 1232x706. Each has the logo, the pack's name
+   and its kids mid-flip on the title's sky. Upload them in each bundle's *Graphical Assets*.
+
 2. Create a **Steam bundle** called *Kung Fu Pack* holding the five Kung Fu DLC, and one called
    *Space Pack* holding Space Cadet, Astro Fox, Space Fish and T-Bot. Steam prices a bundle
    for what the player doesn't own yet, so owners of some kids pay less.

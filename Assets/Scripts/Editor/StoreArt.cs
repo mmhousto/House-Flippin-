@@ -301,6 +301,176 @@ public static class StoreArt
             EditorUtility.RevealInFinder(folder);
     }
 
+    /// <summary>
+    /// One Steam store-bundle picture: where the game's logo and the pack's name go (as fractions of the
+    /// picture), and the stretch the pack's kids stand along. Rendered at exactly Steam's upload size.
+    /// </summary>
+    private sealed class BundleShot
+    {
+        public string Name;
+        public int Width, Height;
+        public Vector2 LogoAt;
+        /// <summary>The logo's width as a fraction of the picture's (the words are about 0.38 as tall as wide).</summary>
+        public float LogoWidth;
+        public Vector2 NameAt;
+        /// <summary>The pack name's font size as a fraction of the picture's height, and its widest as a fraction of the width.</summary>
+        public float NameSize, NameWidth;
+        public float KidsFrom, KidsTo, KidsY, KidHeight;
+        public Vector2 SunAt;
+    }
+
+    private static readonly BundleShot[] BundleShots =
+    {
+        new BundleShot
+        {
+            Name = "PackageHeader_1414x464", Width = 1414, Height = 464,
+            LogoAt = new Vector2(0.26f, 0.68f), LogoWidth = 0.34f, NameAt = new Vector2(0.26f, 0.22f), NameSize = 0.2f, NameWidth = 0.46f,
+            KidsFrom = 0.58f, KidsTo = 0.93f, KidsY = 0.5f, KidHeight = 0.84f, SunAt = new Vector2(0.75f, 0.5f),
+        },
+        new BundleShot
+        {
+            Name = "HeaderCapsule_920x430", Width = 920, Height = 430,
+            LogoAt = new Vector2(0.27f, 0.67f), LogoWidth = 0.42f, NameAt = new Vector2(0.27f, 0.23f), NameSize = 0.19f, NameWidth = 0.5f,
+            KidsFrom = 0.62f, KidsTo = 0.92f, KidsY = 0.5f, KidHeight = 0.8f, SunAt = new Vector2(0.77f, 0.5f),
+        },
+        new BundleShot
+        {
+            Name = "SmallCapsule_462x174", Width = 462, Height = 174,
+            LogoAt = new Vector2(0.32f, 0.66f), LogoWidth = 0.52f, NameAt = new Vector2(0.32f, 0.18f), NameSize = 0.2f, NameWidth = 0.6f,
+            KidsFrom = 0.71f, KidsTo = 0.94f, KidsY = 0.5f, KidHeight = 0.84f, SunAt = new Vector2(0.82f, 0.5f),
+        },
+        new BundleShot
+        {
+            Name = "MainCapsule_1232x706", Width = 1232, Height = 706,
+            LogoAt = new Vector2(0.5f, 0.83f), LogoWidth = 0.4f, NameAt = new Vector2(0.5f, 0.1f), NameSize = 0.13f, NameWidth = 0.8f,
+            KidsFrom = 0.16f, KidsTo = 0.84f, KidsY = 0.46f, KidHeight = 0.5f, SunAt = new Vector2(0.5f, 0.46f),
+        },
+    };
+
+    /// <summary>
+    /// House Flippin > Capture Bundle Store Art (Steam): the Steam store bundle graphics for each pack (the
+    /// Kung Fu Pack, the Space Pack) at exactly the upload sizes: package header 1414x464, header capsule
+    /// 920x430, small capsule 462x174 and main capsule 1232x706. Each has the game's logo, the pack's name and
+    /// its kids mid-flip, on the title's sky. Files go to StoreArt/Bundles/.
+    /// </summary>
+    [MenuItem("House Flippin/Capture Bundle Store Art (Steam)")]
+    private static void CaptureBundles()
+    {
+        if (GameFont.Font == null)
+        {
+            EditorUtility.DisplayDialog("Capture Bundle Store Art", "Run House Flippin > Set Up Font and Title first.", "OK");
+            return;
+        }
+        var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimationFolder + "StarterAssetsThirdPerson.controller");
+        var dustMaterial = TitleArt.DustMaterial(AssetDatabase.LoadAssetAtPath<Material>(DustMaterialPath));
+        var confettiMaterial = TitleArt.ConfettiMaterial(dustMaterial);
+
+        string folder = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "StoreArt", "Bundles");
+        Directory.CreateDirectory(folder);
+        var report = new StringBuilder($"Saved to {folder}:\n\n");
+        var missing = new List<string>();
+
+        var rig = new GameObject("Bundle Store Art Rig") { hideFlags = HideFlags.HideAndDontSave };
+        rig.transform.position = new Vector3(0f, -8000f, 0f);
+        var camera = MakeCamera(rig.transform);
+        MakeLights(rig.transform);
+        try
+        {
+            var packs = StoreCatalog.All.Where(p => p.CharacterIds.Length > 1).ToArray();
+            int done = 0, total = packs.Length * BundleShots.Length;
+            foreach (var pack in packs)
+            {
+                var kids = new List<GameObject>();
+                foreach (var id in pack.CharacterIds)
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/{CharacterCatalog.ResourceFolder}/{id}.prefab");
+                    if (prefab != null) kids.Add(prefab);
+                    else missing.Add(CharacterCatalog.Get(id)?.Name ?? id);
+                }
+                if (kids.Count == 0) continue;
+                string packName = pack.Id.Substring(pack.Id.LastIndexOf('.') + 1);
+                foreach (var shot in BundleShots)
+                {
+                    EditorUtility.DisplayProgressBar("Capture Bundle Store Art", $"{pack.Name}: {shot.Name}", (float)done++ / total);
+                    Random.InitState(9876 + done);
+                    string file = $"Bundle_{packName}_{shot.Name}";
+                    var built = new List<GameObject>();
+                    var rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(shot.Width, shot.Height, RenderTextureFormat.ARGB32, 24) { sRGB = true, msaaSamples = 8 });
+                    try
+                    {
+                        camera.targetTexture = rt;
+                        camera.aspect = (float)shot.Width / shot.Height;
+                        camera.backgroundColor = new Color(0.5f, 0.78f, 0.97f, 1f);
+                        var back = MakeCanvas(camera, "Background", camera.farClipPlane * 0.9f);
+                        TitleArt.Backdrop((RectTransform)back.transform, shot.SunAt, Mathf.Max(shot.Width, shot.Height) * 1.6f);
+                        built.Add(back.gameObject);
+                        var middle = new Vector2((shot.KidsFrom + shot.KidsTo) * 0.5f, shot.KidsY);
+                        built.AddRange(KidConfetti(camera, middle, 90 + 20 * kids.Count, confettiMaterial));
+                        built.AddRange(KidRow(camera, kids, shot.KidsFrom, shot.KidsTo, shot.KidsY, shot.KidHeight, controller));
+                        built.Add(BundleText(camera, shot, pack.Name.ToUpperInvariant()));
+                        Canvas.ForceUpdateCanvases();
+                        Canvas.ForceUpdateCanvases();
+                        File.WriteAllBytes(Path.Combine(folder, file + ".png"), Render(camera, rt));
+                        report.AppendLine($"• {file}");
+                    }
+                    finally
+                    {
+                        camera.targetTexture = null;
+                        RenderTexture.ReleaseTemporary(rt);
+                        foreach (var go in built) if (go != null) Object.DestroyImmediate(go);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+            Object.DestroyImmediate(rig);
+            if (confettiMaterial != null) Object.DestroyImmediate(confettiMaterial);
+        }
+
+        if (missing.Count > 0)
+            report.AppendLine($"\nNot set up, so left out: {string.Join(", ", missing.Distinct())}. Run House Flippin > Set Up Characters and Pets.");
+        report.AppendLine("\nSteamworks: upload each in its store bundle's Graphical Assets, at the size in its name (no scaling needed).");
+        Debug.Log("Bundle store art:\n" + report);
+        if (EditorUtility.DisplayDialog("Capture Bundle Store Art", report.ToString(), "Show folder", "OK"))
+            EditorUtility.RevealInFinder(folder);
+    }
+
+    /// <summary>Kids in a row from <paramref name="from"/> to <paramref name="to"/> across the picture, a beat apart in the flip; the middle one (for an odd count) bigger and in front.</summary>
+    private static IEnumerable<GameObject> KidRow(Camera camera, List<GameObject> kids, float from, float to, float y, float height, RuntimeAnimatorController controller)
+    {
+        for (int k = 0; k < kids.Count; k++)
+        {
+            float u = kids.Count == 1 ? 0.5f : (float)k / (kids.Count - 1);
+            bool centre = kids.Count % 2 == 1 && Mathf.Abs(u - 0.5f) < 0.01f;
+            var kid = Kid(camera, kids[k], new Vector2(Mathf.Lerp(from, to, u), centre ? y + 0.02f : y), centre ? height : height * 0.86f,
+                Mathf.Lerp(30f, -30f, u), controller, 0.16f + 0.05f * k);
+            if (!centre) kid.transform.position += camera.transform.forward * 2f; // behind the middle one
+            yield return kid;
+        }
+    }
+
+    /// <summary>The game's logo and the pack's name, in front of everything.</summary>
+    private static GameObject BundleText(Camera camera, BundleShot shot, string packName)
+    {
+        var canvas = MakeCanvas(camera, "Words", 1f);
+        var logo = new GameObject("Logo", typeof(RectTransform)).GetComponent<RectTransform>();
+        logo.SetParent(canvas.transform, false);
+        logo.anchorMin = logo.anchorMax = shot.LogoAt;
+        logo.sizeDelta = Vector2.zero;
+        TitleArt.Words(logo, shot.Width * shot.LogoWidth / 1000f);
+        var name = new GameObject("Name", typeof(RectTransform)).GetComponent<RectTransform>();
+        name.SetParent(canvas.transform, false);
+        name.anchorMin = name.anchorMax = shot.NameAt;
+        name.sizeDelta = Vector2.zero;
+        name.localRotation = Quaternion.Euler(0f, 0f, 3f);
+        TitleArt.Label(name, packName, shot.Height * shot.NameSize, Vector2.zero, shot.Width * shot.NameWidth);
+        SetLayer(canvas.gameObject);
+        foreach (var text in canvas.GetComponentsInChildren<TMPro.TMP_Text>()) text.ForceMeshUpdate();
+        return canvas.gameObject;
+    }
+
     private static GameObject KidBackground(Camera camera, Vector2 sunAt)
     {
         var canvas = MakeCanvas(camera, "Background", camera.farClipPlane * 0.9f);
