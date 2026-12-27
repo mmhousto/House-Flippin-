@@ -283,6 +283,23 @@ Fastest Story is uploaded in milliseconds on Steam. The game converts it.
 1. Create one **DLC** app per paid kid. That is ten: Space Cadet, Astro Fox, T-Bot, Space Fish, Polka Niko,
    and the five Kung Fu kids. Use the names and descriptions from the App Store table. The 1024x1024
    pictures from Capture Kid Store Art work for each DLC's library art and store page.
+   Name each DLC and bundle with the game's name first, so it reads right in a player's library:
+
+   | Product ID | Steam DLC name |
+   | --- | --- |
+   | `houseflippin.kid.space_cadet` | House Flippin' - Space Cadet |
+   | `houseflippin.kid.astro_fox` | House Flippin' - Astro Fox |
+   | `houseflippin.kid.tbot` | House Flippin' - T-Bot |
+   | `houseflippin.kid.space_fish` | House Flippin' - Space Fish |
+   | `houseflippin.kid.polka_niko` | House Flippin' - Polka Niko |
+   | `houseflippin.kid.xiao_mao` | House Flippin' - Xiao Mao |
+   | `houseflippin.kid.xiong` | House Flippin' - Xiong |
+   | `houseflippin.kid.jiantou` | House Flippin' - Jiantou |
+   | `houseflippin.kid.ci` | House Flippin' - Ci |
+   | `houseflippin.kid.dashi` | House Flippin' - Dashi |
+   | `houseflippin.pack.kung_fu` (bundle) | House Flippin' - Kung Fu Pack |
+   | `houseflippin.pack.space` (bundle) | House Flippin' - Space Pack |
+
 2. Create a **Steam bundle** called *Kung Fu Pack* holding the five Kung Fu DLC, and one called
    *Space Pack* holding Space Cadet, Astro Fox, Space Fish and T-Bot. Steam prices a bundle
    for what the player doesn't own yet, so owners of some kids pay less.
