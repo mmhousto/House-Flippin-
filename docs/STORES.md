@@ -187,6 +187,68 @@ Unity marks the Social API as obsolete. It still works in this Unity version. Ap
 **GameKit plugin for Unity** (github.com/apple/unityplugins) is the long-term replacement.
 `GameCenter.cs` is the only file to change if you switch to it.
 
+## App Privacy (App Store Connect)
+
+*App Store Connect > your app > App Privacy.* Online Frenzy means the answer is no longer "Data Not Collected". These answers follow what the game sends and the privacy manifests (`PrivacyInfo.xcprivacy`) that the Unity Services packages in this version ship with. Apple expects the label to cover the SDKs inside the app, not only your own code. Check the manifests again whenever you update those packages: they're in each package's `Runtime/` folder.
+
+**Do you or your third-party partners collect data from this app?** Yes.
+
+| Data type (Apple's name) | Collected? | Why | Linked to the user? | Tracking? |
+| --- | --- | --- | --- | --- |
+| Identifiers > **User ID** | Yes | Unity's anonymous player ID, made the first time someone opens Online Frenzy | Yes | No |
+| User Content > **Gameplay Content** | Yes | Online match data: the display name, kid, position and flips, sent through Unity Relay to the other players | Yes | No |
+| Location > **Coarse Location** | Yes | Unity's Relay, Lobby and network-quality services use the IP address to pick the nearest server region. The game never asks for location. | Yes | No |
+| Usage Data > **Other Usage Data** | Yes | Declared by Unity's Authentication package (sign-in events) | Yes | No |
+| Diagnostics > **Crash Data** | Yes | Declared by Unity's Authentication package | **No** | No |
+
+- **Purpose** for every row: **App Functionality**. For Other Usage Data, also tick **Analytics**: Unity's manifest lists both. The game itself sends no analytics.
+- **Tracking:** No for everything. There are no ads, no ad IDs and no data sharing with data brokers, so the app doesn't need the App Tracking Transparency prompt.
+- **Not collected:** contact info (email, name, phone), purchases, financial info, contacts, precise location, health, browsing history, search history and sensitive info.
+  - The Authentication manifest also lists Email Address, Other User Contact Info and Customer Support. Those only apply to username/password and other sign-in methods, which the game doesn't use: it signs in anonymously only. Leave them out.
+- **Game Center and In-App Purchase** are Apple's own services. Apple's guidance is that you don't declare data that only Apple handles.
+- **Players who never open Online Frenzy** send nothing. Unity Services start, and sign-in happens, only when that screen connects.
+
+**Privacy policy URL:** App Store Connect requires one for every app. Host it on mms-gaming.com and use the draft below.
+
+**Don't put the game in the Kids category.** Apple restricts third-party SDKs from sending data in Kids category apps, and Unity's services would count. A 4+ age rating in a normal category is fine.
+
+### Privacy policy (draft)
+
+Review this before publishing it. It is a starting point, not legal advice. Fill in the contact line yourself.
+
+```
+House Flippin' Privacy Policy
+Last updated: [date]
+
+House Flippin' is made by MM's Gaming Community LLC ("we"). This policy explains what the game collects.
+
+Playing alone
+Story Mode, Time Attack, Frenzy and the Daily Challenge keep your progress on your device. We don't collect it.
+
+Online Frenzy
+When you open Online Frenzy, the game uses Unity Gaming Services (by Unity Technologies) to connect you with other players:
+- An anonymous player ID that Unity creates for your device. It isn't linked to your name, email or contact details.
+- Your display name (your Steam name on Steam, or a randomly generated name), your character, and what you do in the match. These are sent to the other players in your match.
+- Your IP address, which Unity's services use to connect you and to pick a nearby server region.
+Unity may also collect sign-in and diagnostic information so its services work. See Unity's privacy policy: https://unity.com/legal/privacy-policy
+There is no voice or text chat.
+
+Achievements, leaderboards and purchases
+These go through Apple Game Center and the App Store on iOS, and through Steam on PC. Their privacy policies cover them. We don't receive your payment details.
+
+What we don't do
+We don't show ads, sell data, track you across other apps or websites, or ask for your location.
+
+Children
+The game is suitable for all ages. We don't knowingly collect personal information from children. The online data above is anonymous and is used only to run matches.
+
+Deleting your data
+Uninstalling the game deletes your progress. To have your Unity player ID deleted, contact us at the address below.
+
+Contact
+[your support contact]
+```
+
 ## Steam
 
 **App ID: 5982460.** Steamworks.NET is in the project and `HOUSEFLIPPIN_STEAM` is on for Windows, Mac and Linux,

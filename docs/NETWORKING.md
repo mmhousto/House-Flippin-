@@ -76,7 +76,7 @@ Everything from another machine is treated as hostile:
 1. **Unity Cloud dashboard** → the linked project (`House Flippin'`) → **Multiplayer**: turn on **Relay** and **Lobby** (Sessions uses both). Anonymous sign-in is on by default under **Authentication**.
 2. Open the project. Unity downloads the two new packages and updates `Packages/packages-lock.json`. Commit the updated lock file.
 3. Test with **Multiplayer Play Mode** (Window → Multiplayer → Multiplayer Play Mode, 2–4 players) or two builds: one Host Game, one Join with Code.
-4. **Store privacy answers:** online play sends a Unity player id and a display name to Unity's services and to the other players. Update the App Store privacy answers (Identifiers → User ID, used for app functionality, not tracking) and mention it in the privacy policy.
+4. **Store privacy answers:** online play sends a Unity player id and a display name to Unity's services and to the other players. The App Store privacy answers and a draft privacy policy are in [STORES.md](STORES.md#app-privacy-app-store-connect).
 
 Protocol version 2: builds from before host migration don't meet these in a match.
 

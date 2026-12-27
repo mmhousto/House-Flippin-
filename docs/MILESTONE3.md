@@ -294,7 +294,7 @@ Needs you (accounts, files or a real device):
 - **Balance the replay modes:** the star targets (set from the developer's bests), the Daily goal (one flip per 6 seconds), Frenzy's 15-second rebuild and the twist strengths are first guesses in `StageStars`, `DailyChallenge`, `RunRules` and `Twists`.
 - **Sandbox test on an iPhone:** buy a kid and a pack, delete and reinstall, Restore Purchases; check Game Center achievements and leaderboards (MILESTONE3 step 35).
 - **First build to TestFlight:** run the release workflow by hand, download **Xcode-iOS**, sign and upload from a Mac. This also starts the **wider playtest** as a TestFlight beta.
-- **App Store listing:** screenshots for each iPhone and iPad size (the store art tools make the icon and promo images), the age rating, and App Privacy ("Data Not Collected": no analytics or accounts).
+- **App Store listing:** screenshots for each iPhone and iPad size (the store art tools make the icon and promo images), the age rating (4+, not the Kids category), App Privacy and a privacy policy URL. Online Frenzy collects data through Unity's services, so the answers and a draft policy are in [STORES.md](STORES.md#app-privacy-app-store-connect).
 - **Balance in play:** play Uptown to City Center and tune the weights and timers in `BuildingCatalog` (the tests keep the size order and the balance rule).
 - **Performance on an older iPhone:** run House Flippin > Optimize Scene and save, then profile big flips in City Center with the camera pulled back. See "Performance pass" above.
 - **Colour-blind pass** on the prompts and HUD in the editor. Nothing relies on colour alone (the checklist ticks and strikes through, the arrow is a shape, locked and owned are also written).

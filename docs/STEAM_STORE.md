@@ -129,6 +129,37 @@ and Steam inserts an `[img]` tag where your cursor is. Suggested places in About
 - Steam plays the first trailer in the store page's top slot. Leave it unmarked as *mature content*.
 - For the thumbnail, pick a frame with a big flip, not the end card.
 
+## YouTube
+
+**Title:** House Flippin' Gameplay Trailer
+
+**Description** (paste; swap in the links you have):
+
+```
+Flip houses. Literally. 🏠➡️🙃
+
+In House Flippin', you start small, flipping dollhouses in your front room. Every flip earns XP and makes you bigger, so soon you're flipping sheds, the house next door, coffee shops, high rises, the Stadium, and finally the tallest skyscraper in the city.
+
+🏠 Story Mode: 16 stages, each against a one-minute clock, with 3 stars to earn on every one
+⏱️ Time Attack, Frenzy and a new Daily Challenge every day
+🌐 Online Frenzy: up to 4 players, one town, most points wins
+🌀 Twists: Low Gravity, Bouncy, Giant and more
+🧒 Unlock kids and bring a pet along
+🎮 Full controller support
+
+Wishlist on Steam: https://store.steampowered.com/app/5982460/
+
+Made by MM's Gaming Community LLC
+https://mms-gaming.com
+
+#HouseFlippin #IndieGame #PhysicsGame #IndieDev #GameTrailer #MadeWithUnity
+```
+
+- **Thumbnail:** a frame with a big flip (the Stadium "DO A FLIP!" works), not the end card.
+- **Settings:** Category *Gaming*. "Made for kids": **No**. The game is all-ages, but the trailer is marketing aimed at a general audience, and "Made for kids" turns off comments and end screens.
+- **End screen:** link a playlist or your channel; add a link to the Steam page once your channel can use external links.
+- The trailer was cut before Online Frenzy. Keep the Online Frenzy line only if you're happy to describe more than the video shows, or recut it with an online clip.
+
 ## Rating and content survey
 
 Answer from what the game has:

@@ -106,7 +106,7 @@ This plan is based on the Game Design Document (GDD) and the prototype on the `C
 
 - [ ] iOS: set the bundle ID, turn on Game Center and In-App Purchase, add the achievements, leaderboards and products in App Store Connect (Apple ID 1636753802, all listed in [STORES.md](STORES.md)), test with a Sandbox account, then TestFlight.
 - [x] iOS: an iOS build job in CI (GameCI builds the Xcode project, kept as a workflow artifact). Signing and upload still need a Mac or Xcode Cloud.
-- [ ] iOS: App Store listing, screenshots for each iPhone and iPad size, the age rating questionnaire, and the App Privacy answers. With no analytics or accounts that is "Data Not Collected"; Game Center and purchases are handled by Apple.
+- [ ] iOS: App Store listing, screenshots for each iPhone and iPad size, the age rating questionnaire, and the App Privacy answers. Online Frenzy collects a Unity player ID, gameplay content and coarse location, so it isn't "Data Not Collected". See [STORES.md](STORES.md#app-privacy-app-store-connect).
 - [ ] A 30–60 s trailer built around the flip moment, for the App Store preview and social posts.
 
 ### Steam
@@ -116,7 +116,7 @@ See [STORES.md](STORES.md#steam) and [STEAM_STORE.md](STEAM_STORE.md):
 - [ ] Steam store page: capsule art featuring Niko and Koko (Capture Store Art makes it), screenshots, the trailer and tags, live as "Coming Soon" two to three months ahead.
 - [ ] DLC for the store kids and the two packs as Steam bundles.
 - [ ] Press kit and influencer keys.
-- [ ] A privacy policy only if the game collects data. If it has no accounts and no analytics, the GDD's "Account Deletion" option isn't needed for 1.0.
+- [ ] A privacy policy on mms-gaming.com. It's needed now: Online Frenzy collects data through Unity's services, and the App Store asks for one anyway. The draft is in [STORES.md](STORES.md#app-privacy-app-store-connect). There are no accounts, so the GDD's "Account Deletion" option still isn't needed. Deleting a Unity player ID is done on request.
 - [ ] Release-candidate checklist: no errors in the Player log, save migration tested, a full playthrough on an older iPhone, and all CI checks green on `main`.
 - [ ] Tag `v1.0.0` on `main`. CI builds and attaches the release.
 
