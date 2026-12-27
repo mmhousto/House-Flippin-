@@ -207,6 +207,45 @@ In *Steamworks > Stats & Achievements*, add one achievement per row in the Game 
 - **Display name and description:** the same as Game Center.
 - **Hidden:** set for `MANSION` and `SKYSCRAPER`.
 
+### Stats
+
+In *Steamworks > Stats & Achievements > Stats*, add one stat per row. For every one: **Type** INT, **Set By**
+Client, **Increment Only** on, **Default** 0, no max, not aggregated. The game only ever raises a stat, so a
+lower number (your level after New Game, say) is never sent. A stat Steamworks doesn't have yet is skipped.
+
+| API name | Display name | From the save |
+| --- | --- | --- |
+| `TOTAL_FLIPS` | Things flipped | Everything flipped, all time |
+| `HIGHEST_LEVEL` | Highest level | The highest level reached |
+| `BEST_COMBO` | Best combo | The longest combo |
+| `STAGES_CLEARED` | Story stages cleared | Stages with a best time (out of 16) |
+| `TOTAL_STARS` | Stars earned | Stars across all stages (out of 48) |
+| `BUILDING_KINDS` | Kinds of building flipped | Different kinds of building flipped |
+| `BEST_TIME_ATTACK` | Best Time Attack score | The best 3-minute run |
+| `BEST_FRENZY` | Best Frenzy score | The best 2-minute run |
+| `DAILY_GOALS` | Daily Challenge goals beaten | Daily goals beaten, all time |
+| `BEST_DAILY_STREAK` | Longest Daily Challenge streak | Days in a row |
+
+**Progress bars:** in each achievement below, set **Progress Stat** to the stat and the range from 0 to the max.
+Steam then shows how close the player is ("37 / 100"). The game unlocks the achievement itself at the same number.
+
+| Achievement | Stat | Max |
+| --- | --- | ---: |
+| `FLIPS_100` | `TOTAL_FLIPS` | 100 |
+| `FLIPS_1000` | `TOTAL_FLIPS` | 1000 |
+| `LEVEL_5` | `HIGHEST_LEVEL` | 5 |
+| `LEVEL_10` | `HIGHEST_LEVEL` | 10 |
+| `COMBO_5` | `BEST_COMBO` | 5 |
+| `SUPERSTAR` | `TOTAL_STARS` | 40 |
+| `DAILY_STREAK` | `BEST_DAILY_STREAK` | 7 |
+
+Stats are set on the device whenever they change, and uploaded to Steam at most every 30 seconds and when the
+game closes (Valve limits how often a game may upload). Like the leaderboards, they're sent from the player's PC,
+so treat them as for fun.
+
+**Publish:** after adding stats or changing achievements, press *Publish* on the Steamworks page. Steam ignores
+unpublished stats, and `GetStat` fails until they're published.
+
 ### Leaderboards
 
 The game creates them on first use with the right sort order. You can also make them in

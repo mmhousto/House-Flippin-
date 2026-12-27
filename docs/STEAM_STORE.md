@@ -166,6 +166,7 @@ Casual, Physics, Destruction, Arcade, Funny, Cute, Colorful, Family Friendly, Sc
 | Full controller support | Yes (see below) |
 | Steam Achievements | Yes, once they're created in Steamworks |
 | Steam Leaderboards | Yes, once tested (the game creates the boards on first use) |
+| Stats | Yes, once the stats in `STORES.md` are added and published |
 | Steam Cloud | Optional: set up Auto-Cloud below, then tick it |
 | Family Sharing | Leave on (the default) |
 
