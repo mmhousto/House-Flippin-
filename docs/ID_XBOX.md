@@ -110,7 +110,7 @@ A **gameplay video** carries more weight than a trailer. If you can, add a 2–3
 | Field | Answer |
 | --- | --- |
 | Xbox platforms | **Xbox Series X\|S** and **Xbox One** ✏️ (drop Xbox One if you'd rather support only the current generation) |
-| PC on Xbox (Microsoft Store / PC Game Pass) | ✏️ Optional. The Windows build already exists, so this is a low-cost extra. |
+| PC on Xbox (Microsoft Store / PC Game Pass) | **Yes**, with Xbox Play Anywhere and Handheld Optimized (see Part 2b). The Windows build already exists. |
 | Other platforms | Steam (Windows, Linux / Steam Deck), iOS (App Store) |
 | Smart Delivery | Yes, if both Xbox generations are supported (one purchase covers both). |
 | Engine | Unity 6 (6000.7.1f1), Universal Render Pipeline |
@@ -325,6 +325,34 @@ Morgan Houston (developer): designed and built all of the above for MM's Gaming 
 
 ---
 
+### Handheld Optimization
+
+**Answer: Yes, I plan for this game to be Handheld Optimized.**
+
+Why it's a safe yes:
+- **Controller-only already.** Every screen works with a controller, button prompts follow the controller in use, and the one text box (the Online Frenzy join code) has on-screen keys. No keyboard or mouse is ever needed.
+- **Made for small screens.** The game also ships on iPhone, so the UI already scales to small displays and respects safe areas. The Steam doc already plans a readability check at 1280 x 800 for Steam Deck.
+- **Light to run.** It's low-poly with flat colours, so it should hit a steady frame rate on handheld hardware without draining the battery.
+- **Short sessions.** One-minute stages, 2–3 minute runs and a Daily Challenge suit picking up a handheld for a few minutes.
+
+Before release, test it on a Windows handheld (or at 1280 x 800 and 1920 x 1080 on a 7" screen):
+- text size;
+- default graphics settings that hold the frame rate on battery;
+- what happens when the device sleeps and wakes.
+
+Microsoft's Handheld Compatibility program has its own checklist; work through it once you have access.
+
+### Xbox Play Anywhere
+
+**Answer: Yes, I plan for this game to support Xbox Play Anywhere.**
+
+- It's the same Unity project on Xbox and Windows, so the PC version is mostly a build target, not a second port.
+- Play Anywhere means one purchase covers Xbox console and Xbox on PC, with **shared saves** (Xbox cloud saves) and **shared achievements**. The game's saves are three small JSON files, and achievements are worked out from those saves, so carrying progress between devices is straightforward.
+- The optional cosmetic kids must also be Play Anywhere add-ons, so a kid bought on console shows up on PC.
+- Online Frenzy works the same on both.
+
+Answering yes here means **releasing on Xbox on PC (the Microsoft Store) as well as console**. That's also what makes the game show up on Windows handhelds.
+
 ## Part 3: What the Xbox version needs (for your planning, and if asked)
 
 **Have these answers ready if a reviewer asks about the port.** Nothing in this part has been started:
@@ -354,7 +382,7 @@ Morgan Houston (developer): designed and built all of the above for MM's Gaming 
 
 1. Release window for Xbox, and whether Xbox can launch with Steam.
 2. Price, and whether you're open to Game Pass.
-3. Platforms: Series X|S only, or One too, and whether to include PC on the Microsoft Store.
+3. Platforms: Series X|S only, or One too. (PC on the Microsoft Store is now a yes, for Play Anywhere and handhelds.)
 4. Cross-play with Steam: yes, later, or no.
 5. Team size, and check the previous titles listed in Part 2b.
 6. Trailer and gameplay video links (unlisted).
