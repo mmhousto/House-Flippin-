@@ -677,6 +677,7 @@ public class GameManager : MonoBehaviour
         var save = SaveStore.Save;
         save.TotalFlips++;
         save.MarkHouseFlipped(flippable.houseNumber);
+        save.NoteFlipped(flippable.Kind);
         if (!flipIds.TryGetValue(flippable, out int id))
         {
             id = flipIds.Count;

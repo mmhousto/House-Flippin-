@@ -32,6 +32,11 @@ public class Flippable : MonoBehaviour
 
     private FlipCooldown cooldown;
 
+    private FlipKind? kind;
+
+    /// <summary>Car, tree, table or nothing in particular: worked out once from the object's name.</summary>
+    public FlipKind Kind => kind ??= FlipKinds.Of(name, houseNumber);
+
     /// <summary>How many times it has been flipped. Repeat flips are worth less XP.</summary>
     public int TimesFlipped { get; private set; }
 

@@ -1468,31 +1468,41 @@ public class FrontEnd : MonoBehaviour
         text.overflowMode = TextOverflowModes.Ellipsis;
     }
 
-    private void ShowAchievements(Action back)
+    private const int AchievementsPerPage = 10;
+
+    /// <summary>The achievements, ten to a page (LB / RB or the arrows to turn).</summary>
+    private void ShowAchievements(Action back, int page = 0)
     {
         var save = SaveStore.Save;
+        var all = Achievements.All;
+        int pages = Math.Max(1, (all.Length + AchievementsPerPage - 1) / AchievementsPerPage);
+        page = (page % pages + pages) % pages;
+        int earned = 0;
+        foreach (var a in all) if (save.HasAchievement(a.Id)) earned++;
+
         var panel = NewScreen("Achievements", true);
-        var column = Column(panel, "ACHIEVEMENTS");
+        var column = CompactColumn(panel, "ACHIEVEMENTS");
+        Action<int> step = d => ShowAchievements(back, page + d);
+        var stepper = Stepper(column, $"<color=#FFD133>{earned} of {all.Length} earned</color>", $"{page + 1} / {pages}", step);
         var text = NewText("List", column, 26, TextAlignmentOptions.Left);
         var lines = new System.Text.StringBuilder();
-        int earned = 0;
-        foreach (var a in Achievements.All)
+        for (int i = page * AchievementsPerPage; i < all.Length && i < (page + 1) * AchievementsPerPage; i++)
         {
+            var a = all[i];
             bool has = save.HasAchievement(a.Id);
-            if (has) earned++;
             if (has) lines.AppendLine($"<color=#FFD133>\u2022 {a.Name}</color>  <size=70%><b>EARNED</b></size>  <size=75%>{a.Description}</size>");
             else if (a.Hidden) lines.AppendLine("<color=#FFFFFF66>\u2022 ???</color>  <size=75%><color=#FFFFFF66>Keep flipping to find out.</color></size>");
             else lines.AppendLine($"<color=#FFFFFFAA>\u2022 {a.Name}</color>  <size=75%><color=#FFFFFF88>{a.Description}</color></size>");
         }
-        lines.Insert(0, $"<b>{earned} of {Achievements.All.Length} earned</b>\n\n");
         text.text = lines.ToString();
-        text.gameObject.AddComponent<LayoutElement>().preferredHeight = 620f;
-        text.rectTransform.sizeDelta = new Vector2(780f, 620f);
+        text.textWrappingMode = TextWrappingModes.Normal;
+        Size(text, 780f, 520f);
         var backend = LeaderboardService.Backend;
         if (backend != null && backend.HasNativeUI && backend.IsAvailable)
             AddButton(column, $"Open {backend.PlatformName}", backend.ShowNativeAchievements);
-        var backButton = AddButton(column, "Back", back);
-        Open(panel, back, backButton);
+        AddButton(column, "Back", back);
+        pageStep = step;
+        Open(panel, back, stepper);
     }
 
     private void Confirm(string question, Action yes, Action no)

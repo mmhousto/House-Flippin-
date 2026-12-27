@@ -15,6 +15,7 @@ than listed.
 | Teddy Kid Suit (SKULLVERTEX) | `Assets/TeddySuitKid` | Yes: characters | Unity Asset Store Standard EULA | Yes |
 | Teddy Kid Suit 2099 (SKULLVERTEX) | `Assets/TeddySuitKid2099` | Yes: characters | Unity Asset Store Standard EULA | Yes |
 | Kung Fu Pack (SKULLVERTEX) | `Assets/Kung Fu Pack` | Yes: paid characters (loaded by the character setup) | Unity Asset Store Standard EULA | Yes |
+| Furniture Kit (Kenney) | `Assets/Kenney-furniture-FBX format` | Yes: furniture in the starting house (after Furnish Starting House) | CC0 1.0 (public domain; credit not required, given anyway) | Yes |
 | Suburban Structure Kit (Ferocious Industries) | `Assets/Suburban Structure Kit` | Yes: 2 of its assets are used in GameScene | Unity Asset Store Standard EULA | Yes |
 | Music: "Friendly Town" and "Adventure Game Loop" (Cyberwave-Orchestra) | `Assets/Audio/Pixabay/Music` | Yes: menu and gameplay music | Pixabay Content License (free for use in a game; no attribution required, credited anyway; not to be redistributed as standalone files) | Yes |
 | Sound effects (Universfield) | `Assets/Audio/Pixabay/SFX` | Yes: flip, crash, grow, success, fail, tick, bonk and menu click | Pixabay Content License | Yes |

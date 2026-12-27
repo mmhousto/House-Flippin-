@@ -59,10 +59,11 @@ namespace HouseFlippin.Core
         }
         public const int StreakDays = 7;
         /// <summary>Flip Habit: the Daily Challenge this many days in a row.</summary>
-        public const int LongStreakDays = 30;
+        public const int ShortStreakDays = 3;
         /// <summary>Goal Digger: the Daily Challenge goal beaten on this many days.</summary>
-        public const int DailyGoalDays = 25;
-        public const int LegendFlips = 10000;
+        public const int DailyGoalDays = 5;
+        /// <summary>Down with Trees.</summary>
+        public const int TreesToFlip = 10;
         /// <summary>Domino Effect: this many flips in one combo.</summary>
         public const int BigCombo = 15;
         /// <summary>Photo Finish: clear a story stage with less than this many seconds left.</summary>
@@ -95,7 +96,8 @@ namespace HouseFlippin.Core
                 if (p.Key == myKey) me = p;
                 else if (p.Score > bestOther) bestOther = p.Score;
             }
-            return me != null && players >= 2 && me.Score > 0 && me.Score > bestOther;
+            if (me == null) { players = 0; return false; } // not in the match: it isn't this player's
+            return players >= 2 && me.Score > 0 && me.Score > bestOther;
         }
 
         public static readonly AchievementDef[] All =
@@ -113,24 +115,28 @@ namespace HouseFlippin.Core
             new AchievementDef("STADIUM", "Home Field Disadvantage", "Flip the Stadium.", false, 25, s => s.HasFlippedHouse(StadiumHouseNumber)),
             // The SkyScraper is the last and biggest building: hidden, so the finale isn't spoiled.
             new AchievementDef("SKYSCRAPER", "Top of the World", "Flip the SkyScraper, the biggest building in town.", true, 30, s => s.HasFlippedHouse(SkyScraperHouseNumber)),
-            new AchievementDef("FINISHED", "City Flipped", "Finish Story Mode.", false, 40, s => s.Finished),
-            new AchievementDef("QUICK_FLIP", "Quick Flip", "Finish Story Mode in under 3 minutes.", false, 60, s => s.BestStoryTime > 0f && s.BestStoryTime < QuickFlipSeconds),
-            new AchievementDef("SUPERSTAR", "Superstar", $"Earn all {SuperstarStars} stars in Story Mode.", false, 70, s => s.TotalStars >= SuperstarStars),
-            new AchievementDef("TIME_ATTACK", "Beat the Clock", "Score 1,000,000 in one Time Attack run, without twists.", false, 15, s => s.BestTimeAttack >= TimeAttackScore),
-            new AchievementDef("FRENZY", "Flip Out", "Score 1,000,000 in one Frenzy run, without twists.", false, 15, s => s.BestFrenzy >= FrenzyScore),
-            new AchievementDef("DAILY_STREAK", "Every Day I'm Flippin'", $"Play the Daily Challenge {StreakDays} days in a row.", false, 25, s => s.BestDailyStreak >= StreakDays),
+            new AchievementDef("FINISHED", "City Flipped", "Finish Story Mode.", false, 50, s => s.Finished),
+            new AchievementDef("QUICK_FLIP", "Quick Flip", "Finish Story Mode in under 3 minutes.", false, 75, s => s.BestStoryTime > 0f && s.BestStoryTime < QuickFlipSeconds),
+            new AchievementDef("SUPERSTAR", "Superstar", $"Earn all {SuperstarStars} stars in Story Mode.", false, 100, s => s.TotalStars >= SuperstarStars),
+            new AchievementDef("TIME_ATTACK", "Beat the Clock", "Score 1,000,000 in one Time Attack run, without twists.", false, 25, s => s.BestTimeAttack >= TimeAttackScore),
+            new AchievementDef("FRENZY", "Flip Out", "Score 1,000,000 in one Frenzy run, without twists.", false, 25, s => s.BestFrenzy >= FrenzyScore),
+            new AchievementDef("DAILY_STREAK", "Every Day I'm Flippin'", $"Play the Daily Challenge {StreakDays} days in a row.", false, 40, s => s.BestDailyStreak >= StreakDays),
 
             // The hard ones: niche, long or skilful.
-            new AchievementDef("FLIPS_10000", "Flipping Legend", "Flip 10,000 things.", false, 50, s => s.TotalFlips >= LegendFlips),
-            new AchievementDef("COMBO_15", "Domino Effect", $"Flip {BigCombo} things in one combo.", false, 60, s => s.BestCombo >= BigCombo),
+            new AchievementDef("COMBO_15", "Domino Effect", $"Flip {BigCombo} things in one combo.", false, 50, s => s.BestCombo >= BigCombo),
             new AchievementDef("PHOTO_FINISH", "Photo Finish", "Clear a stage with less than 1 second left.", true, 50, s => s.PhotoFinish),
-            new AchievementDef("PET_PARADE", "Pet Parade", "Clear a stage with each of the five pets.", false, 40, s => s.PetsTakenCount >= PetCatalog.All.Length - 1),
+            new AchievementDef("PET_PARADE", "Pet Parade", "Clear a stage with each of the five pets.", false, 50, s => s.PetsTakenCount >= PetCatalog.All.Length - 1),
             new AchievementDef("ALL_TWISTS", "Total Chaos", "Finish a Time Attack or Frenzy run with all five twists on.", false, 50, s => s.AllTwistsRun),
             new AchievementDef("TA_SKYSCRAPER", "Skyline Sprint", "Flip the SkyScraper in one Time Attack run, without twists.", false, 100, s => s.TimeAttackSkyScraper),
-            new AchievementDef("STREAK_30", "Flip Habit", $"Play the Daily Challenge {LongStreakDays} days in a row.", false, 70, s => s.BestDailyStreak >= LongStreakDays),
-            new AchievementDef("DAILY_GOALS_25", "Goal Digger", $"Beat the Daily Challenge goal on {DailyGoalDays} days.", false, 50, s => s.DailyGoals >= DailyGoalDays),
-            new AchievementDef("ONLINE_WIN", "King of the Block", "Win an Online Frenzy match.", false, 40, s => s.OnlineWins >= 1),
-            new AchievementDef("FULL_HOUSE", "Full House", "Win an Online Frenzy match against 3 other players.", false, 60, s => s.FullHouseWin),
+            new AchievementDef("STREAK_3", "Flip Habit", $"Play the Daily Challenge {ShortStreakDays} days in a row.", false, 15, s => s.BestDailyStreak >= ShortStreakDays),
+            new AchievementDef("DAILY_GOALS_5", "Goal Digger", $"Beat the Daily Challenge goal on {DailyGoalDays} days.", false, 30, s => s.DailyGoals >= DailyGoalDays),
+            new AchievementDef("ONLINE_WIN", "King of the Block", "Win an Online Frenzy match.", false, 50, s => s.OnlineWins >= 1),
+            new AchievementDef("FULL_HOUSE", "Full House", "Play an Online Frenzy match to the end with 4 players.", false, 50, s => s.FullHouseMatch || s.FullHouseWin),
+
+            // Quick ones on the way: flip a few everyday things.
+            new AchievementDef("CAR", "Car Flippin'", "Flip a car.", false, 10, s => s.HasFlipped(FlipKind.Car)),
+            new AchievementDef("TREES", "Down with Trees", $"Flip {TreesToFlip} trees.", false, 15, s => s.TreesFlipped >= TreesToFlip),
+            new AchievementDef("TABLE", "Table Flippin'", "Flip a table.", false, 10, s => s.HasFlipped(FlipKind.Table)),
         };
 
         public static AchievementDef Find(string id)

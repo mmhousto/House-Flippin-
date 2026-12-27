@@ -23,11 +23,11 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 
 - *Achievable more than once:* **No** for all of them.
 - **Image:** 512x512 or 1024x1024 PNG (needed for each one).
-- **Points:** 28 achievements totalling **1,000**, exactly Apple's limit, so a new achievement needs points taken from another.
-  The points come from `Achievements.cs` (each is a multiple of 5, so the same numbers work as Xbox Gamerscore). The
-  first 18 cost less than they used to; the ten newest are the niche, hard ones and carry most of the points.
-- **Already set up in App Store Connect?** Change the points on the first 18 to match this table before adding the
-  new ten, or App Store Connect will refuse them for going over 1,000.
+- **Points:** 30 achievements totalling **1,000**, exactly Apple's limit, so a new achievement needs points taken from another.
+  The points come from `Achievements.cs` (each is a multiple of 5, so the same numbers work as Xbox Gamerscore).
+  The quick ones (Car Flippin', Table Flippin', Down with Trees) are worth 10–15; Superstar and Skyline Sprint 100.
+- **Already set up in App Store Connect?** Lower the points on the existing ones to match this table before adding
+  new ones, or App Store Connect will refuse them for going over 1,000.
 
 | Achievement ID | Reference name / title | Points | Hidden | Pre-earned description | Earned description |
 | --- | --- | ---: | --- | --- | --- |
@@ -43,22 +43,24 @@ Add these under *App Store Connect > your app > Services (Game Center) > Achieve
 | `houseflippin.achievement.factory` | Industrial Revolution | 20 | No | Flip the Factory. | You flipped the Factory. |
 | `houseflippin.achievement.stadium` | Home Field Disadvantage | 25 | No | Flip the Stadium. | You flipped the Stadium. |
 | `houseflippin.achievement.skyscraper` | Top of the World | 30 | **Yes** | Flip the SkyScraper, the biggest building in town. | You flipped the SkyScraper. |
-| `houseflippin.achievement.finished` | City Flipped | 40 | No | Finish Story Mode. | You flipped the whole city, SkyScraper and all! |
-| `houseflippin.achievement.quick_flip` | Quick Flip | 60 | No | Finish Story Mode in under 3 minutes. | You finished Story Mode in under 3 minutes. |
-| `houseflippin.achievement.superstar` | Superstar | 70 | No | Earn all 48 stars in Story Mode. | You earned all 48 stars. |
-| `houseflippin.achievement.time_attack` | Beat the Clock | 15 | No | Score 1,000,000 in one Time Attack run, without twists. | You scored 1,000,000 in Time Attack. |
-| `houseflippin.achievement.frenzy` | Flip Out | 15 | No | Score 1,000,000 in one Frenzy run, without twists. | You scored 1,000,000 in Frenzy. |
-| `houseflippin.achievement.daily_streak` | Every Day I'm Flippin' | 25 | No | Play the Daily Challenge 7 days in a row. | You played the Daily Challenge 7 days in a row. |
-| `houseflippin.achievement.flips_10000` | Flipping Legend | 50 | No | Flip 10,000 things. | You flipped 10,000 things. |
-| `houseflippin.achievement.combo_15` | Domino Effect | 60 | No | Flip 15 things in one combo. | You flipped 15 things in one combo. |
+| `houseflippin.achievement.finished` | City Flipped | 50 | No | Finish Story Mode. | You flipped the whole city, SkyScraper and all! |
+| `houseflippin.achievement.quick_flip` | Quick Flip | 75 | No | Finish Story Mode in under 3 minutes. | You finished Story Mode in under 3 minutes. |
+| `houseflippin.achievement.superstar` | Superstar | 100 | No | Earn all 48 stars in Story Mode. | You earned all 48 stars. |
+| `houseflippin.achievement.time_attack` | Beat the Clock | 25 | No | Score 1,000,000 in one Time Attack run, without twists. | You scored 1,000,000 in Time Attack. |
+| `houseflippin.achievement.frenzy` | Flip Out | 25 | No | Score 1,000,000 in one Frenzy run, without twists. | You scored 1,000,000 in Frenzy. |
+| `houseflippin.achievement.daily_streak` | Every Day I'm Flippin' | 40 | No | Play the Daily Challenge 7 days in a row. | You played the Daily Challenge 7 days in a row. |
+| `houseflippin.achievement.combo_15` | Domino Effect | 50 | No | Flip 15 things in one combo. | You flipped 15 things in one combo. |
 | `houseflippin.achievement.photo_finish` | Photo Finish | 50 | **Yes** | Clear a stage with less than 1 second left. | You cleared a stage with less than a second to spare. |
-| `houseflippin.achievement.pet_parade` | Pet Parade | 40 | No | Clear a stage with each of the five pets. | You cleared a stage with every pet. |
+| `houseflippin.achievement.pet_parade` | Pet Parade | 50 | No | Clear a stage with each of the five pets. | You cleared a stage with every pet. |
 | `houseflippin.achievement.all_twists` | Total Chaos | 50 | No | Finish a Time Attack or Frenzy run with all five twists on. | You finished a run with every twist on. |
 | `houseflippin.achievement.ta_skyscraper` | Skyline Sprint | 100 | No | Flip the SkyScraper in one Time Attack run, without twists. | You flipped the SkyScraper in Time Attack. |
-| `houseflippin.achievement.streak_30` | Flip Habit | 70 | No | Play the Daily Challenge 30 days in a row. | You played the Daily Challenge 30 days in a row. |
-| `houseflippin.achievement.daily_goals_25` | Goal Digger | 50 | No | Beat the Daily Challenge goal on 25 days. | You beat the Daily Challenge goal on 25 days. |
-| `houseflippin.achievement.online_win` | King of the Block | 40 | No | Win an Online Frenzy match. | You won an Online Frenzy match. |
-| `houseflippin.achievement.full_house` | Full House | 60 | No | Win an Online Frenzy match against 3 other players. | You won a 4-player Online Frenzy match. |
+| `houseflippin.achievement.streak_3` | Flip Habit | 15 | No | Play the Daily Challenge 3 days in a row. | You played the Daily Challenge 3 days in a row. |
+| `houseflippin.achievement.daily_goals_5` | Goal Digger | 30 | No | Beat the Daily Challenge goal on 5 days. | You beat the Daily Challenge goal on 5 days. |
+| `houseflippin.achievement.online_win` | King of the Block | 50 | No | Win an Online Frenzy match. | You won an Online Frenzy match. |
+| `houseflippin.achievement.full_house` | Full House | 50 | No | Play an Online Frenzy match to the end with 4 players. | You played a full 4-player Online Frenzy match. |
+| `houseflippin.achievement.car` | Car Flippin' | 10 | No | Flip a car. | You flipped a car. |
+| `houseflippin.achievement.trees` | Down with Trees | 15 | No | Flip 10 trees. | You flipped 10 trees. |
+| `houseflippin.achievement.table` | Table Flippin' | 10 | No | Flip a table. | You flipped a table. (╯°□°)╯︵ ┻━┻ |
 
 Some achievements also unlock a kid in the game:
 
@@ -311,6 +313,7 @@ lower number (your level after New Game, say) is never sent. A stat Steamworks d
 | `BEST_DAILY_STREAK` | Longest Daily Challenge streak | Days in a row |
 | `ONLINE_WINS` | Online Frenzy wins | Online matches won outright |
 | `PETS_TAKEN` | Pets taken through a stage | Different pets a story stage was cleared with (out of 5) |
+| `TREES_FLIPPED` | Trees flipped | Trees flipped, all time |
 
 **Progress bars:** in each achievement below, set **Progress Stat** to the stat and the range from 0 to the max.
 Steam then shows how close the player is ("37 / 100"). The game unlocks the achievement itself at the same number.
@@ -326,11 +329,11 @@ Steam then shows how close the player is ("37 / 100"). The game unlocks the achi
 | `TIME_ATTACK` | `BEST_TIME_ATTACK` | 1000000 |
 | `FRENZY` | `BEST_FRENZY` | 1000000 |
 | `DAILY_STREAK` | `BEST_DAILY_STREAK` | 7 |
-| `FLIPS_10000` | `TOTAL_FLIPS` | 10000 |
 | `COMBO_15` | `BEST_COMBO` | 15 |
 | `PET_PARADE` | `PETS_TAKEN` | 5 |
-| `STREAK_30` | `BEST_DAILY_STREAK` | 30 |
-| `DAILY_GOALS_25` | `DAILY_GOALS` | 25 |
+| `STREAK_3` | `BEST_DAILY_STREAK` | 3 |
+| `DAILY_GOALS_5` | `DAILY_GOALS` | 5 |
+| `TREES` | `TREES_FLIPPED` | 10 |
 
 Stats are set on the device whenever they change, and uploaded to Steam at most every 30 seconds and when the
 game closes (Valve limits how often a game may upload). Like the leaderboards, they're sent from the player's PC,

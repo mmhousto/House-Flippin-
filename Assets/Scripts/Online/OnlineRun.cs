@@ -207,13 +207,14 @@ public sealed class OnlineRun : MonoBehaviour
         ShowResultButtons();
     }
 
-    /// <summary>King of the Block and Full House: a win in the host's final standings.</summary>
+    /// <summary>King of the Block (a win in the host's final standings) and Full House (a 4-player match played to the end).</summary>
     private void CountResult()
     {
         if (resultCounted || online.Phase != OnlinePhase.Results) return;
         resultCounted = true;
-        if (!Achievements.IsOnlineWin(online.Players, online.MyKey, out int players)) return;
-        SaveStore.Save.RecordOnlineWin(players);
+        bool won = Achievements.IsOnlineWin(online.Players, online.MyKey, out int players);
+        SaveStore.Save.RecordOnlineMatch(players);
+        if (won) SaveStore.Save.RecordOnlineWin(players);
         SaveStore.WriteSave();
         AchievementService.Check();
     }

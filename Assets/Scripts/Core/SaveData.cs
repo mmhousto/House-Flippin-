@@ -83,6 +83,11 @@ namespace HouseFlippin.Core
         public bool PhotoFinish;
         /// <summary>Flipped the SkyScraper in a Time Attack run without twists.</summary>
         public bool TimeAttackSkyScraper;
+        /// <summary>Kinds of prop ever flipped (<see cref="FlipKind"/> bits).</summary>
+        public int FlippedKinds;
+        public long TreesFlipped;
+        /// <summary>Played an Online Frenzy match to the end with four players in it.</summary>
+        public bool FullHouseMatch;
 
         public bool HasProgress => HighestStage >= 0;
 
@@ -134,6 +139,23 @@ namespace HouseFlippin.Core
             if (OnlineWins < 1000000) OnlineWins++;
             if (players >= OnlineRules.MaxPlayers) FullHouseWin = true;
         }
+
+        /// <summary>An Online Frenzy match played to the final standings, with this many players.</summary>
+        public void RecordOnlineMatch(int players)
+        {
+            if (players >= OnlineRules.MaxPlayers) FullHouseMatch = true;
+        }
+
+        public const int AllKindBits = (int)(FlipKind.Car | FlipKind.Tree | FlipKind.Table);
+
+        /// <summary>Counts a flip towards the "flip a car / tree / table" achievements.</summary>
+        public void NoteFlipped(FlipKind kind)
+        {
+            FlippedKinds |= (int)kind & AllKindBits;
+            if ((kind & FlipKind.Tree) != 0 && TreesFlipped < 1000000000L) TreesFlipped++;
+        }
+
+        public bool HasFlipped(FlipKind kind) => kind != FlipKind.None && (FlippedKinds & (int)kind) == (int)kind;
 
         public int StarsFor(int stage) => stage >= 0 && stage < Stars.Length ? Stars[stage] : 0;
 
@@ -266,6 +288,9 @@ namespace HouseFlippin.Core
                 PetsTaken = PetsTaken,
                 PhotoFinish = PhotoFinish,
                 TimeAttackSkyScraper = TimeAttackSkyScraper,
+                FlippedKinds = FlippedKinds,
+                TreesFlipped = TreesFlipped,
+                FullHouseMatch = FullHouseMatch,
             };
         }
 
@@ -338,6 +363,9 @@ namespace HouseFlippin.Core
                 .Field("petsTaken", save.PetsTaken)
                 .Field("photoFinish", save.PhotoFinish)
                 .Field("timeAttackSkyScraper", save.TimeAttackSkyScraper)
+                .Field("flippedKinds", save.FlippedKinds)
+                .Field("treesFlipped", save.TreesFlipped)
+                .Field("fullHouseMatch", save.FullHouseMatch)
                 .BeginArray("stars");
             foreach (var n in save.Stars) w.Item(n);
             w.EndArray().BeginArray("achievements");
@@ -435,6 +463,9 @@ namespace HouseFlippin.Core
             save.PetsTaken = (int)Clamp(MiniJson.Number(obj, "petsTaken", 0), 0, int.MaxValue) & SaveData.AllPetBits;
             save.PhotoFinish = MiniJson.Bool(obj, "photoFinish", false);
             save.TimeAttackSkyScraper = MiniJson.Bool(obj, "timeAttackSkyScraper", false);
+            save.FlippedKinds = (int)Clamp(MiniJson.Number(obj, "flippedKinds", 0), 0, int.MaxValue) & SaveData.AllKindBits;
+            save.TreesFlipped = (long)Clamp(MiniJson.Number(obj, "treesFlipped", 0), 0, 1e9);
+            save.FullHouseMatch = MiniJson.Bool(obj, "fullHouseMatch", false);
             if (version < 2) MigrateFromV1(save);
             save.Version = SaveData.CurrentVersion;
             return true;

@@ -249,16 +249,22 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
   - City Flipped (finish Story Mode)
   - Superstar (earn all 48 stars), Every Day I'm Flippin' (play the Daily Challenge 7 days in a row)
   - Quick Flip (finish Story Mode in under 3 minutes), Beat the Clock and Flip Out (1,000,000 in one Time Attack or Frenzy run without twists).
-  - **The hard ones (added later, worth most of the points):**
-    - Flipping Legend (10,000 flips) and Domino Effect (a 15-flip combo).
-    - Photo Finish (clear a stage with under a second left; hidden).
-    - Pet Parade (clear a stage with each of the five pets).
-    - Total Chaos (a Time Attack or Frenzy run with all five twists).
-    - Skyline Sprint (flip the SkyScraper in one Time Attack without twists; 100 points, the most).
-    - Flip Habit (30-day Daily streak) and Goal Digger (Daily goal beaten on 25 days).
-    - King of the Block (win an Online Frenzy match) and Full House (win one against 3 others). A win means the most points outright in the host's final standings, with no tie.
-  - That makes 28 achievements and exactly 1,000 points. The points are in `Achievements.cs`, each a multiple of 5 so they work as Xbox Gamerscore too; the first 18 were cut to make room. Table in [STORES.md](STORES.md#game-center-achievements).
+  - **Harder ones:**
+    - Domino Effect (a 15-flip combo), Photo Finish (clear a stage with under a second left; hidden).
+    - Pet Parade (clear a stage with each of the five pets), Total Chaos (a Time Attack or Frenzy run with all five twists).
+    - Skyline Sprint (flip the SkyScraper in one Time Attack without twists; 100 points).
+  - **Short ones that don't need weeks of play:** Flip Habit (3 days in a row of the Daily Challenge), Goal Digger (Daily goal beaten on 5 days), King of the Block (win an Online Frenzy match: the most points outright in the host's final standings, no tie) and Full House (play an Online Frenzy match to the end with 4 players; no need to win).
+  - **Quick ones:** Car Flippin' (flip a car, bus or truck), Down with Trees (flip 10 trees) and Table Flippin' (flip a table). Cars and trees are already in the town; the tables come from **House Flippin > Furnish Starting House (Kenney Furniture)**, below. A prop's kind comes from its object name (`Core/FlipKinds.cs`), so the scene needs no other rebuild.
+  - That makes **30 achievements and exactly 1,000 points**, each a multiple of 5 so they work as Xbox Gamerscore too (`Achievements.cs`; table in [STORES.md](STORES.md#game-center-achievements)). City Flipped 50, Quick Flip 75, Superstar 100, Domino Effect 50.
+  - The Achievements screen shows ten a page (arrows or LB / RB to turn).
   - **Check in play:** Skyline Sprint and Domino Effect are guesses at "hard but possible". Try a Time Attack run to the SkyScraper and a long combo in Frenzy, and lower `BigCombo` in `Achievements.cs` (or drop Skyline Sprint) if they turn out impossible.
+
+### Furniture in the starting house (Kenney Furniture Kit, CC0)
+- **House Flippin > Furnish Starting House (Kenney Furniture)** puts 16 pieces round the level 1 dollhouses: four tables, chairs, a desk, a bed, a sofa, a bookcase, a TV, a lamp, a plant, a box and a teddy bear.
+- Each is a flippable prop (house number -1), sized for a kid as tall as the player, and no heavier than a dollhouse (0.8), so it can be flipped at level 1 for a little XP.
+- It only uses clear floor in the dollhouses' room: floor under it, nothing in the way, and no wall between it and the dollhouses. Anything without room is left out and named in the report.
+- Run it again to redo it: it replaces what it placed before (under `==== FURNITURE ====`). Check the pieces in the Scene view, move any that look off, then save the scene.
+- **Check after import:** the kit's FBX colours come from its materials. If anything shows pink, set its materials to URP Lit (or use Render Pipeline Converter).
 - **How they're tracked:** they're worked out from lifetime stats in the save (total flips, best combo, highest level, houses ever flipped and so on), so an achievement can't be missed.
   - Earned ones are saved and kept through New Game.
   - An unlock shows a message on the HUD.
