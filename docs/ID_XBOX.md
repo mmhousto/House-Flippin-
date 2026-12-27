@@ -274,7 +274,14 @@ The replay modes reuse the town with different rules: Frenzy rebuilds what you f
 ### Characters
 
 ```
-1 player character, playable as any of 22 kids (3 free, 10 unlocked by achievements, 9 optional cosmetic purchases; all play the same), with 5 optional pet companions that follow you (a dog, cat, chicken, penguin and tiger). In Online Frenzy, up to 3 other players. There are no enemies or NPCs.
+The heroes are Niko and Koko, two fed-up kids who've had enough and must flip something.
+- Niko: told to tidy her room one time too many, she storms out with her angry face on, and now the whole neighborhood gets flipped. She's the default character and the face of the game.
+- Koko: Niko's best friend and partner in flipping, a kid in a koala suit who was woken up early on a Saturday. Unforgivable.
+Both are free from the start and star in the key art and trailer.
+
+Around them is a crew of 20 more fed-up kids (22 playable in all), each with their own grudge: Pink Niko, whose brother said pink was for babies; Glow Niko, who was supposed to be asleep an hour ago; Bubbles, who isn't allowed in the pool; teddy-suit kids, space kids and a Kung Fu crew. 1 is free besides Niko and Koko, 10 are unlocked by achievements and 9 are optional cosmetic purchases. They all play the same.
+
+5 optional pet companions follow you and grow with you: Biscuit the dog, Mittens the cat, Nugget the chicken, Waddles the penguin and Stripes the tiger. In Online Frenzy, up to 3 other players. There are no enemies or NPCs: the buildings are the opposition.
 
 Things you flip: 24 goal building types (from dollhouses, a shed and a tree house up to the Mansion, Factory, Stadium and SkyScraper) and 19 bonus building types, plus trees and street props: hundreds of flippable objects in the town.
 ```
