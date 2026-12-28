@@ -292180,7 +292180,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25187667311e80047b62a7d9e69c3427, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.18854713
+      value: 0.063
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25187667311e80047b62a7d9e69c3427, type: 3}
       propertyPath: m_LocalPosition.y
@@ -292188,7 +292188,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25187667311e80047b62a7d9e69c3427, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.18854642
+      value: -0.482
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25187667311e80047b62a7d9e69c3427, type: 3}
       propertyPath: m_LocalRotation.w
@@ -637351,7 +637351,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25187667311e80047b62a7d9e69c3427, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.18854713
+      value: -0.44
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25187667311e80047b62a7d9e69c3427, type: 3}
       propertyPath: m_LocalPosition.y
@@ -637359,7 +637359,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25187667311e80047b62a7d9e69c3427, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.18854642
+      value: 0.105
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25187667311e80047b62a7d9e69c3427, type: 3}
       propertyPath: m_LocalRotation.w
@@ -779534,7 +779534,7 @@ Transform:
   m_GameObject: {fileID: 1413205660}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -1, z: -0, w: -0.00000004371139}
-  m_LocalPosition: {x: 19.890951, y: -0.09078315, z: -2.2501419}
+  m_LocalPosition: {x: 20.184, y: -0.09078315, z: -1.999}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
