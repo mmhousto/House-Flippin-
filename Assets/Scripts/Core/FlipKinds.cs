@@ -64,8 +64,9 @@ namespace HouseFlippin.Core
         public const float RoomHeight = 2.5f;
 
         /// <summary>
-        /// How close the player must be, in metres round a piece's outline, to flip it. Props get at least
-        /// 1.5 m (<c>Flippable.MinReach</c>), which in a 3 m room meant flipping from across the room.
+        /// How close the player must be, in metres round a piece's outline, to flip it (the level 1
+        /// dollhouses too). Props get at least 1.5 m (<c>Flippable.MinReach</c>), which in a 3 m room
+        /// meant flipping from across the room.
         /// </summary>
         public const float Reach = 0.5f;
 

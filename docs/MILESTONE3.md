@@ -275,7 +275,7 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
 - **If the sofa, bed and TV face the wall,** change `KenneyFront` in `SimplePolyNeighborhood.Furniture.cs` to `Vector3.forward` and run it again. (I couldn't open the models to check which way they face.)
 - Every piece is a flippable prop (house number -1) no heavier than a dollhouse (0.8). They count for Tidy Your Room, and the tables for Table Flippin'.
 - **Locked until Level 2:** furniture can't be flipped in Level 1 ("Home Sweet Home"). It unlocks when Level 2 starts, once both dollhouses are flipped (`FurnitureCatalog.IsUnlocked`, `GameManager.FurnitureUnlocked`). Time Attack and Frenzy have it unlocked from the start, like every house.
-- **Close up only:** a piece's flip zone reaches 0.5 m round it (`FurnitureCatalog.Reach`), not the 1.5 m minimum other props get, which reached across a small room.
+- **Close up only:** a piece's flip zone reaches 0.5 m round it (`FurnitureCatalog.Reach`), not the 1.5 m minimum other props get, which reached across a small room. The two level 1 dollhouses (house 0, about 1 m across) get the same 0.5 m.
 - Copies made in the editor ("chair (1)") still count as furniture.
 - **The layout in GameScene was adjusted by hand** after the tool ran (17 pieces: two dining chairs). Running the tool again asks first, because it replaces everything, hand edits included.
 - Run it again to redo it: it replaces everything under `==== FURNITURE ====`. Check each room in the Scene view, nudge what looks off, then save the scene.

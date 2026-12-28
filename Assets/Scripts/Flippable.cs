@@ -96,9 +96,10 @@ public class Flippable : MonoBehaviour
 
         var size = local.size;
         float reach = Mathf.Clamp(Mathf.Max(size.x, size.z) * 0.12f, MinReach, MaxReach);
-        if ((Kind & FlipKind.Furniture) != 0)
+        if ((Kind & FlipKind.Furniture) != 0 || houseNumber == 0)
         {
-            // Furniture: close up only, in metres whatever the piece's scale.
+            // Furniture and the level 1 dollhouses: close up only, in metres whatever the scale.
+            // The 1.5 m minimum made a 1 m dollhouse flippable from across the room.
             var s = transform.lossyScale;
             reach = FurnitureCatalog.Reach / Mathf.Max(0.01f, Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.z)));
         }
