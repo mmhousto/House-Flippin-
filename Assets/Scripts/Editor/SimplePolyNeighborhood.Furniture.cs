@@ -41,6 +41,9 @@ public static partial class SimplePolyNeighborhood
         public Transform Group;
         public readonly List<GameObject> Placed = new List<GameObject>();
         public GameObject Table, Sofa;
+        /// <summary>Why spots were turned down, for the report when nothing fits.</summary>
+        public readonly Dictionary<string, int> Refused = new Dictionary<string, int>();
+        public void Refuse(string why) => Refused[why] = Refused.TryGetValue(why, out var n) ? n + 1 : 1;
     }
 
     [MenuItem("House Flippin/Furnish Starting House (Kenney Furniture)")]
@@ -109,8 +112,13 @@ public static partial class SimplePolyNeighborhood
 
         foreach (var room in rooms.Values)
             report.AppendLine($"• {room.Kind} ({room.ZoneName}, ceiling {room.Height:0.0} m, sizes x{room.Scale:0.00}): " +
-                              (room.Placed.Count > 0 ? string.Join(", ", room.Placed.Select(p => p.name)) : "nothing fitted"));
+                              (room.Placed.Count > 0 ? string.Join(", ", room.Placed.Select(p => p.name)) : "nothing fitted") +
+                              (room.Placed.Count < FurnitureCatalog.Pieces.Count(p => p.Room == room.Kind) && room.Refused.Count > 0
+                                  ? "\n    spots turned down: " + string.Join(", ", room.Refused.OrderByDescending(r => r.Value).Take(4).Select(r => $"{r.Key} ×{r.Value}"))
+                                  : ""));
         if (skipped.Count > 0) report.AppendLine("Left out: " + string.Join(", ", skipped) + ".");
+        foreach (var room in rooms.Values)
+            report.AppendLine($"  {room.Kind} floor at y {room.FloorY:0.00}, inside x {room.Floor.xMin:0.0}–{room.Floor.xMax:0.0}, z {room.Floor.yMin:0.0}–{room.Floor.yMax:0.0}");
         report.AppendLine("\nCheck each room in the Scene view, nudge anything that looks off, then save the scene. " +
                           "If the sofa and bed face the wall, flip KenneyFront in SimplePolyNeighborhood.Furniture.cs and run it again.");
         Debug.Log(report.ToString());
@@ -135,8 +143,9 @@ public static partial class SimplePolyNeighborhood
         }
         var middle = (min + max) * 0.5f;
 
-        // The floor: the first fixed thing straight down from the middle of the box.
-        if (!FixedHit(new Vector3(middle.x, max.y, middle.z), Vector3.down, max.y - min.y + 1f, out var floor)) return null;
+        // The floor: the first fixed thing straight down from the middle of the box (from half way up,
+        // so a box drawn up into the roof doesn't find the roof).
+        if (!FixedHit(middle, Vector3.down, middle.y - min.y + 1f, out var floor)) return null;
         // The ceiling: straight up from the floor (or the top of the box if there's none).
         float ceiling = FixedHit(floor.point + Vector3.up * 0.05f, Vector3.up, 6f, out var up) ? up.point.y : max.y;
         float height = Mathf.Max(1f, ceiling - floor.point.y);
@@ -168,13 +177,25 @@ public static partial class SimplePolyNeighborhood
         };
     }
 
-    /// <summary>A raycast that ignores triggers, flippables and the player: walls, floors and ceilings only.</summary>
+    /// <summary>
+    /// Props (house number -1, furniture included), the level 1 dollhouses (0) and the player: things
+    /// standing in a room, not part of it. The house being furnished is a flippable too (a higher
+    /// number), and its walls and floors count.
+    /// </summary>
+    private static bool IsLoose(Collider c)
+    {
+        if (c.GetComponentInParent<CharacterController>() != null) return true;
+        var f = c.GetComponentInParent<Flippable>();
+        return f != null && f.houseNumber <= 0;
+    }
+
+    /// <summary>A raycast for walls, floors and ceilings: ignores triggers and loose things.</summary>
     private static bool FixedHit(Vector3 from, Vector3 dir, float distance, out RaycastHit hit)
     {
         var hits = Physics.RaycastAll(from, dir, distance, ~0, QueryTriggerInteraction.Ignore);
         foreach (var h in hits.OrderBy(h => h.distance))
         {
-            if (h.collider.GetComponentInParent<Flippable>() != null || h.collider.GetComponentInParent<CharacterController>() != null) continue;
+            if (IsLoose(h.collider)) continue;
             hit = h;
             return true;
         }
@@ -349,13 +370,13 @@ public static partial class SimplePolyNeighborhood
     {
         var b = RendererBounds(go);
         if (b.min.x < room.Floor.xMin - 0.01f || b.max.x > room.Floor.xMax + 0.01f ||
-            b.min.z < room.Floor.yMin - 0.01f || b.max.z > room.Floor.yMax + 0.01f) return false;
-        if (b.size.y > room.Height - 0.1f) return false;
+            b.min.z < room.Floor.yMin - 0.01f || b.max.z > room.Floor.yMax + 0.01f) { room.Refuse("past the walls"); return false; }
+        if (b.size.y > room.Height - 0.1f) { room.Refuse("taller than the ceiling"); return false; }
 
         foreach (var k in keepClear)
         {
             var nearest = b.ClosestPoint(new Vector3(k.x, b.center.y, k.z));
-            if (Vector2.Distance(new Vector2(nearest.x, nearest.z), new Vector2(k.x, k.z)) < KeepClear) return false;
+            if (Vector2.Distance(new Vector2(nearest.x, nearest.z), new Vector2(k.x, k.z)) < KeepClear) { room.Refuse("too near the start or a dollhouse"); return false; }
         }
 
         foreach (var c in own) c.enabled = false; // don't find itself
@@ -364,12 +385,18 @@ public static partial class SimplePolyNeighborhood
             for (int i = 0; i < 5; i++)
             {
                 var at = i == 4 ? b.center : new Vector3((i & 1) == 0 ? b.min.x + 0.05f : b.max.x - 0.05f, 0f, (i & 2) == 0 ? b.min.z + 0.05f : b.max.z - 0.05f);
-                if (!FixedHit(new Vector3(at.x, room.FloorY + 0.3f, at.z), Vector3.down, 0.6f, out var hit)) return false;
-                if (Mathf.Abs(hit.point.y - room.FloorY) > 0.08f) return false;
+                if (!FixedHit(new Vector3(at.x, room.FloorY + 0.3f, at.z), Vector3.down, 0.6f, out var hit)) { room.Refuse("no floor under it"); return false; }
+                if (Mathf.Abs(hit.point.y - room.FloorY) > 0.08f) { room.Refuse("floor not level (" + hit.collider.name + ")"); return false; }
             }
             var half = b.extents - new Vector3(0.02f, 0.04f, 0.02f);
             var centre = b.center + Vector3.up * 0.05f;
-            return !Physics.CheckBox(centre, half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            foreach (var c in Physics.OverlapBox(centre, half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (c.GetComponentInParent<CharacterController>() != null) continue;
+                room.Refuse("in the way: " + c.name);
+                return false;
+            }
+            return true;
         }
         finally { foreach (var c in own) if (c != null) c.enabled = true; }
     }
