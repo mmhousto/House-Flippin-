@@ -66,6 +66,13 @@ public static partial class SimplePolyNeighborhood
         Undo.SetCurrentGroupName("Furnish Starting House");
 
         var old = GameObject.Find(FurnitureGroupName);
+        if (old != null && !EditorUtility.DisplayDialog("Furnish Starting House",
+                "The house is already furnished. Running this again replaces all of it, including pieces you moved or removed by hand.\n\n(Undo brings it back.)",
+                "Replace it", "Cancel"))
+        {
+            Undo.CollapseUndoOperations(undoGroup);
+            return;
+        }
         if (old != null) Undo.DestroyObjectImmediate(old);
         Physics.SyncTransforms();
 

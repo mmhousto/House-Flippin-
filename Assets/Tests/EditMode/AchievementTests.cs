@@ -262,6 +262,11 @@ namespace HouseFlippin.Core.Tests
             Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("tableCoffee", Flippable_Prop));
             Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("sideTable", Flippable_Prop));
             Assert.AreEqual(FlipKind.Furniture, FlipKinds.Of("bedSingle", Flippable_Prop));
+            Assert.AreEqual(FlipKind.Table | FlipKind.Furniture, FlipKinds.Of("chair (2)", Flippable_Prop) | FlipKinds.Of("table (1)", Flippable_Prop), "copies made in the editor count");
+            Assert.AreEqual(FlipKind.Furniture, FlipKinds.Of("chair (2)", Flippable_Prop));
+            Assert.AreEqual("chair", FlipKinds.WithoutCopyNumber("chair (12)"));
+            Assert.AreEqual("chair (big)", FlipKinds.WithoutCopyNumber("chair (big)"));
+            Assert.AreEqual("chair ()", FlipKinds.WithoutCopyNumber("chair ()"));
             Assert.AreEqual(FlipKind.Car | FlipKind.Bus, FlipKinds.Of("Vehicle_Bus_color02", Flippable_Prop));
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("Props_Bus Stop", Flippable_Prop), "a bus stop isn't a bus");
             Assert.AreEqual(FlipKind.None, FlipKinds.Of("lampRoundTable", Flippable_Prop), "a lamp");
@@ -316,6 +321,17 @@ namespace HouseFlippin.Core.Tests
             Assert.IsFalse(Achievements.Find("SPEEDY").IsEarned(save));
             save.RecordTime(2, 4.2f); // a best time under 5 earns it, even from before the rule changed
             Assert.IsTrue(Achievements.Find("SPEEDY").IsEarned(save));
+        }
+
+        [Test]
+        public void FurnitureWaitsForLevelTwoAndIsFlippedCloseUp()
+        {
+            Assert.IsFalse(FurnitureCatalog.IsUnlocked(0, false), "Level 1: the dollhouses first");
+            Assert.IsTrue(FurnitureCatalog.IsUnlocked(1, false), "Level 2 on");
+            Assert.IsTrue(FurnitureCatalog.IsUnlocked(4, false));
+            Assert.IsTrue(FurnitureCatalog.IsUnlocked(0, true), "Time Attack and Frenzy: from the start");
+            Assert.LessOrEqual(FurnitureCatalog.Reach, 0.6f, "close up, not from across the room");
+            Assert.Greater(FurnitureCatalog.Reach, 0.2f, "but reachable round a table");
         }
     }
 }

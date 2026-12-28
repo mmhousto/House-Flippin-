@@ -96,6 +96,12 @@ public class Flippable : MonoBehaviour
 
         var size = local.size;
         float reach = Mathf.Clamp(Mathf.Max(size.x, size.z) * 0.12f, MinReach, MaxReach);
+        if ((Kind & FlipKind.Furniture) != 0)
+        {
+            // Furniture: close up only, in metres whatever the piece's scale.
+            var s = transform.lossyScale;
+            reach = FurnitureCatalog.Reach / Mathf.Max(0.01f, Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.z)));
+        }
         var zone = gameObject.AddComponent<BoxCollider>();
         zone.isTrigger = true;
         // Grown on every side, and down past the ground so it never starts above the player's feet.
@@ -136,6 +142,8 @@ public class Flippable : MonoBehaviour
     private bool UnlockedNow()
     {
         var gameManager = GameManager.Instance;
+        // Furniture waits for Level 2: both dollhouses first.
+        if ((Kind & FlipKind.Furniture) != 0) return gameManager != null && gameManager.FurnitureUnlocked;
         return houseNumber <= 0 || (gameManager != null && HouseProgress.IsUnlocked(houseNumber, gameManager.housesFlipped));
     }
 

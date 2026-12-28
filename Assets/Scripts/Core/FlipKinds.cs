@@ -63,6 +63,18 @@ namespace HouseFlippin.Core
         /// <summary>The ceiling height the sizes are for; pieces are scaled to each room's real height.</summary>
         public const float RoomHeight = 2.5f;
 
+        /// <summary>
+        /// How close the player must be, in metres round a piece's outline, to flip it. Props get at least
+        /// 1.5 m (<c>Flippable.MinReach</c>), which in a 3 m room meant flipping from across the room.
+        /// </summary>
+        public const float Reach = 0.5f;
+
+        /// <summary>Furniture can be flipped from Level 2 ("The Backyard") on, once both dollhouses are flipped.</summary>
+        public const int UnlockStage = 1;
+
+        /// <summary>True when furniture can be flipped: Level 2 or later in Story Mode, or any time in Time Attack and Frenzy.</summary>
+        public static bool IsUnlocked(int stageIndex, bool timeAttack) => timeAttack || stageIndex >= UnlockStage;
+
         private static FurniturePiece P(string model, FurnitureRoom room, FurnitureSpot spot, float size, bool byLength, float mass) =>
             new FurniturePiece(model, room, spot, size, byLength, mass);
 
@@ -106,9 +118,11 @@ namespace HouseFlippin.Core
             }
         }
 
+        /// <summary>True for a catalog model, also as a copy made in the editor ("chair (1)").</summary>
         public static bool IsPiece(string objectName)
         {
-            foreach (var p in Pieces) if (string.Equals(p.Model, objectName, StringComparison.OrdinalIgnoreCase)) return true;
+            string name = FlipKinds.WithoutCopyNumber(objectName);
+            foreach (var p in Pieces) if (string.Equals(p.Model, name, StringComparison.OrdinalIgnoreCase)) return true;
             return false;
         }
     }
@@ -120,6 +134,16 @@ namespace HouseFlippin.Core
     /// </summary>
     public static class FlipKinds
     {
+        /// <summary>"chair (1)" → "chair": the name Unity gives a duplicated object.</summary>
+        public static string WithoutCopyNumber(string name)
+        {
+            if (string.IsNullOrEmpty(name) || name[name.Length - 1] != ')') return name;
+            int open = name.LastIndexOf(" (", StringComparison.Ordinal);
+            if (open <= 0) return name;
+            for (int k = open + 2; k < name.Length - 1; k++) if (name[k] < '0' || name[k] > '9') return name;
+            return open + 2 < name.Length - 1 ? name.Substring(0, open) : name;
+        }
+
         public static FlipKind Of(string objectName, int houseNumber)
         {
             if (houseNumber >= 0 || string.IsNullOrEmpty(objectName)) return FlipKind.None;

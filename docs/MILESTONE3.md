@@ -273,7 +273,11 @@ A humanoid character needs its rig set to Humanoid so it can use the Starter Ass
 - **Sizes:** each piece has a real size (its height, or its length for beds, sofas, tables and the desk), scaled to the room's measured ceiling height. Change a size in `FurnitureCatalog` and run it again if something still looks too big or small.
 - **Where:** inside the room's walls (found from its camera room and by raycasts), on floor under every corner (so nothing hangs over the stairwell), with nothing in the way, and at least 0.9 m from the player's start and the dollhouses. Wall pieces stand with their back to a wall, facing in. Anything that doesn't fit is left out and named in the report, with why its spots were turned down (past the walls, no floor, what was in the way). The house itself is a flippable (house 4), so only props, the dollhouses and the player are skipped when finding walls and floors.
 - **If the sofa, bed and TV face the wall,** change `KenneyFront` in `SimplePolyNeighborhood.Furniture.cs` to `Vector3.forward` and run it again. (I couldn't open the models to check which way they face.)
-- Every piece is a flippable prop (house number -1) no heavier than a dollhouse (0.8), so it can be flipped at level 1. They count for Tidy Your Room, and the tables for Table Flippin'.
+- Every piece is a flippable prop (house number -1) no heavier than a dollhouse (0.8). They count for Tidy Your Room, and the tables for Table Flippin'.
+- **Locked until Level 2:** furniture can't be flipped in Level 1 ("Home Sweet Home"). It unlocks when Level 2 starts, once both dollhouses are flipped (`FurnitureCatalog.IsUnlocked`, `GameManager.FurnitureUnlocked`). Time Attack and Frenzy have it unlocked from the start, like every house.
+- **Close up only:** a piece's flip zone reaches 0.5 m round it (`FurnitureCatalog.Reach`), not the 1.5 m minimum other props get, which reached across a small room.
+- Copies made in the editor ("chair (1)") still count as furniture.
+- **The layout in GameScene was adjusted by hand** after the tool ran (17 pieces: two dining chairs). Running the tool again asks first, because it replaces everything, hand edits included.
 - Run it again to redo it: it replaces everything under `==== FURNITURE ====`. Check each room in the Scene view, nudge what looks off, then save the scene.
 - **Check after import:** if anything shows pink, set its materials to URP Lit (or use Render Pipeline Converter).
 

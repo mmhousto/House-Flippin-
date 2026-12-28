@@ -88,6 +88,17 @@ public class GameManager : MonoBehaviour
     /// <summary>True during a timed run (Time Attack, Frenzy or the Daily Challenge) rather than story mode.</summary>
     public bool IsTimeAttack => timeAttack != null;
 
+    /// <summary>The starting house's furniture can be flipped: from Level 2 on, and in Time Attack and Frenzy.</summary>
+    public bool FurnitureUnlocked { get; private set; }
+
+    private void UpdateFurnitureLock(int stageIndex)
+    {
+        bool unlocked = FurnitureCatalog.IsUnlocked(stageIndex, IsTimeAttack);
+        if (unlocked == FurnitureUnlocked) return;
+        FurnitureUnlocked = unlocked;
+        Flippable.RefreshLocks();
+    }
+
     /// <summary>The rules of the timed run being played, or null in Story Mode.</summary>
     public RunRules Run => runRules;
 
@@ -253,6 +264,7 @@ public class GameManager : MonoBehaviour
         timeAttack = new TimeAttackRun();
         if (housesFlipped != null)
             for (int i = 0; i < housesFlipped.Length; i++) housesFlipped[i] = true;
+        FurnitureUnlocked = true;
         Flippable.RefreshLocks();
 
         // Time Attack starts in the house like Story Mode; Frenzy and some dailies start further on, bigger.
@@ -831,6 +843,7 @@ public class GameManager : MonoBehaviour
     private void OnLevelStarted(bool first)
     {
         int index = session.LevelIndex;
+        UpdateFurnitureLock(index);
         level = index + 1;
         var definition = session.CurrentLevel;
 
