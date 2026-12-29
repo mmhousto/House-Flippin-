@@ -205,24 +205,29 @@ Unity marks the Social API as obsolete. It still works in this Unity version. Ap
 
 ## App Privacy (App Store Connect)
 
-*App Store Connect > your app > App Privacy.* Online Frenzy means the answer is no longer "Data Not Collected". These answers follow what the game sends and the privacy manifests (`PrivacyInfo.xcprivacy`) that the Unity Services packages in this version ship with. Apple expects the label to cover the SDKs inside the app, not only your own code. Check the manifests again whenever you update those packages: they're in each package's `Runtime/` folder.
+*App Store Connect > your app > App Privacy.* Online Frenzy and Unity In-App Purchasing mean the answer is no longer "Data Not Collected". These answers follow what the game sends and the privacy manifests (`PrivacyInfo.xcprivacy`) that the Unity packages in this version ship with: Unity Authentication (Online Frenzy) and **Unity In-App Purchasing 5.6.2** (`Plugins/UnityPurchasing/unitypurchasing.bundle`). Apple expects the label to cover the SDKs inside the app, not only your own code. Check the manifests again whenever you update those packages: they're in each package's `Runtime/` folder.
 
 **Do you or your third-party partners collect data from this app?** Yes.
 
-| Data type (Apple's name) | Collected? | Why | Linked to the user? | Tracking? |
+| Data type (Apple's name) | Why | Purposes | Linked to the user? | Tracking? |
 | --- | --- | --- | --- | --- |
-| Identifiers > **User ID** | Yes | Unity's anonymous player ID, made the first time someone opens Online Frenzy | Yes | No |
-| User Content > **Gameplay Content** | Yes | Online match data: the display name, kid, position and flips, sent through Unity Relay to the other players | Yes | No |
-| Location > **Coarse Location** | Yes | Unity's Relay, Lobby and network-quality services use the IP address to pick the nearest server region. The game never asks for location. | Yes | No |
-| Usage Data > **Other Usage Data** | Yes | Declared by Unity's Authentication package (sign-in events) | Yes | No |
-| Diagnostics > **Crash Data** | Yes | Declared by Unity's Authentication package | **No** | No |
+| Purchases > **Purchase History** | Unity IAP: which kid packs were bought and restored | App Functionality, Analytics | Yes | No |
+| Identifiers > **User ID** | Unity's anonymous player ID (made the first time someone opens Online Frenzy), and the ID Unity IAP uses | App Functionality, Analytics | Yes | No |
+| Identifiers > **Device ID** | Unity IAP | App Functionality, Analytics | Yes | No |
+| User Content > **Gameplay Content** | Online match data: the display name, kid, position and flips, sent through Unity Relay to the other players | App Functionality | Yes | No |
+| Location > **Coarse Location** | Unity's Relay, Lobby and network-quality services use the IP address to pick the nearest server region. The game never asks for location. | App Functionality | Yes | No |
+| Usage Data > **Product Interaction** | Unity IAP (store screen and purchase events) | App Functionality, Analytics | Yes | No |
+| Usage Data > **Other Usage Data** | Unity Authentication (sign-in events) and Unity IAP | App Functionality, Analytics | Yes | No |
+| Diagnostics > **Crash Data** | Unity Authentication | App Functionality | **No** | No |
+| Diagnostics > **Other Diagnostic Data** | Unity IAP | Analytics | Yes | No |
 
-- **Purpose** for every row: **App Functionality**. For Other Usage Data, also tick **Analytics**: Unity's manifest lists both. The game itself sends no analytics.
+- **Purposes** are what the packages' manifests list. "Analytics" here is Unity's, inside its packages: the game itself sends no analytics, and the old built-in Unity Analytics is switched off and removed (see below).
 - **Tracking:** No for everything. There are no ads, no ad IDs and no data sharing with data brokers, so the app doesn't need the App Tracking Transparency prompt.
-- **Not collected:** contact info (email, name, phone), purchases, financial info, contacts, precise location, health, browsing history, search history and sensitive info.
+- **Not collected:** contact info (email, name, phone), financial info (Apple handles payment), contacts, precise location, health, browsing history, search history and sensitive info.
   - The Authentication manifest also lists Email Address, Other User Contact Info and Customer Support. Those only apply to username/password and other sign-in methods, which the game doesn't use: it signs in anonymously only. Leave them out.
-- **Game Center and In-App Purchase** are Apple's own services. Apple's guidance is that you don't declare data that only Apple handles.
-- **Players who never open Online Frenzy** send nothing. Unity Services start, and sign-in happens, only when that screen connects.
+- **Game Center** and Apple's own payment handling are Apple's services, and Apple's guidance is that you don't declare data only Apple handles. **Unity IAP is a third-party SDK, so its data is declared** (the Purchases, Device ID, Product Interaction and Other Diagnostic Data rows).
+- **When data goes out:** Unity IAP starts when the game launches on iOS, to check which kid packs the player owns. Unity Authentication, Lobby and Relay start only when the Online Frenzy screen connects: players who never open it send none of the online rows.
+- **Unity Analytics is off:** the built-in Unity Analytics module (`com.unity.modules.unityanalytics`) is removed from `Packages/manifest.json`, and Analytics is switched off in `ProjectSettings/UnityConnectSettings.asset`, so the engine sends no analytics of its own. Leave it off, or these answers and the privacy policy need updating.
 
 **Privacy policy URL:** App Store Connect requires one for every app. Host it on mms-gaming.com and use the draft below.
 
@@ -249,17 +254,20 @@ When you open Online Frenzy, the game uses Unity Gaming Services (by Unity Techn
 Unity may also collect sign-in and diagnostic information so its services work. See Unity's privacy policy: https://unity.com/legal/privacy-policy
 There is no voice or text chat.
 
-Achievements, leaderboards and purchases
-These go through Apple Game Center and the App Store on iOS, and through Steam on PC. Their privacy policies cover them. We don't receive your payment details.
+Purchases
+Extra characters are bought through the App Store on iOS and as DLC through Steam on PC. On iOS, purchases go through Unity In-App Purchasing, which collects your purchase history, an ID for your device, and how you use the store and its diagnostics, so purchases and restores work. We never see or store your payment details.
+
+Achievements and leaderboards
+These go through Apple Game Center on iOS and Steam on PC. Their privacy policies cover them.
 
 What we don't do
-We don't show ads, sell data, track you across other apps or websites, or ask for your location.
+We don't show ads, sell data, track you across other apps or websites, ask for your location, or collect analytics of our own.
 
 Children
 The game is suitable for all ages. We don't knowingly collect personal information from children. The online data above is anonymous and is used only to run matches.
 
 Deleting your data
-Uninstalling the game deletes your progress. To have your Unity player ID deleted, contact us at the address below.
+Uninstalling the game deletes your progress. To have your Unity player ID or Unity's purchase data deleted, contact us at the address below.
 
 Contact
 [your support contact]
@@ -269,6 +277,16 @@ Contact
 
 **App ID: 5982460.** Steamworks.NET is in the project and `HOUSEFLIPPIN_STEAM` is on for Windows, Mac and Linux,
 so the achievement, leaderboard and DLC code is live in desktop builds. The store page is in `STEAM_STORE.md`.
+
+**Windows for Steam or not:** *House Flippin ▸ Build ▸ Windows Build Is for Steam* (ticked by default). It's saved in
+`ProjectSettings/HouseFlippinBuild.asset` (`windowsForSteam`), so commit it and CI builds follow it too.
+- **On:** Windows builds are Steam builds, as now.
+- **Off:** a plain Windows build for another store. `HOUSEFLIPPIN_STEAM` comes out of the defines and `DISABLESTEAMWORKS` goes in,
+  so no Steam code runs. After the build, `steam_api64.dll`, `steam_api.dll` and `steam_appid.txt` are deleted from the build folder.
+  There are no Steam achievements, leaderboards or DLC, and Online Frenzy uses Unity's generated names.
+- Mac and Linux builds are always Steam builds. Windows, Mac and Linux share one defines list, so the defines follow the platform
+  you're on: they're updated when you flip the switch, switch platform, or open the project. If a build's defines don't match the
+  switch, the build stops, fixes them, and asks you to build again once Unity has recompiled.
 
 - **The App ID** is `SteamManager.AppId` (`Assets/Scripts/Steamworks.NET/SteamManager.cs`) and `steam_appid.txt`
   in the project root. Keep the two the same.
