@@ -132,6 +132,65 @@ public static partial class SimplePolyNeighborhood
         EditorUtility.DisplayDialog("Furnish Starting House", report.ToString(), "OK");
     }
 
+    /// <summary>
+    /// House Flippin ▸ Refit Furniture Colliders: after moving furniture models by hand, moves each piece's
+    /// object onto its model (on the floor, under its middle) without moving the model, then fits its box
+    /// collider and flip pivot to the model again. Run it whenever you've moved a model rather than its
+    /// parent object, then save the scene.
+    /// </summary>
+    [MenuItem("House Flippin/Refit Furniture Colliders")]
+    public static void RefitFurnitureColliders()
+    {
+        var group = GameObject.Find(FurnitureGroupName);
+        if (group == null)
+        {
+            EditorUtility.DisplayDialog("Refit Furniture Colliders", "No " + FurnitureGroupName + " in the open scene.", "OK");
+            return;
+        }
+        Undo.IncrementCurrentGroup();
+        int undoGroup = Undo.GetCurrentGroup();
+        Undo.SetCurrentGroupName("Refit Furniture Colliders");
+        var moved = new List<string>();
+        int count = 0;
+        foreach (var flippable in group.GetComponentsInChildren<Flippable>(true))
+        {
+            var go = flippable.gameObject;
+            var pivot = go.transform.Find(PivotName);
+            var children = new List<Transform>();
+            foreach (Transform child in go.transform) children.Add(child);
+            Undo.RecordObject(go.transform, "Refit furniture");
+            foreach (var c in children) Undo.RecordObject(c, "Refit furniture");
+            foreach (var c in go.GetComponents<Collider>()) Undo.RecordObject(c, "Refit furniture");
+
+            // The model's footprint, from its renderers (not the pivot's).
+            Bounds model = default;
+            bool any = false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                if (pivot != null && r.transform.IsChildOf(pivot)) continue;
+                if (!any) { model = r.bounds; any = true; } else model.Encapsulate(r.bounds);
+            }
+            if (!any) continue;
+            count++;
+            var target = new Vector3(model.center.x, model.min.y, model.center.z);
+            if ((target - go.transform.position).sqrMagnitude > 0.0004f)
+            {
+                moved.Add(go.name);
+                // Move the object onto the model and its children back, so nothing moves on screen.
+                var worldPoses = children.Select(c => (c, c.position, c.rotation)).ToList();
+                go.transform.position = target;
+                foreach (var (c, p, r) in worldPoses) c.SetPositionAndRotation(p, r);
+            }
+            FitColliders(go);
+            PlacePivot(go.transform);
+        }
+        Undo.CollapseUndoOperations(undoGroup);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(group.scene);
+        string message = $"Refitted {count} pieces." + (moved.Count > 0 ? "\nMoved onto their models: " + string.Join(", ", moved) + "." : "") + "\n\nSave the scene to keep it.";
+        Debug.Log(message);
+        EditorUtility.DisplayDialog("Refit Furniture Colliders", message, "OK");
+    }
+
     // ---------- The rooms ----------
 
     /// <summary>The room's floor from its camera zone: the box on the ground, the floor height under the middle, the ceiling above.</summary>

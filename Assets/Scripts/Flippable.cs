@@ -57,10 +57,42 @@ public class Flippable : MonoBehaviour
         homePosition = transform.position;
         homeRotation = transform.rotation;
         homeKinematic = Body != null && Body.isKinematic;
+        if ((Kind & FlipKind.Furniture) != 0) FitSolidToModel();
         FitReach();
         // Interpolating costs every frame; a standing building doesn't need it. Turned on at launch.
         var body = Body;
         if (body != null && body.isKinematic) body.interpolation = RigidbodyInterpolation.None;
+    }
+
+    /// <summary>
+    /// Furniture: the solid box and the flip pivot follow the model. Moving a piece's model by hand in the
+    /// editor left them behind, so it was pushed and flipped from the wrong place. (House Flippin >
+    /// Refit Furniture Colliders fixes the scene itself.)
+    /// </summary>
+    private void FitSolidToModel()
+    {
+        var box = GetComponent<BoxCollider>();
+        if (box == null || box.isTrigger) return;
+        bool any = false;
+        var local = new Bounds();
+        foreach (var r in GetComponentsInChildren<Renderer>())
+        {
+            if (!r.enabled || r is ParticleSystemRenderer) continue;
+            if (explosionPoint != null && explosionPoint != transform && r.transform.IsChildOf(explosionPoint)) continue;
+            var c = r.bounds.center;
+            var e = r.bounds.extents;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = transform.InverseTransformPoint(c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z));
+                if (!any) { local = new Bounds(corner, Vector3.zero); any = true; }
+                else local.Encapsulate(corner);
+            }
+        }
+        if (!any) return;
+        box.center = local.center;
+        box.size = local.size;
+        if (explosionPoint != null && explosionPoint != transform)
+            explosionPoint.position = transform.TransformPoint(new Vector3(local.center.x, local.center.y - local.size.y * 0.25f, local.center.z));
     }
 
     /// <summary>
